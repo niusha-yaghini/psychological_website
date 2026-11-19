@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import styles from "./Landing.module.css";
 
-// import seedData from "../../../../backend/seed";
 import { getLandingData } from "../../services/landing.service";
 
 import logo from "../../../public/images/logo/logo2.png";
@@ -32,42 +31,26 @@ const formatPersianDate = (dateStr) => {
 };
 
 function Landing() {
-  // const [data, setData] = useState(null);
-  // const [activeTab, setActiveTab] = useState("upcoming");
-  // const [imageErrors, setImageErrors] = useState({});
-  // const navigate = useNavigate();
-
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [requestAttempt, setRequestAttempt] = useState(0);
 
   const [activeTab, setActiveTab] = useState("upcoming");
   const [imageErrors, setImageErrors] = useState({});
-
-  const navigate = useNavigate();
-
-  // useEffect(() => {
-  //   setData(seedData);
-  // }, []);
 
   useEffect(() => {
     let isMounted = true;
 
     const fetchLandingData = async () => {
       try {
-        setLoading(true);
-        setError(null);
-
         const landingData = await getLandingData();
 
         if (isMounted) {
           setData(landingData);
         }
-      } catch (err) {
-        console.error("Failed to load landing data:", err);
-
+      } catch {
         if (isMounted) {
-          setError(err.message || "خطا در دریافت اطلاعات");
+          setData(null);
         }
       } finally {
         if (isMounted) {
@@ -81,42 +64,46 @@ function Landing() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [requestAttempt]);
 
-  if (!data) {
-    return <div className={styles.loading}>در حال بارگذاری...</div>;
+  if (loading) {
+    return (
+      <div className={styles.loading} role="status" lang="fa" dir="rtl">
+        در حال بارگذاری...
+      </div>
+    );
   }
 
-  // const { doctor, workshops, podcasts, clinics, socialMedia } = data;
-  const {
-    doctors = [],
-    workshops = [],
-    podcasts = [],
-    clinics = [],
-    socialMedia = {},
-  } = data || {};
+  if (!data) {
+    return (
+      <div className={styles.loading} lang="fa" dir="rtl">
+        <div>
+          <p role="alert">دریافت اطلاعات با مشکل مواجه شد.</p>
+          <button
+            type="button"
+            className={styles.tabBtn}
+            onClick={() => {
+              setLoading(true);
+              setRequestAttempt((attempt) => attempt + 1);
+            }}
+          >
+            تلاش دوباره
+          </button>
+        </div>
+      </div>
+    );
+  }
 
-  const upcomingWorkshops = workshops.filter((w) => w.isUpcoming);
-  const pastWorkshops = workshops.filter((w) => !w.isUpcoming);
+  const { workshops, podcasts, socialMedia } = data;
+  const visibleWorkshops = workshops.filter((workshop) =>
+    activeTab === "upcoming" ? workshop.isUpcoming : !workshop.isUpcoming,
+  );
   const latestPodcast = podcasts.find((p) => p.isLatest);
   const otherPodcasts = podcasts.filter((p) => !p.isLatest);
 
   const handleImageError = (workshopId) => {
     setImageErrors((prev) => ({ ...prev, [workshopId]: true }));
   };
-
-  if (loading) {
-    return <div className={styles.loading}>در حال بارگذاری...</div>;
-  }
-
-  if (error) {
-    return (
-      <div className={styles.loading}>
-        <p>دریافت اطلاعات با مشکل مواجه شد.</p>
-        <p>{error}</p>
-      </div>
-    );
-  }
 
   return (
     <div className={styles.landing}>
@@ -506,12 +493,15 @@ function Landing() {
           </div>
 
           <div className={styles.workshopGrid}>
-            {(activeTab === "upcoming" ? upcomingWorkshops : pastWorkshops).map(
-              (workshop, index) => (
+            {visibleWorkshops.length === 0 && (
+              <p>کارگاهی در این بخش وجود ندارد.</p>
+            )}
+            {visibleWorkshops.map(
+              (workshop) => (
                 <div key={workshop.id} className={styles.workshopCard}>
                   <div className={styles.workshopImageWrapper}>
                     <div className={styles.workshopImage}>
-                      {!imageErrors[workshop.id] ? (
+                      {workshop.image && !imageErrors[workshop.id] ? (
                         <img
                           src={workshop.image}
                           alt={workshop.title}
@@ -837,6 +827,8 @@ function Landing() {
             </Link>
           </div>
 
+          {podcasts.length === 0 && <p>هنوز پادکستی منتشر نشده است.</p>}
+
           {latestPodcast && (
             <div className={styles.podcastFeatured}>
               {/* Podcast visual - بدون تصویر */}
@@ -1056,8 +1048,12 @@ function Landing() {
                     <span>{formatPersianDate(podcast.date)}</span>
                     <span className={styles.metaDot}>•</span>
                     <span>{podcast.duration}</span>
-                    <span className={styles.metaDot}>•</span>
-                    <span>{podcast.episodes} قسمت</span>
+                    {podcast.episodes !== null && (
+                      <>
+                        <span className={styles.metaDot}>•</span>
+                        <span>{podcast.episodes} قسمت</span>
+                      </>
+                    )}
                   </div>
                 </div>
 
