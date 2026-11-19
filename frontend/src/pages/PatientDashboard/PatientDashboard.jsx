@@ -224,32 +224,38 @@ const formatPrice = (price) => {
 
 // ===== ساخت moment از تاریخ و ساعت نوبت =====
 const getAppointmentMoment = (appointment) => {
-  const dateParts = toEnglishDigits(appointment.date).split("/");
-  const timeParts = toEnglishDigits(appointment.time.split(" - ")[0]).split(
-    ":",
+  const { date, time, startTime } = appointment;
+  const start =
+    typeof time === "string" && time.trim()
+      ? time.split(" - ")[0]
+      : startTime;
+  const dateParts = /^([0-9]{4})\/([0-9]{1,2})\/([0-9]{1,2})$/.exec(
+    typeof date === "string" ? toEnglishDigits(date.trim()) : "",
+  );
+  const timeParts = /^([0-9]{1,2}):([0-9]{1,2})$/.exec(
+    typeof start === "string" ? toEnglishDigits(start.trim()) : "",
   );
 
-  const year = parseInt(dateParts[0]);
-  const month = parseInt(dateParts[1]);
-  const day = parseInt(dateParts[2]);
-  const hours = parseInt(timeParts[0]);
-  const minutes = parseInt(timeParts[1]);
+  if (!dateParts || !timeParts) return moment.invalid();
+
+  const [, year, month, day] = dateParts;
+  const [, hours, minutes] = timeParts;
 
   return moment(
-    `${year}/${month}/${day} ${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`,
+    `${year}/${month.padStart(2, "0")}/${day.padStart(2, "0")} ${hours.padStart(2, "0")}:${minutes.padStart(2, "0")}`,
     "jYYYY/jMM/jDD HH:mm",
+    true,
   );
 };
 
 // ===== تعیین وضعیت نمایشی نوبت =====
-const getDisplayStatus = (appointment) => {
+const getDisplayStatus = (appointment, now = moment()) => {
   if (appointment.status === "completed") return "completed";
   if (appointment.status === "cancelled") return "cancelled";
 
   const appointmentMoment = getAppointmentMoment(appointment);
   if (!appointmentMoment.isValid()) return appointment.status;
 
-  const now = moment();
   const durationMinutes = (appointment.duration || 1) * 60;
   const endMoment = appointmentMoment.clone().add(durationMinutes, "minutes");
 
@@ -359,19 +365,16 @@ const isNotCompleted = (appointment) => {
 };
 
 // ===== چک کردن آیا جلسه در حال برگزاری است =====
-const isSessionOngoing = (appointment) => {
+const isSessionOngoing = (appointment, now = moment()) => {
   const startMoment = getAppointmentMoment(appointment);
   if (!startMoment.isValid()) return false;
-
-  const now = moment();
-  const diffMinutes = startMoment.diff(now, "minutes");
 
   // اگه زمان شروع رسیده و هنوز تموم نشده
   // duration به دقیقه: appointment.duration * 60
   const durationMinutes = (appointment.duration || 1) * 60;
   const endMoment = startMoment.clone().add(durationMinutes, "minutes");
 
-  return now.isAfter(startMoment) && now.isBefore(endMoment);
+  return !now.isBefore(startMoment) && now.isBefore(endMoment);
 };
 
 // ===== تبدیل وضعیت به اطلاعات نمایشی =====

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect } from "react";
+import moment from "moment-jalaali";
 import styles from "./Sessions.module.css";
 
 // ============================================
@@ -82,114 +83,59 @@ function SessionsManagement({
     }, 1500);
   };
 
-  // ============================================
-  // فیلتر کردن جلسات
-  // ============================================
-  // ===== جلسات پیش‌رو (شامل در حال برگزاری) =====
+  const [, setClockTick] = useState(0);
+  const now = moment();
+
   const upcomingSessions = appointments
-    .filter((app) => {
-      const displayStatus = getDisplayStatus(app);
+    .filter((appointment) => getDisplayStatus(appointment, now) === "confirmed")
+    .map((session) => ({ session, start: getAppointmentMoment(session) }))
+    .filter(({ session, start }) => {
+      if (!start.isValid()) return true;
 
-      // جلساتی که تأیید شده و هنوز تموم نشدن
-      if (displayStatus !== "confirmed") return false;
-
-      const startMoment = getAppointmentMoment(app);
-      if (!startMoment.isValid()) return false;
-
-      const now = moment();
-      const durationMinutes = (app.duration || 1) * 60;
-      const endMoment = startMoment.clone().add(durationMinutes, "minutes");
-
-      // اگه هنوز تموم نشده (چه شروع نشده، چه در حال برگزاری)
-      return now.isBefore(endMoment);
+      const end = start.clone().add((session.duration || 1) * 60, "minutes");
+      return now.isBefore(end);
     })
     .sort((a, b) => {
-      const momentA = getAppointmentMoment(a);
-      const momentB = getAppointmentMoment(b);
-      return momentA - momentB; // نزدیک‌ترین اول
+      const aTime = a.start.isValid() ? a.start.valueOf() : Infinity;
+      const bTime = b.start.isValid() ? b.start.valueOf() : Infinity;
+      return aTime === bTime ? 0 : aTime - bTime;
     });
 
-  // ===== تاریخچه (completed) =====
   const pastSessions = appointments
-    .filter((app) => app.status === "completed")
+    .filter((appointment) => appointment.status === "completed")
+    .map((session) => ({ session, start: getAppointmentMoment(session) }))
     .sort((a, b) => {
-      const momentA = getAppointmentMoment(a);
-      const momentB = getAppointmentMoment(b);
-      return momentB - momentA; // جدیدترین اول
+      const aTime = a.start.isValid() ? a.start.valueOf() : -Infinity;
+      const bTime = b.start.isValid() ? b.start.valueOf() : -Infinity;
+      return aTime === bTime ? 0 : bTime - aTime;
     });
 
-  // ===== جلسه بعدی =====
-  // const nextSession = upcomingSessions[0] || null;
-  const nextSession = upcomingSessions[0] || null;
-  const isNextOngoing = nextSession ? isSessionOngoing(nextSession) : false;
-
-  // ============================================
-  // تایمر شمارش معکوس
-  // ============================================
-  const [timeLeft, setTimeLeft] = useState(null);
+  const next = upcomingSessions.find(({ start }) => start.isValid());
+  const nextSession = next?.session;
+  const isNextOngoing = nextSession ? isSessionOngoing(nextSession, now) : false;
+  const hasNextSession = Boolean(nextSession);
 
   useEffect(() => {
-    if (!nextSession) return;
+    if (!hasNextSession) return;
 
-    const targetMoment = getAppointmentMoment(nextSession);
-    if (!targetMoment.isValid()) return;
-
-    const updateTimer = () => {
-      const now = moment();
-      const diff = targetMoment.diff(now, "seconds");
-
-      // ===== اگه جلسه شروع شده یا در حال برگزاریه =====
-      if (diff <= 0) {
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-        return true; // ← همچنان تایمر رو آپدیت کن (برای تشخیص پایان جلسه)
-      }
-
-      const days = Math.floor(diff / (60 * 60 * 24));
-      const hours = Math.floor((diff % (60 * 60 * 24)) / (60 * 60));
-      const minutes = Math.floor((diff % (60 * 60)) / 60);
-      const seconds = diff % 60;
-
-      setTimeLeft({ days, hours, minutes, seconds });
-      return true;
-    };
-
-    updateTimer();
-    const interval = setInterval(() => {
-      if (!updateTimer()) {
-        clearInterval(interval);
-      }
-    }, 1000);
-
+    const interval = setInterval(() => setClockTick((tick) => tick + 1), 1000);
     return () => clearInterval(interval);
-  }, [nextSession?.id]);
+  }, [hasNextSession]);
 
-  // ============================================
-  // توابع کمکی
-  // ============================================
-
-  // ===== بررسی امکان لغو =====
-  const canCancelSession = (appointment) => {
-    const displayStatus = getDisplayStatus(appointment);
-    if (displayStatus !== "confirmed") return false;
-
-    const appointmentMoment = getAppointmentMoment(appointment);
-    if (!appointmentMoment.isValid()) return false;
-
-    const diffHours = appointmentMoment.diff(moment(), "hours", true);
-    return diffHours >= 24;
+  const secondsUntilStart = next
+    ? Math.max(0, Math.ceil(next.start.diff(now) / 1000))
+    : 0;
+  const timeLeft = {
+    days: Math.floor(secondsUntilStart / 86400),
+    hours: Math.floor((secondsUntilStart % 86400) / 3600),
+    minutes: Math.floor((secondsUntilStart % 3600) / 60),
+    seconds: secondsUntilStart % 60,
   };
 
-  // ===== بررسی "لغو غیرفعال" =====
-  const isCancelDisabledSession = (appointment) => {
-    const displayStatus = getDisplayStatus(appointment);
-    if (displayStatus !== "confirmed") return false;
-
-    const appointmentMoment = getAppointmentMoment(appointment);
-    if (!appointmentMoment.isValid()) return false;
-
-    const diffHours = appointmentMoment.diff(moment(), "hours", true);
-    return diffHours < 24 && diffHours > 0;
-  };
+  const canCancelSession = (appointment, start, currentTime) =>
+    start.isValid() &&
+    getDisplayStatus(appointment, currentTime) === "confirmed" &&
+    start.diff(currentTime, "hours", true) >= 24;
 
   // ===== باز کردن مودال لغو =====
   const handleCancelSession = (appointment) => {
@@ -200,7 +146,24 @@ function SessionsManagement({
 
   // ===== تأیید لغو =====
   const confirmCancelSession = () => {
-    if (!selectedAppointmentId) return;
+    const selectedAppointment = appointments.find(
+      (item) => item.id === selectedAppointmentId,
+    );
+
+    if (
+      !selectedAppointment ||
+      !canCancelSession(
+        selectedAppointment,
+        getAppointmentMoment(selectedAppointment),
+        moment(),
+      )
+    ) {
+      setShowCancelModal(false);
+      setSelectedAppointmentId(null);
+      setCancelReason("");
+      alert("لغو این جلسه دیگر امکان‌پذیر نیست. زمان و وضعیت نوبت را بررسی کنید.");
+      return;
+    }
 
     setAppointments((prev) =>
       prev.map((item) =>
@@ -285,7 +248,7 @@ function SessionsManagement({
               <div className={styles.nextSessionTime}>
                 <span>{nextSession.date}</span>
                 <span>•</span>
-                <span>{nextSession.time}</span>
+                <span>{nextSession.time || nextSession.startTime}</span>
               </div>
             </div>
 
@@ -322,7 +285,7 @@ function SessionsManagement({
                 </button>
               )}
 
-              {timeLeft && (
+              {next && (
                 <div className={styles.nextSessionTimer}>
                   <span className={styles.timerLabel}>
                     {isNextOngoing
@@ -359,12 +322,13 @@ function SessionsManagement({
         {/* ===== لیست جلسات پیش‌رو ===== */}
         {activeTab === "upcoming" &&
           (upcomingSessions.length > 0 ? (
-            upcomingSessions.map((session) => {
+            upcomingSessions.map(({ session, start }) => {
               // جلسه بعدی رو توی کارت ویژه نشون دادیم، اینجا رد کن
               if (nextSession && session.id === nextSession.id) return null;
 
-              const canCancel = canCancelSession(session);
-              const isDisabled = isCancelDisabledSession(session);
+              const hasValidTime = start.isValid();
+              const canCancel = canCancelSession(session, start, now);
+              const isDisabled = !hasValidTime || now.isBefore(start);
 
               return (
                 <div key={session.id} className={styles.sessionCard}>
@@ -390,11 +354,15 @@ function SessionsManagement({
                   <div className={styles.sessionDetails}>
                     <div className={styles.sessionMeta}>
                       <div className={styles.metaGroup}>
-                        <span>{session.date}</span>
+                        <span>{hasValidTime ? session.date : "تاریخ نامشخص"}</span>
                       </div>
                       <span>•</span>
                       <div className={styles.metaGroup}>
-                        <span>{session.time}</span>
+                        <span>
+                          {hasValidTime
+                            ? session.time || session.startTime
+                            : "ساعت نامشخص"}
+                        </span>
                       </div>
                       <span>•</span>
                       <div className={styles.metaGroup}>
@@ -414,7 +382,9 @@ function SessionsManagement({
                       </button>
                     ) : isDisabled ? (
                       <button className={styles.btnCancelDisabled} disabled>
-                        لغو غیرفعال (کمتر از ۲۴ ساعت)
+                        {hasValidTime
+                          ? "لغو غیرفعال (کمتر از ۲۴ ساعت)"
+                          : "لغو غیرفعال (زمان جلسه نامشخص است)"}
                       </button>
                     ) : null}
                   </div>
@@ -432,7 +402,7 @@ function SessionsManagement({
         {/* ===== لیست تاریخچه جلسات ===== */}
         {activeTab === "past" &&
           (pastSessions.length > 0 ? (
-            pastSessions.map((session) => (
+            pastSessions.map(({ session, start }) => (
               <div key={session.id} className={styles.sessionCard}>
                 {/* هدر کارت */}
                 <div className={styles.sessionCardHeader}>
@@ -454,11 +424,15 @@ function SessionsManagement({
                 <div className={styles.sessionDetails}>
                   <div className={styles.sessionMeta}>
                     <div className={styles.metaGroup}>
-                      <span>{session.date}</span>
+                      <span>{start.isValid() ? session.date : "تاریخ نامشخص"}</span>
                     </div>
                     <span>•</span>
                     <div className={styles.metaGroup}>
-                      <span>{session.time}</span>
+                      <span>
+                        {start.isValid()
+                          ? session.time || session.startTime
+                          : "ساعت نامشخص"}
+                      </span>
                     </div>
                     <span>•</span>
                     <div className={styles.metaGroup}>
