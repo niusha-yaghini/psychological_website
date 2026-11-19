@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import styles from "./Signup.module.css";
 
 import face_emoji_1 from "../../../../public/images/SignUp_Login/face_emojies/face_emoji_1.png";
@@ -84,44 +84,26 @@ const QUESTIONS = [
   },
 ];
 
-function Signup() {
+function Signup({ onComplete }) {
   const [currentStep, setCurrentStep] = useState(-1);
   const [answers, setAnswers] = useState({});
   const [selectedOption, setSelectedOption] = useState(null);
   const [selectedMulti, setSelectedMulti] = useState([]);
   const [sliderValue, setSliderValue] = useState(5);
   const navigate = useNavigate();
-  const location = useLocation();
 
   const currentQuestion = QUESTIONS[currentStep];
   const isLast = currentStep === QUESTIONS.length - 1;
 
-  const finishOnboarding = (finalAnswers = answers) => {
-    const userPhone =
-      location.state?.phone || localStorage.getItem("signupPhone") || "";
-
-    sessionStorage.setItem(
-      "tempUserData",
-      JSON.stringify({
-        phone: userPhone,
-        answers: finalAnswers,
-        timestamp: Date.now(),
-        completedAt: new Date().toISOString(),
-      }),
-    );
-
-    localStorage.setItem("userOnboardingAnswers", JSON.stringify(finalAnswers));
-    localStorage.setItem("userOnboardingComplete", "true");
-    localStorage.setItem("userPhone", userPhone);
-    localStorage.setItem("fromSignup", "true");
-    if (userPhone) localStorage.setItem("signupPhone", userPhone);
-
-    navigate("/login", { state: { fromSignup: true }, replace: true });
+  const finishOnboarding = (finalAnswers) => {
+    onComplete(finalAnswers);
+    navigate("/signup/details");
   };
 
-  const moveToNextQuestion = () => {
+  const moveToNextQuestion = (updatedAnswers) => {
+    setAnswers(updatedAnswers);
     if (isLast) {
-      finishOnboarding(answers);
+      finishOnboarding(updatedAnswers);
       return;
     }
     setCurrentStep((step) => step + 1);
@@ -131,18 +113,32 @@ function Signup() {
   };
 
   const handleSkipQuestion = () => {
-    // سؤال ردشده در پاسخ‌ها ذخیره نمی‌شود.
-    moveToNextQuestion();
+    const updatedAnswers = { ...answers };
+    delete updatedAnswers[currentQuestion.id];
+    moveToNextQuestion(updatedAnswers);
   };
+
+  const skipAllButton = (
+    <div className={styles.questionnaireToolbar}>
+      <button
+        type="button"
+        className={styles.skipAllButton}
+        onClick={() => finishOnboarding({})}
+      >
+        رد کردن همه سؤالات
+      </button>
+    </div>
+  );
 
   // ===== صفحه خوش‌آمدگویی =====
   if (currentStep === -1) {
     return (
-      <div className={styles.page}>
+      <div className={styles.page} lang="fa" dir="rtl">
         <img src={welcome_background} className={styles.leftImage} alt="" />
 
         <header className={styles.header}>
           <div className={styles.logo}>روان کوک</div>
+          {skipAllButton}
         </header>
 
         <main className={styles.container}>
@@ -191,13 +187,6 @@ function Signup() {
             <button className={styles.button} onClick={() => setCurrentStep(0)}>
               شروع پاسخ به سوالات
             </button>
-            <button
-              type="button"
-              className={styles.skipAllButton}
-              onClick={() => finishOnboarding({})}
-            >
-              فعلاً مایلم از پاسخ به سؤال‌ها بگذرم
-            </button>
           </div>
         </main>
       </div>
@@ -219,18 +208,7 @@ function Signup() {
       return;
     }
 
-    const updatedAnswers = { ...answers, [questionId]: answer };
-    setAnswers(updatedAnswers);
-
-    if (isLast) {
-      finishOnboarding(updatedAnswers);
-      return;
-    }
-
-    setCurrentStep((step) => step + 1);
-    setSelectedOption(null);
-    setSelectedMulti([]);
-    setSliderValue(5);
+    moveToNextQuestion({ ...answers, [questionId]: answer });
   };
 
   const handlePrev = () => {
@@ -249,7 +227,8 @@ function Signup() {
   };
 
   return (
-    <div className={styles.onboardingContainer}>
+    <div className={styles.onboardingContainer} lang="fa" dir="rtl">
+      {skipAllButton}
       {/* Progress Bar */}
       <div className={styles.progressWrapper}>
         <div className={styles.progressBar}>

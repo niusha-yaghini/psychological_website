@@ -1,32 +1,32 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import styles from "../Login/Login.module.css";
 
-// import styles from "./PhoneVerification.module.css";
 import logo from "../../../../public/images/logo/logo2.png";
 import loginback from "../../../../public/images/SignUp_Login/loginback.png";
 
-/**
- * Shared phone verification flow for both Login and Signup.
- * OTP is intentionally mocked for development: 1234.
- */
+function normalizeDigits(value) {
+  return value
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+}
+
 function PhoneVerification({
   mode = "login",
   initialPhone = "",
   onRequestCode,
   onVerified,
-  onGoToSignup,
+  answers,
 }) {
   const isSignup = mode === "signup";
-  const [phone, setPhone] = useState(initialPhone.replace(/\D/g, ""));
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState(normalizeDigits(initialPhone).replace(/\D/g, ""));
+  const [username, setUsername] = useState("");
   const [step, setStep] = useState("phone");
   const [code, setCode] = useState(["", "", "", ""]);
   const [timer, setTimer] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [showSignupPrompt, setShowSignupPrompt] = useState(false);
+  const canVerify = Boolean(onRequestCode && onVerified);
   const inputRefs = useRef([]);
 
   useEffect(() => {
@@ -38,7 +38,7 @@ function PhoneVerification({
   }, [timer]);
 
   useEffect(() => {
-    setPhone(initialPhone.replace(/\D/g, ""));
+    setPhone(normalizeDigits(initialPhone).replace(/\D/g, ""));
   }, [initialPhone]);
 
   const cleanPhone = phone.replace(/\D/g, "");
@@ -52,17 +52,13 @@ function PhoneVerification({
     return `${cleaned.slice(0, 3)} ${cleaned.slice(3, 6)} ${cleaned.slice(6)}`;
   };
 
-  const validatePhone = () => {
+  const validateForm = () => {
     if (cleanPhone.length !== 10 || cleanPhone[0] !== "9") {
       setError("شماره موبایل معتبر وارد کنید. (مثال: ۹۱۲۳۴۵۶۷۸۹)");
       return false;
     }
-    if (isSignup && !firstName.trim()) {
-      setError("لطفاً نام خود را وارد کنید.");
-      return false;
-    }
-    if (isSignup && !lastName.trim()) {
-      setError("لطفاً نام خانوادگی خود را وارد کنید.");
+    if (isSignup && !username.trim()) {
+      setError("لطفاً نام کاربری خود را وارد کنید.");
       return false;
     }
     return true;
@@ -70,33 +66,32 @@ function PhoneVerification({
 
   const requestCode = async () => {
     setError("");
-    setShowSignupPrompt(false);
-    if (!validatePhone()) return;
+    if (!validateForm()) return;
+    if (!canVerify) {
+      setError("تأیید شماره موبایل در حال حاضر در دسترس نیست.");
+      return;
+    }
 
     setIsLoading(true);
     try {
       const result = await onRequestCode(cleanPhone);
       if (result === false || result?.exists === false) {
-        setShowSignupPrompt(true);
-        setError("");
+        setError("امکان ادامه با این شماره وجود ندارد.");
         return;
       }
       setStep("code");
       setCode(["", "", "", ""]);
       setTimer(90);
-      console.log("📱 کد تأیید آزمایشی:", "1234");
       window.setTimeout(() => inputRefs.current[0]?.focus(), 0);
-    } catch (requestError) {
-      setError(
-        requestError?.message || "در حال حاضر امکان ارسال کد وجود ندارد.",
-      );
+    } catch {
+      setError("در حال حاضر امکان ارسال کد وجود ندارد.");
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleCodeChange = (index, value) => {
-    const digits = value.replace(/\D/g, "");
+    const digits = normalizeDigits(value).replace(/\D/g, "");
     if (!digits) {
       setCode((current) =>
         current.map((digit, i) => (i === index ? "" : digit)),
@@ -133,8 +128,7 @@ function PhoneVerification({
 
   const handlePaste = (event) => {
     event.preventDefault();
-    const pasted = event.clipboardData
-      .getData("text")
+    const pasted = normalizeDigits(event.clipboardData.getData("text"))
       .replace(/\D/g, "")
       .slice(0, 4);
     if (!pasted) return;
@@ -148,28 +142,24 @@ function PhoneVerification({
       setError("لطفاً کد ۴ رقمی را کامل وارد کنید.");
       return;
     }
-    if (code.join("") !== "1234") {
-      setError("کد وارد شده اشتباه است. دوباره تلاش کنید.");
-      setCode(["", "", "", ""]);
-      inputRefs.current[0]?.focus();
-      return;
-    }
+    if (!canVerify) return;
 
     setIsLoading(true);
     try {
       await onVerified({
         phone: cleanPhone,
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
+        code: code.join(""),
+        ...(isSignup && { username: username.trim(), answers }),
       });
-    } catch (verificationError) {
-      setError(verificationError?.message || "تأیید شماره با خطا مواجه شد.");
+    } catch {
+      setError("تأیید شماره با خطا مواجه شد.");
+    } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className={styles.verificationContainer}>
+    <div className={styles.verificationContainer} lang="fa" dir="rtl">
       <div className={styles.verificationWrapper}>
         <div className={styles.verificationCard}>
           <div className={styles.verificationFormSide}>
@@ -190,7 +180,13 @@ function PhoneVerification({
             </div>
 
             {step === "phone" ? (
-              <>
+              <form
+                className={styles.verificationForm}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void requestCode();
+                }}
+              >
                 <div className={styles.formHeader}>
                   <h2 className={styles.formTitle}>
                     {isSignup ? "ساخت حساب کاربری" : "ورود به حساب کاربری"}
@@ -203,62 +199,21 @@ function PhoneVerification({
                 </div>
 
                 {isSignup && (
-                  // <div className={styles.inputGroup}>
-                  //   <label
-                  //     className={styles.inputLabel}
-                  //     htmlFor="signup-first-name"
-                  //   >
-                  //     نام
-                  //   </label>
-                  //   <div className={styles.phoneInputWrapper}>
-                  //     <input
-                  //       id="signup-first-name"
-                  //       type="text"
-                  //       className={styles.phoneInput}
-                  //       placeholder="نام"
-                  //       value={firstName}
-                  //       onChange={(event) => setFirstName(event.target.value)}
-                  //       autoComplete="given-name"
-                  //     />
-                  //   </div>
-                  //   <label
-                  //     className={styles.inputLabel}
-                  //     htmlFor="signup-last-name"
-                  //   >
-                  //     نام خانوادگی
-                  //   </label>
-                  //   <div className={styles.phoneInputWrapper}>
-                  //     <input
-                  //       id="signup-last-name"
-                  //       type="text"
-                  //       className={styles.phoneInput}
-                  //       placeholder="نام خانوادگی"
-                  //       value={lastName}
-                  //       onChange={(event) => setLastName(event.target.value)}
-                  //       autoComplete="family-name"
-                  //     />
-                  //   </div>
-                  // </div>
-                  <div className={styles.nameFieldsRow}>
-                    <div className={styles.nameField}>
-                      <label>نام</label>
+                  <div className={styles.inputGroup}>
+                    <label className={styles.inputLabel} htmlFor="auth-username">
+                      نام کاربری
+                    </label>
+                    <div className={styles.phoneInputWrapper}>
                       <input
+                        id="auth-username"
                         type="text"
-                        placeholder="نام"
+                        className={`${styles.phoneInput} ${styles.usernameInput}`}
+                        placeholder="نام کاربری خود را وارد کنید"
+                        value={username}
+                        onChange={(event) => setUsername(event.target.value)}
+                        autoComplete="username"
                         dir="rtl"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                      />
-                    </div>
-
-                    <div className={styles.nameField}>
-                      <label>نام خانوادگی</label>
-                      <input
-                        type="text"
-                        placeholder="نام خانوادگی"
-                        dir="rtl"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
+                        aria-required="true"
                       />
                     </div>
                   </div>
@@ -275,12 +230,14 @@ function PhoneVerification({
                     <input
                       id="auth-phone"
                       type="tel"
+                      inputMode="numeric"
+                      aria-required="true"
                       className={styles.phoneInput}
                       placeholder="۹۱۲ ۳۴۵ ۶۷۸۹"
                       value={formatPhoneNumber(phone)}
                       onChange={(event) =>
                         setPhone(
-                          event.target.value.replace(/\D/g, "").slice(0, 10),
+                          normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 10),
                         )
                       }
                       maxLength={12}
@@ -288,65 +245,35 @@ function PhoneVerification({
                       dir="ltr"
                     />
                   </div>
-                  {error && <div className={styles.errorMessage}>{error}</div>}
                 </div>
 
-                {showSignupPrompt && (
-                  <div className={styles.modalContent}>
-                    <div className={styles.modalIcon}>🔍</div>
-                    <h3 className={styles.modalTitle}>
-                      این شماره در سیستم ثبت نشده است
-                    </h3>
-                    <p className={styles.modalText}>
-                      برای استفاده از خدمات، ابتدا باید ثبت‌نام کنید.
-                    </p>
-                    <div className={styles.modalActions}>
-                      <button
-                        type="button"
-                        onClick={() => onGoToSignup(cleanPhone)}
-                        className={styles.modalBtnPrimary}
-                      >
-                        ثبت‌نام کنید
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowSignupPrompt(false);
-                          setPhone("");
-                        }}
-                        className={styles.modalBtnSecondary}
-                      >
-                        شماره دیگری وارد کنید
-                      </button>
-                    </div>
-                  </div>
+                {error && (
+                  <p className={styles.errorMessage} role="alert">{error}</p>
                 )}
 
-                {!showSignupPrompt && (
-                  <button
-                    type="button"
-                    onClick={requestCode}
-                    className={styles.btnVerification}
-                    disabled={isLoading}
-                  >
-                    {isLoading ? (
-                      <>
-                        <span className={styles.spinner} /> در حال بررسی...
-                      </>
-                    ) : (
-                      <>
-                        <span>
-                          {isSignup ? "ادامه و تأیید شماره" : "بررسی شماره"}
-                        </span>
-                        <span aria-hidden="true">←</span>
-                      </>
-                    )}
-                  </button>
+                <button
+                  type="submit"
+                  className={styles.btnVerification}
+                  disabled={isLoading}
+                >
+                  <span>
+                    {isLoading
+                      ? "در حال بررسی..."
+                      : isSignup
+                        ? "ادامه و تأیید شماره"
+                        : "بررسی شماره"}
+                  </span>
+                  <span aria-hidden="true">←</span>
+                </button>
+                {!canVerify && (
+                  <p className={styles.termsText}>
+                    ارسال کد و تأیید شماره هنوز فعال نیست.
+                  </p>
                 )}
-                <div className={styles.termsText}>
-                  اطلاعات شما به صورت امن و محرمانه نگهداری می‌شود.
-                </div>
-              </>
+                <Link to={isSignup ? "/login" : "/signup"} className={styles.btnBack}>
+                  {isSignup ? "رفتن به صفحه ورود" : "ساخت حساب کاربری"}
+                </Link>
+              </form>
             ) : (
               <>
                 <div className={styles.formHeader}>

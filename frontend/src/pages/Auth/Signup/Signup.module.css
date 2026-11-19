@@ -38,7 +38,7 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 40px 24px;
+  padding: 88px 24px 40px;
   background: linear-gradient(180deg, #f8f6f3 0%, #ffffff 100%);
   position: relative;
   overflow: hidden;
@@ -125,7 +125,18 @@
 .header {
   position: relative;
   z-index: 2;
-  padding: 45px 80px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 45px clamp(16px, 6vw, 80px);
+}
+
+.onboardingContainer > .questionnaireToolbar {
+  position: absolute;
+  inset-block-start: 24px;
+  inset-inline-end: clamp(16px, 6vw, 80px);
+  z-index: 2;
 }
 
 .logo {

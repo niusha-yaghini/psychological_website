@@ -155,6 +155,17 @@
 }
 
 /* ===== Form Header ===== */
+.verificationForm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.verificationForm .btnBack {
+  margin-bottom: 20px;
+}
+
 .formHeader {
   margin-bottom: 10%;
   justify-items: center;
@@ -252,6 +263,17 @@
 .codeInput::placeholder {
   color: #b5b0aa;
   letter-spacing: 0;
+}
+
+.phoneInput,
+.codeInput {
+  min-width: 0;
+}
+
+.phoneInput.usernameInput {
+  direction: rtl;
+  text-align: right;
+  letter-spacing: normal;
 }
 
 .clearButton {

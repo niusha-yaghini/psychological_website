@@ -309,6 +309,8 @@ html {
 .header .container {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .logo {
@@ -340,9 +342,7 @@ html {
 
 .nav {
   display: flex;
-  position: absolute;
-  left: 30%;
-  gap: 50px;
+  gap: clamp(12px, 3vw, 50px);
 }
 
 .nav a {
@@ -374,13 +374,12 @@ html {
 
 .auth {
   display: flex;
-  gap: 40px;
-  left: 5%;
-  position: absolute;
+  gap: clamp(6px, 1vw, 16px);
+  white-space: nowrap;
 }
 
 .btnlogin {
-  padding: 10px 32px;
+  padding: 10px clamp(12px, 2vw, 32px);
   border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
@@ -406,6 +405,20 @@ html {
 
 .btnlogin:active {
   transform: scale(0.96);
+}
+
+@media (max-width: 768px) {
+  .header .container {
+    flex-wrap: wrap;
+  }
+
+  .nav {
+    order: 1;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 16px;
+  }
 }
 
 .menuToggle {

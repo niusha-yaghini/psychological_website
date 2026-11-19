@@ -124,9 +124,9 @@ function Landing() {
             <Link to="/login" className={styles.btnlogin}>
               ورود
             </Link>
-            {/* <Link to="/signup" className={styles.btnsignup}>
+            <Link to="/signup" className={styles.btnlogin}>
               ثبت‌نام
-            </Link> */}
+            </Link>
           </div>
           <button className={styles.menuToggle}>☰</button>
         </div>

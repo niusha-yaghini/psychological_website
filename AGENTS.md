@@ -1,6 +1,6 @@
 # Project Overview
 
-Ravan Kook is a Persian-language psychology clinic web application. Its public site presents clinic content. Patient and clinician panels prototype booking, sessions, exercises, notifications and account management. The clinician panel also prototypes patient records, calendars and finances. Frontend–backend integration is at the public landing-page stage. The current account and clinical workflows use demonstration data.
+Ravan Kook is a Persian-language psychology clinic web application. Its public site presents clinic content. Patient and clinician panels prototype booking, sessions, exercises, notifications and account management. The clinician panel also prototypes patient records, calendars and finances. Frontend–backend integration is at the public landing-page stage. The authentication forms validate input locally. The clinical workflows use demonstration data.
 
 # Technology Stack
 
@@ -25,7 +25,7 @@ Ravan Kook is a Persian-language psychology clinic web application. Its public s
 
 # Architecture Overview
 
-`App.jsx` defines `/`, `/login`, `/signup`, `/patient-dashboard`, `/doctor-dashboard` and a fallback redirect to `/`. `PhoneVerification` is rendered by `Login`. Dashboard sidebars select in-page tabs using React state. Parent dashboard state and props connect the overview, section and dropdown components. There is no active global auth provider or external shared query cache.
+`App.jsx` defines `/`, `/login`, `/signup` (questionnaire), `/signup/details` (account form after onboarding), `/patient-dashboard`, `/doctor-dashboard` and a fallback redirect to `/`. `PhoneVerification` is shared by `/login` and `/signup/details`. Dashboard sidebars select in-page tabs using React state. Parent dashboard state and props connect the overview, section and dropdown components. There is no active global auth provider or external shared query cache.
 
 `server.ts` connects Prisma before listening. `app.ts` applies Helmet, credential-enabled CORS for `http://localhost:5174` and JSON parsing, then registers the health and landing handlers. Landing queries live in `services/landing.service.ts`, HTTP response handling in `routes/landing.routes.ts`. Startup errors exit the process and health/landing failures log server-side details with a generic JSON message for clients.
 
@@ -34,7 +34,7 @@ The checked-in migration is `backend/prisma/migrations/20261110093307_init/migra
 # Application Data Flow
 
 1. **Landing.** `Landing.jsx` fetches on mount via `frontend/src/services/landing.service.js` and `apiRequest`. Express dispatches the request to the landing service, which concurrently queries doctors, workshops, podcasts, clinics and site settings through Prisma. It selects public doctor fields, maps workshop/podcast dates to ISO strings, formats podcast seconds, normalizes workshop tags to an array and maps site settings to nullable social/contact fields. The frontend unwraps `data`, formats dates with Persian locale and filters content using stored flags.
-2. **Login and signup.** `Login.handleRequestCode` looks up demo phone lists. An unknown number can enter onboarding via `/signup`. `Signup.finishOnboarding` writes temporary browser state and returns to `/login` in signup mode, where `PhoneVerification` collects names and verifies a fixed demo code locally. `Login.handleVerified` saves a demo account or login snapshot in browser storage and calls back into `App` before role-dependent navigation. These actions perform zero database writes.
+2. **Login and signup.** Landing links directly to `/login` and to the questionnaire at `/signup`. Login's account-creation link also opens the questionnaire. Finishing or skipping it passes answers via React state to `/signup/details`. That form links back to Login. Login validates a phone number. Signup validates a phone number and username. Neither route supplies verification callbacks, so valid submissions show that verification is unavailable.
 3. **Patient booking and follow-up.** `PatientDashboard.jsx` initializes fixture appointments, exercises and notifications. Its Appointments component filters/selects slots and appends pending requests to parent state. Sessions modifies that array for cancellation and reviews. Exercises updates separate exercise state. Profile edits are component-local, and the notification timestamp map is stored in the browser. All these flows are local to the patient panel.
 4. **Clinician decisions.** `DrDashboard.jsx` supplies its own fixture appointment and patient arrays to overview, appointments, sessions, calendar, patients, exercises and finance. Child handlers update those arrays for confirmations, cancellations, notes, links, exercises, patient details and payments. Derived reminders and read markers are local. There is no shared booking or exercise lifecycle across the two panels.
 5. **Database seed.** `prisma/seed.ts` normalizes Jalali dates, statuses and durations, creates/upserts accounts and profiles, and populates clinical and public content using its own input. Some rows use lookup followed by create/update. Browser fixtures in `backend/seed.js` are a separate dataset. The Persian history records an earlier migration/seed run with four doctors, six patients and 22 appointments and a skipped medication with no matching seeded clinician. Current database contents were not checked.
@@ -52,7 +52,7 @@ The checked-in migration is `backend/prisma/migrations/20261110093307_init/migra
 # Authentication and Authorization
 
 - `App.jsx` restores `userLoggedIn` from localStorage. The clinician route requires the local `doctor` role, and the patient route requires a truthy user. The UI role is lowercase. Prisma declares uppercase `PATIENT`, `DOCTOR` and `ADMIN`.
-- The fixed demo OTP and local phone lists are UI prototypes. The four inputs, paste/focus handling and 90-second resend timer are client state. Signup saves names, phone and optional questionnaire answers in browser storage.
+- UX-01 retired the demo allowlists, fixed OTP and creation of browser identities through the auth forms. The shared component retains the four OTP inputs, paste/focus and resend UI behind verification callbacks for future integration. App still reads legacy dashboard demo identities from localStorage. Real Login, Signup and OTP remain under T05.
 - `frontend/src/context/AuthContext.jsx`, `frontend/src/services/auth.service.js` and the backend auth route, controller, service, middleware and OTP utility are empty. There is no login API, SMS delivery, server-issued token or session, identity restoration endpoint, or clinical resource access middleware. No current clinical API routes expose database records.
 - Future clinical requests need both a verified identity and role/ownership checks. The session design remains open. The Persian roadmap records an HttpOnly-cookie preference and development-only terminal OTP delivery as intended design.
 
@@ -61,7 +61,7 @@ The checked-in migration is `backend/prisma/migrations/20261110093307_init/migra
 | Area | Current state |
 | --- | --- |
 | Public landing | API-backed workshop and podcast listings and social links. API supplies doctors and clinics, which the page currently does not render from the response. Podcast playback and workshop registration are unwired. |
-| Login/Signup | Shared verification UI and per-question/full questionnaire skipping work as local flows in source. Account/session persistence is browser-only. |
+| Login/Signup | Form navigation, validation and questionnaire skipping are implemented. OTP operation, account creation and server sessions are pending T05/T06. |
 | Patient workspace | Overview, appointments, sessions, exercises, messages/notifications, profile and settings tabs use mock/local flows. Medication information appears in profile data. ProgressView is present but its tab case is commented out. |
 | Clinician workspace | Overview, appointments, sessions, calendar, patients, exercises, messages/notifications, finances, profile and settings are rendered as demo tabs. No database CRUD or cross-panel synchronization. |
 | Database | Schema, migration, executable seed and health probe exist. Auth challenges/sessions, dedicated messaging, availability and workshop registrations have no implemented models/workflows. |
@@ -73,17 +73,13 @@ Severity reflects impact on clinic use. “Confirmed” indicates source or buil
 
 | Severity | Status | Location and impact |
 | --- | --- | --- |
-| Critical | Confirmed | `PhoneVerification.verifyCode`, `Login.handleVerified`, `App.jsx`, empty backend auth scaffolding. Fixed browser-side verification and client-derived identity provide no production authentication boundary. Real clinical data requires server authorization before integration. |
-| High | Confirmed | `Signup.finishOnboarding` and `Login.handleVerified` retain questionnaire and account data in browser storage. Sensitive responses remain readable by same-origin scripts and accessible on a shared browser until storage is cleared. |
-| High | Confirmed | `Login.handleRequestCode` only checks hard-coded demo lists. Accounts written to `allUsers` cannot subsequently be found by normal login unless the number already occurs in those lists. Signup also skips account existence validation. |
+| Critical | Confirmed | `App.jsx` still hydrates legacy browser demo identity and the backend auth scaffolding is empty. Real clinical data requires server identity and authorization before integration. |
 | High | Confirmed | Both dashboard shells import `backend/seed.js` and seed separate arrays. Booking, confirmation, exercises, notes, notifications and payment changes are neither durable nor visible across roles and fixtures ship in the browser bundle. |
 | High | Confirmed | `frontend/src/pages/PatientDashboard/components/Sessions/Sessions.jsx` uses an unbound `moment` in session filtering, timers and review creation. Reaching these paths raises a reference error and can break the Sessions tab. |
 | High | Confirmed | `Landing.jsx` renders a loading message on `!data` before checking `error`. Initial API failures leave users on the loading state. |
 | High | Potential | `backend/src/app.ts` pins the CORS origin while `frontend/vite.config.js` has no matching port or proxy and the frontend has no tracked environment example. Other origins or an absent/incorrect base URL can prevent landing from fetching. |
 | High | Potential | Dashboard booking controls and `Appointment` time indexes provide no API-level atomic slot reservation. Concurrent writes could overlap if future endpoints copy client-only availability checks. |
 | Medium | Confirmed | `App.jsx` accepts any signed-in demo role on the patient route. Both dashboard `handleLogout` implementations ignore the passed App callback and clear storage directly, leaving App's in-memory user populated until reinitialization. |
-| Medium | Confirmed | `PhoneVerification.formatPhoneNumber` and OTP handlers strip non-ASCII digits. Persian digits shown in UI examples are discarded on input/paste. |
-| Medium | Confirmed | `PhoneVerification.jsx` imports `Login.module.css`, which lacks the referenced `nameFieldsRow` and `nameField`. Its own module is unused and lacks much of the active class set. Half-width name layout is unverified in the browser. |
 | Medium | Confirmed | `Landing.jsx` obtains doctors and clinics without rendering them from the payload. Workshop and podcast buttons have no completed actions. Stored `isUpcoming`/`isLatest` flags drive sections without automatic rollover in the service. |
 | Medium | Confirmed | `apiRequest` assumes a JSON object and has no default base, structured error type or credential handling. A non-JSON fallback produces a generic parse error, while a JSON null response can trigger a property access error. Express has no shared application JSON fallback/error middleware. |
 | Medium | Confirmed | Appointment date parsing and displayed status are duplicated between dashboard shells, and mutations are repeated across overview, appointments and sessions. This creates multiple places to update when defining shared transitions. |
@@ -121,7 +117,7 @@ The audit passed frontend build, backend typecheck/build and Prisma validation w
 # Important Development Decisions
 
 - The browser communicates with backend features through REST. Direct database or Prisma seed imports are outside this boundary. The existing dashboard fixture imports are migration work.
-- Use shared PhoneVerification for login and signup. Signup needs first and last names and an optional questionnaire with independent question skipping. Preserve the requested RTL, equal-width name inputs when correcting styles.
+- Use shared PhoneVerification for Login and Signup. UX-01 replaced the earlier first/last-name fields with a single username field. Preserve independent/full skip in the optional questionnaire and keep its draft in React state. Username meaning, uniqueness and mapping to Patient.fullName require a product decision before integration.
 - Keep Jalali presentation and derive appointment display states from documented business rules. `frontend/src/pages/readme.md` records hour-slot limits and 24/48-hour rules. Confirm the role/status-specific cutoffs, timezone and ongoing/expired semantics before making them server contracts.
 - Model a session around an appointment with related clinical records. Preserve explicit ownership boundaries and clinician access only to authorized patients. Protect session notes and questionnaire answers when defining response fields.
 - Kill stale demo identity at the production transition. Design expiring, one-time, attempt-limited OTP with local-only terminal delivery during development and a production SMS provider later. Resolve cookie/token, phone normalization and registration boundaries before locking in endpoint contracts.

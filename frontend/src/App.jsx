@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Landing from "./pages/Landing/Landing";
 import Login from "./pages/Auth/Login/Login";
 import Signup from "./pages/Auth/Signup/Signup";
+import PhoneVerification from "./pages/Auth/PhoneVerification/PhoneVerification";
 import PatientDashboard from "./pages/PatientDashboard/PatientDashboard";
 import DoctorDashboard from "./pages/DrDashboard/DrDashboard";
 
@@ -11,6 +12,7 @@ import "./App.css";
 function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [onboardingAnswers, setOnboardingAnswers] = useState(null);
 
   // ===== بررسی وضعیت لاگین =====
   useEffect(() => {
@@ -35,14 +37,6 @@ function App() {
     setUser(null);
   };
 
-  // ===== لاگین موفق =====
-  const handleLoginSuccess = (userData) => {
-    setUser({
-      ...userData,
-      role: userData.role || "patient",
-    });
-  };
-
   // ===== نمایش لودینگ =====
   if (loading) {
     return (
@@ -58,11 +52,21 @@ function App() {
         {/* صفحه اصلی */}
         <Route path="/" element={<Landing />} />
         {/* صفحات احراز هویت */}
+        <Route path="/login" element={<Login />} />
         <Route
-          path="/login"
-          element={<Login onLoginSuccess={handleLoginSuccess} />}
+          path="/signup"
+          element={<Signup onComplete={setOnboardingAnswers} />}
         />
-        <Route path="/signup" element={<Signup />} />
+        <Route
+          path="/signup/details"
+          element={
+            onboardingAnswers === null ? (
+              <Navigate to="/signup" replace />
+            ) : (
+              <PhoneVerification mode="signup" answers={onboardingAnswers} />
+            )
+          }
+        />
         {/* ===== پنل مشتری ===== */}
         <Route
           path="/patient-dashboard"
