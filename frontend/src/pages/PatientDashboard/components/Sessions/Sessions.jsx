@@ -1,3 +1,5 @@
+import PropTypes from "prop-types";
+import { canCancelAppointment } from "../../../../demo/appointmentLifecycle";
 import { useState, useEffect } from "react";
 import moment from "moment-jalaali";
 import styles from "./Sessions.module.css";
@@ -9,6 +11,7 @@ import styles from "./Sessions.module.css";
 function SessionsManagement({
   appointments,
   setAppointments,
+  changeAppointmentStatus,
   getDisplayStatus,
   getAppointmentMoment,
   isSessionOngoing,
@@ -47,7 +50,7 @@ function SessionsManagement({
   };
 
   // ===== ثبت نظر =====
-  const handleSubmitReview = () => {
+  const handleSubmitReview = async () => {
     if (!rating) {
       alert("لطفاً امتیاز خود را انتخاب کنید.");
       return;
@@ -55,9 +58,8 @@ function SessionsManagement({
 
     setIsSubmitting(true);
 
-    // ===== شبیه‌سازی ارسال به سرور =====
-    setTimeout(() => {
-      setAppointments((prev) =>
+    try {
+      if (await setAppointments((prev) =>
         prev.map((item) =>
           item.id === selectedSession.id
             ? {
@@ -75,12 +77,13 @@ function SessionsManagement({
               }
             : item,
         ),
-      );
+      ) === false) return;
 
-      setIsSubmitting(false);
       alert("نظر شما با موفقیت ثبت شد و پس از تأیید نمایش داده می‌شود.");
       handleCloseReviewModal();
-    }, 1500);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const [, setClockTick] = useState(0);
@@ -113,6 +116,8 @@ function SessionsManagement({
   const next = upcomingSessions.find(({ start }) => start.isValid());
   const nextSession = next?.session;
   const isNextOngoing = nextSession ? isSessionOngoing(nextSession, now) : false;
+  const meetingLink = nextSession?.meetingLink;
+  const canJoin = isNextOngoing && /^https?:\/\/[^\s]+$/i.test(meetingLink ?? "");
   const hasNextSession = Boolean(nextSession);
 
   useEffect(() => {
@@ -132,10 +137,7 @@ function SessionsManagement({
     seconds: secondsUntilStart % 60,
   };
 
-  const canCancelSession = (appointment, start, currentTime) =>
-    start.isValid() &&
-    getDisplayStatus(appointment, currentTime) === "confirmed" &&
-    start.diff(currentTime, "hours", true) >= 24;
+  const canCancelSession = (appointment) => canCancelAppointment(appointment, "patient");
 
   // ===== باز کردن مودال لغو =====
   const handleCancelSession = (appointment) => {
@@ -145,18 +147,14 @@ function SessionsManagement({
   };
 
   // ===== تأیید لغو =====
-  const confirmCancelSession = () => {
+  const confirmCancelSession = async () => {
     const selectedAppointment = appointments.find(
       (item) => item.id === selectedAppointmentId,
     );
 
     if (
       !selectedAppointment ||
-      !canCancelSession(
-        selectedAppointment,
-        getAppointmentMoment(selectedAppointment),
-        moment(),
-      )
+      !canCancelSession(selectedAppointment)
     ) {
       setShowCancelModal(false);
       setSelectedAppointmentId(null);
@@ -165,18 +163,9 @@ function SessionsManagement({
       return;
     }
 
-    setAppointments((prev) =>
-      prev.map((item) =>
-        item.id === selectedAppointmentId
-          ? {
-              ...item,
-              status: "cancelled",
-              cancelledBy: "user",
-              cancelReason: cancelReason.trim() || "بدون دلیل",
-            }
-          : item,
-      ),
-    );
+    if (!await changeAppointmentStatus(
+      selectedAppointmentId, "confirmed", "cancelled", cancelReason.trim() || "بدون دلیل",
+    )) return;
 
     setShowCancelModal(false);
     setSelectedAppointmentId(null);
@@ -253,20 +242,9 @@ function SessionsManagement({
             </div>
 
             <div className={styles.nextSessionTimerEnterContainer}>
-              {/* <a
-                href="https://meet.google.com/cnt-rxmj-hoh"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${styles.btnNextSession} ${
-                  isNextOngoing ? styles.btnNextSessionOngoing : ""
-                }`}
-              >
-                {isNextOngoing ? "🚀 ورود به جلسه" : "ورود به جلسه"}
-                <span>→</span>
-              </a> */}
-              {isNextOngoing ? (
+              {canJoin ? (
                 <a
-                  href="https://meet.google.com/cnt-rxmj-hoh"
+                  href={meetingLink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`${styles.btnNextSession} ${styles.btnNextSessionOngoing}`}
@@ -278,7 +256,9 @@ function SessionsManagement({
                 <button
                   className={styles.btnNextSessionDisabled}
                   disabled
-                  title="در زمان برگزاری جلسه فعال می‌شود"
+                  title={isNextOngoing
+                    ? "لینک جلسه هنوز ثبت نشده است"
+                    : "در زمان برگزاری جلسه فعال می‌شود"}
                 >
                   ورود به جلسه
                   <span>→</span>
@@ -327,7 +307,7 @@ function SessionsManagement({
               if (nextSession && session.id === nextSession.id) return null;
 
               const hasValidTime = start.isValid();
-              const canCancel = canCancelSession(session, start, now);
+              const canCancel = canCancelSession(session);
               const isDisabled = !hasValidTime || now.isBefore(start);
 
               return (
@@ -383,7 +363,7 @@ function SessionsManagement({
                     ) : isDisabled ? (
                       <button className={styles.btnCancelDisabled} disabled>
                         {hasValidTime
-                          ? "لغو غیرفعال (کمتر از ۲۴ ساعت)"
+                          ? "لغو غیرفعال (۲۴ ساعت یا کمتر)"
                           : "لغو غیرفعال (زمان جلسه نامشخص است)"}
                       </button>
                     ) : null}
@@ -630,5 +610,7 @@ function SessionsManagement({
     </div>
   );
 }
+
+SessionsManagement.propTypes = { changeAppointmentStatus: PropTypes.func.isRequired };
 
 export default SessionsManagement;

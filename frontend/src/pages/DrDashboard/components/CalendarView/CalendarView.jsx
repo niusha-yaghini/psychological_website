@@ -96,13 +96,13 @@ function CalendarView({
   const getStatusColorClass = (appointment) => {
     const displayStatus = getDisplayStatus(appointment);
 
-    if (displayStatus === "cancelled" || displayStatus === "no-show") {
+    if (["cancelled", "legacy-no-show", "legacy-pending"].includes(displayStatus)) {
       return styles.calendarCellCancelled;
     }
     if (displayStatus === "completed") {
       return styles.calendarCellCompleted;
     }
-    if (displayStatus === "pending") {
+    if (["awaiting-confirmation", "no-show"].includes(displayStatus)) {
       return styles.calendarCellPending;
     }
     // confirmed یا ongoing یا awaiting-confirmation
@@ -189,7 +189,7 @@ function CalendarView({
       <div className={styles.calendarHint}>
         {/* <span className={styles.calendarHintIcon}>💡</span> */}
         <p>
-          برای مدیریت نوبت‌ها (تأیید، لغو، افزودن) به بخش{" "}
+          برای لغو نوبت یا ثبت انجام جلسه به بخش{" "}
           <strong>«نوبت‌ها»</strong> بروید.
         </p>
       </div>
@@ -206,7 +206,7 @@ function CalendarView({
           <span
             className={`${styles.legendDot} ${styles.legendPending}`}
           ></span>
-          در انتظار
+          در انتظار ثبت انجام
         </span>
         <span className={styles.calendarLegendItem}>
           <span
@@ -381,7 +381,7 @@ function CalendarAppointmentModal({
               className={`${styles.calendarModalStatus} ${
                 displayStatus === "confirmed"
                   ? styles.statusConfirmed
-                  : displayStatus === "pending"
+                  : ["awaiting-confirmation", "no-show"].includes(displayStatus)
                     ? styles.statusPending
                     : displayStatus === "completed"
                       ? styles.statusCompleted

@@ -123,7 +123,7 @@ function SessionsManagement({
   };
 
   // ===== ذخیره لینک جلسه =====
-  const handleSaveMeetingLink = (session) => {
+  const handleSaveMeetingLink = async (session) => {
     if (!linkInput.trim()) {
       alert("لطفاً لینک جلسه را وارد کنید.");
       return;
@@ -134,13 +134,13 @@ function SessionsManagement({
       return;
     }
 
-    setAppointments((prev) =>
+    if (await setAppointments((prev) =>
       prev.map((item) =>
         item.id === session.id
           ? { ...item, meetingLink: linkInput.trim() }
           : item,
       ),
-    );
+    ) === false) return;
 
     setLinkInput("");
     setIsEditingLink(false);
@@ -155,13 +155,13 @@ function SessionsManagement({
   };
 
   // ===== ذخیره یادداشت =====
-  const handleSaveNote = () => {
+  const handleSaveNote = async () => {
     if (!noteInput.trim()) {
       alert("لطفاً متن یادداشت را وارد کنید.");
       return;
     }
 
-    setAppointments((prev) =>
+    if (await setAppointments((prev) =>
       prev.map((item) =>
         item.id === selectedSessionForNote.id
           ? {
@@ -176,7 +176,7 @@ function SessionsManagement({
             }
           : item,
       ),
-    );
+    ) === false) return;
 
     setShowNoteModal(false);
     setNoteInput("");

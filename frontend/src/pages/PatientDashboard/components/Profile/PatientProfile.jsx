@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import React, { useState } from "react";
 import styles from "./PatientProfile.module.css";
 
@@ -5,7 +6,7 @@ import styles from "./PatientProfile.module.css";
 // COMPONENT: Patient Profile
 // ============================================
 
-function PatientProfile({ profileData, userAvatar }) {
+function PatientProfile({ profileData, userAvatar, onSave }) {
   const [isEditing, setIsEditing] = useState(false);
 
   const [formData, setFormData] = useState(profileData.formData);
@@ -21,9 +22,9 @@ function PatientProfile({ profileData, userAvatar }) {
   };
 
   // ===== ذخیره تغییرات =====
-  const handleSave = () => {
+  const handleSave = async () => {
     // ذخیره اطلاعات
-    console.log("اطلاعات ذخیره شد:", formData);
+    if (await onSave(formData) === false) return;
     setIsEditing(false);
     alert("اطلاعات با موفقیت ذخیره شد.");
   };
@@ -333,9 +334,9 @@ function PatientProfile({ profileData, userAvatar }) {
             <div className={styles.medicalTab}>
               <div className={styles.medicalCard}>
                 <div className={styles.medicalItem}>
-                  <span className={styles.medicalLabel}>روانشناس معالج</span>
+                  <span className={styles.medicalLabel}>روانشناسان جلسات</span>
                   <span className={styles.medicalValue}>
-                    {medicalInfo.therapist}
+                    {medicalInfo.doctors || "—"}
                   </span>
                 </div>
                 <div className={styles.medicalItem}>
@@ -385,5 +386,9 @@ function PatientProfile({ profileData, userAvatar }) {
     </div>
   );
 }
+
+PatientProfile.propTypes = {
+  onSave: PropTypes.func.isRequired,
+};
 
 export default PatientProfile;

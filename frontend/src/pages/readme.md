@@ -1,31 +1,10 @@
-کلا حالت های مختلف وقت هامون به این شکل هست:
-1.	"در انتظار" (آینده – لغو فعال) 
-2.	"در انتظار" (گذشته - کمتر از 48 ساعت که روانشناس میتونه تغییر بده به انجام شده یا برگزار نشده)
-3.	"در انتظار" (گذشته - بیشتر از 48 ساعت - تبدیل میشه به برگزار نشده)
-4.	"تایید شده" (آینده - کمتر از 24 ساعت باقی مونده – لغو غیر فعال)
-5.	"تایید شده" (آینده – بیشتر از 24 ساعت مونده – لغو فعال)
-6.	"تایید شده" (گذشته - کمتر از 48 ساعت که روانشناس میتونه تغییر بده به انجام شده تبدیل شده یا به برگزار نشده)
-7.	"تایید شده" (گذشته – بیشتر از 48 ساعت – تبدیل میشه به برگزار نشده)
-8.	انجام شده
-9.	در حال برگزاری
-10.	کنسل شده (توسط روانشناس)
-11.	کنسل شده (توسط بیمار)
+# Appointment UI notes
 
----------------------------
+[AGENTS.md](../../../AGENTS.md#appointment-and-payment-rules) defines the shared lifecycle, payment and authority rules. [T09 and T10 in the roadmap](../../../DEVELOPMENT_ROADMAP.md#6-prioritized-task-backlog) track the production contract.
 
-یه useEffect ساده که هر ۱ دقیقه currentTime رو آپدیت کنه — لود ناچیز، برای اینکه بفهمیم ایا مثلا کمتر از 1 ساعت مونده به شروع جلسه دکتر که لینک نذاشته یا نه
-
-
-برای همه وقت های رزرو یه فیلد meetingLink داریم، که بعدا باید خالی شه؟
-
----------------------------
-
-The logic governing meeting statuses is quite detailed; for instance, statuses such as 'pending', 'confirmed', 'ongoing', 'completed', 'cancelled', and 'no-show' have been defined. Additionally, for completed meetings, there is a 48-hour window for confirming that the meeting took place. Furthermore, meetings cannot be cancelled if there is less than 24 hours remaining until the scheduled time.
-
---------------------------
-
-The appointment booking logic in the patient panel includes the following:
-- Time slots that have already been booked cannot be selected.
-- There must be at least one hour remaining before the scheduled session.
-- A maximum of three consecutive hours can be selected.
-- The terms for canceling an appointment vary depending on the time remaining before the session.
+- The patient wizard shows available slots using working hours and occupied confirmed intervals. It permits one to three consecutive hours and a minimum one-hour lead time. The backend revalidates on submission.
+- The session UI uses the appointment’s meeting link in its eligible window. The clinician workspace derives a reminder for upcoming sessions without a link. Recording and real video integration remain open.
+- Patient cancellation is available only for an owned confirmed appointment with strictly more than 24 hours remaining. Clinicians can cancel their own confirmed appointments before the start.
+- From the scheduled end in Tehran wall time, the owning clinician can explicitly complete a confirmed appointment. The worker sends the first notice at end and a second notice when the one-hour grace period expires and the state becomes NO_SHOW. The dashboard displays the pending outcome during grace.
+- A clinician can resolve a no-show as completed or cancelled without a time limit. Patients see that the outcome is pending and have no resolution controls. The clinician history displays the original schedule and recorded resolution time. Completed and cancelled are terminal. Passing the end never completes an appointment automatically.
+- The workspace refreshes its scoped snapshot every 15 seconds. Stale actions are reconciled and only an accepted lifecycle request shows a success message. The two persisted notices are in-app appointment follow-ups. General reminder scheduling and external delivery remain future work. The [backend worker](../../../AGENTS.md#appointment-follow-up-worker) runs independently of the UI.

@@ -4,6 +4,7 @@ import helmet from "helmet";
 
 import { prisma } from "./config/prisma.js";
 import landingRoutes from "./routes/landing.routes.js";
+import { demoDatabaseEnabled } from "./config/demo.js";
 
 const app = express();
 
@@ -44,5 +45,25 @@ app.get("/health/db", async (_req, res) => {
 });
 
 app.use("/api/landing", landingRoutes);
+
+app.get("/api/onboarding", async (_req, res) => {
+  try {
+    const questionnaire = await prisma.questionnaire.findUnique({
+      where: { id: 1, isActive: true },
+      select: { version: true, questions: {
+        orderBy: { order: "asc" },
+        select: { id: true, title: true, subtitle: true, type: true, options: true, minValue: true, maxValue: true },
+      } },
+    });
+    res.json({ success: true, data: questionnaire?.questions ?? [] });
+  } catch {
+    res.status(500).json({ success: false, message: "دریافت پرسش‌نامه امکان‌پذیر نیست." });
+  }
+});
+
+if (demoDatabaseEnabled()) {
+  const { demoRoutes } = await import("./routes/demo.routes.js");
+  app.use("/api/dev-auth", demoRoutes);
+}
 
 export default app;

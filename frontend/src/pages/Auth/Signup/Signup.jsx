@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./Signup.module.css";
+import { apiRequest } from "../../../services/api";
 
 import face_emoji_1 from "../../../../public/images/SignUp_Login/face_emojies/face_emoji_1.png";
 import face_emoji_2 from "../../../../public/images/SignUp_Login/face_emojies/face_emoji_2.png";
@@ -15,76 +16,25 @@ import clock from "../../../../public/images/SignUp_Login/clock.png";
 import lock from "../../../../public/images/SignUp_Login/lock.png";
 import purpose from "../../../../public/images/SignUp_Login/purpose.png";
 
-const QUESTIONS = [
-  {
-    id: 1,
-    title: "به خاطر چی اینجایی؟",
-    subtitle: "چه چیزی باعث شد امروز به فکر شروع درمان بیوفتی؟",
-    type: "single",
-    options: [
-      { id: "anxiety", label: "اضطراب و نگرانی بیش از حد" },
-      { id: "depression", label: "احساس غم و افسردگی" },
-      { id: "relationship", label: "مشکلات ارتباطی با دیگران" },
-      { id: "stress", label: "استرس شغلی یا تحصیلی" },
-      { id: "growth", label: "فقط میخوام خودم رو بهتر بشناسم" },
-      { id: "other", label: "مورد دیگه" },
-    ],
-  },
-  {
-    id: 2,
-    title: "چقدر روی زندگی‌ات تأثیر گذاشته؟",
-    subtitle:
-      "از ۱ تا 5، این مشکل چقدر کار، تحصیل یا روابطت رو تحت تأثیر قرار داده؟",
-    type: "slider",
-    min: 1,
-    max: 5,
-    images: [
-      { src: face_emoji_1, label: "خیلی کم" },
-      { src: face_emoji_2, label: "کم" },
-      { src: face_emoji_3, label: "متوسط" },
-      { src: face_emoji_4, label: "زیاد" },
-      { src: face_emoji_5, label: "خیلی زیاد" },
-    ],
-  },
-  {
-    id: 3,
-    title: "تجربه قبلی داری؟",
-    subtitle: "آیا قبلاً تجربه مشاوره یا درمان روانشناسی داشتی؟",
-    type: "single",
-    options: [
-      { id: "never", label: "نه، اولین بارمه" },
-      { id: "short", label: "بله، یک بار کوتاه مدت" },
-      { id: "medium", label: "بله، چند جلسه" },
-      { id: "long", label: "بله، درمان بلندمدت" },
-    ],
-  },
-  {
-    id: 4,
-    title: "چند نفر رو در کنار خودت داری؟",
-    subtitle: "چند نفر رو میشناسی که میتونی راحت باهاشون درد و دل کنی؟",
-    type: "single",
-    options: [
-      { id: "none", label: "هیچکس" },
-      { id: "one", label: "یک نفر" },
-      { id: "two_three", label: "دو یا سه نفر" },
-      { id: "many", label: "گروه حمایتی بزرگ" },
-    ],
-  },
-  {
-    id: 5,
-    title: "اولویت در جلسه اول؟",
-    subtitle: "انتظار داری دکتر در اولین جلسه بیشتر روی چه چیزی تمرکز کنه؟",
-    type: "multi",
-    options: [
-      { id: "listening", label: "گوش دادن و درک عمیق" },
-      { id: "solution", label: "ارائه راهکار و تکنیک" },
-      { id: "diagnosis", label: "تشخیص دقیق مشکل" },
-      { id: "safety", label: "ایجاد احساس امنیت و اعتماد" },
-    ],
-  },
-];
+const sliderImages = [face_emoji_1, face_emoji_2, face_emoji_3, face_emoji_4, face_emoji_5];
+const types = { SINGLE: "single", MULTIPLE: "multi", SCALE: "slider" };
+
+function toQuestion(record) {
+  const options = Array.isArray(record.options) ? record.options : [];
+  return {
+    ...record,
+    type: types[record.type],
+    options,
+    min: record.minValue,
+    max: record.maxValue,
+    images: options.map(({ label }, index) => ({ label, src: sliderImages[index] })),
+  };
+}
 
 function Signup({ onComplete }) {
+  const [questions, setQuestions] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [currentStep, setCurrentStep] = useState(-1);
   const [answers, setAnswers] = useState({});
   const [selectedOption, setSelectedOption] = useState(null);
@@ -92,8 +42,19 @@ function Signup({ onComplete }) {
   const [sliderValue, setSliderValue] = useState(5);
   const navigate = useNavigate();
 
-  const currentQuestion = QUESTIONS[currentStep];
-  const isLast = currentStep === QUESTIONS.length - 1;
+  useEffect(() => {
+    let active = true;
+    apiRequest("/onboarding").then(({ data }) => {
+      if (!Array.isArray(data)) throw new Error("Invalid questionnaire");
+      if (active) setQuestions(data.map(toQuestion));
+    }).catch(() => {
+      if (active) setLoadError(true);
+    });
+    return () => { active = false; };
+  }, [attempt]);
+
+  const currentQuestion = questions?.[currentStep];
+  const isLast = currentStep === (questions?.length ?? 0) - 1;
 
   const finishOnboarding = (finalAnswers) => {
     onComplete(finalAnswers);
@@ -184,9 +145,20 @@ function Signup({ onComplete }) {
             </div>
           </div>
           <div className={styles.welcomeActions}>
-            <button className={styles.button} onClick={() => setCurrentStep(0)}>
+            <button className={styles.button} disabled={!questions?.length} onClick={() => setCurrentStep(0)}>
               شروع پاسخ به سوالات
             </button>
+            {loadError ? (
+              <>
+                <p role="alert">دریافت پرسش‌نامه امکان‌پذیر نیست.</p>
+                <button type="button" className={styles.skipAllButton} onClick={() => {
+                  setLoadError(false);
+                  setAttempt((value) => value + 1);
+                }}>تلاش دوباره</button>
+              </>
+            ) : !questions ? (
+              <p role="status">در حال دریافت پرسش‌نامه…</p>
+            ) : !questions.length && <p>پرسش‌نامه‌ای برای نمایش وجود ندارد.</p>}
           </div>
         </main>
       </div>
@@ -214,8 +186,8 @@ function Signup({ onComplete }) {
   const handlePrev = () => {
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1);
-      const prevAnswer = answers[QUESTIONS[currentStep - 1].id];
-      const prevQuestion = QUESTIONS[currentStep - 1];
+      const prevAnswer = answers[questions[currentStep - 1].id];
+      const prevQuestion = questions[currentStep - 1];
       if (prevQuestion.type === "single") {
         setSelectedOption(prevAnswer || null);
       } else if (prevQuestion.type === "multi") {
@@ -235,12 +207,12 @@ function Signup({ onComplete }) {
           <div
             className={styles.progressFill}
             style={{
-              width: `${((currentStep + 1) / QUESTIONS.length) * 100}%`,
+              width: `${((currentStep + 1) / questions.length) * 100}%`,
             }}
           />
         </div>
         <span className={styles.progressText}>
-          {currentStep + 1} از {QUESTIONS.length}
+          {currentStep + 1} از {questions.length}
         </span>
       </div>
 

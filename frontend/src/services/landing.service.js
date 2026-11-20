@@ -1,5 +1,18 @@
 import { apiRequest } from "./api";
 
+// Legacy API paths have no matching files in Vite's public directory.
+const workshopImageAliases = new Map([
+  ["images/workshop1.jpg", "images/avatar/kargah_maharathayezendegi.png"],
+  ["images/workshop2.jpg", "images/avatar/kargah_khodshenasi.png"],
+  ["images/workshop3.jpg", "images/avatar/kargah_maharathayezendegi.png"],
+]);
+
+function workshopImage(value) {
+  if (typeof value !== "string") return null;
+  const localImage = workshopImageAliases.get(value.replace(/^\//, ""));
+  return localImage ? import.meta.env.BASE_URL + localImage : value;
+}
+
 function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -40,7 +53,7 @@ export async function getLandingData() {
       time: typeof workshop.time === "string" ? workshop.time : null,
       description:
         typeof workshop.description === "string" ? workshop.description : null,
-      image: typeof workshop.image === "string" ? workshop.image : null,
+      image: workshopImage(workshop.image),
       price: typeof workshop.price === "number" ? workshop.price : null,
       capacity: typeof workshop.capacity === "number" ? workshop.capacity : null,
       tags: Array.isArray(workshop.tags)

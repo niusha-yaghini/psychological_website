@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { clinicWallTime, historicalDisposition, historicalLabels } from "../../demo/appointmentLifecycle";
+import PropTypes from "prop-types";
+import { appointmentShape, doctorShape, notificationShape, patientShape } from "../../demo/propTypes";
+import { useState, useEffect, useMemo } from "react";
 import styles from "./DrDashboard.module.css";
 
 import Sidebar from "./components/Sidebar/Sidebar";
@@ -29,9 +31,7 @@ import {
 } from "react-icons/fa";
 
 import logo from "../../../public/images/logo/logo2.png";
-import doctorAvatar from "../../../public/images/Patient_Panel/usericon.png";
 
-import seedData from "../../../../backend/seed";
 import moment from "moment-jalaali";
 
 moment.loadPersian({ usePersianDigits: false, dialect: "persian" });
@@ -64,19 +64,18 @@ const toPersianDigits = (str) => {
 
 // ===== ساخت moment از تاریخ و ساعت نوبت =====
 const getAppointmentMoment = (appointment) => {
-  const dateParts = toEnglishDigits(appointment.date).split("/");
-  const timeStr = appointment.time.split(" - ")[0];
-  const timeParts = toEnglishDigits(timeStr).split(":");
-
-  const year = parseInt(dateParts[0]);
-  const month = parseInt(dateParts[1]);
-  const day = parseInt(dateParts[2]);
-  const hours = parseInt(timeParts[0]);
-  const minutes = parseInt(timeParts[1]);
+  const date = toEnglishDigits(appointment?.date ?? "");
+  const time = toEnglishDigits(appointment?.startTime ?? appointment?.time ?? "").split(" - ")[0];
+  const dateParts = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(date);
+  const timeParts = /^(\d{1,2}):(\d{2})$/.exec(time);
+  if (!dateParts || !timeParts) return moment.invalid();
+  const [, year, month, day] = dateParts;
+  const [, hours, minutes] = timeParts;
 
   return moment(
-    `${year}/${month}/${day} ${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`,
+    `${year}/${month.padStart(2, "0")}/${day.padStart(2, "0")} ${hours.padStart(2, "0")}:${minutes}`,
     "jYYYY/jMM/jDD HH:mm",
+    true,
   );
 };
 
@@ -87,26 +86,14 @@ const isAppointmentToday = (appointment) => {
   return appointmentMoment.isSame(moment(), "day");
 };
 
-// ===== چک کردن اینکه نوبت بیشتر از ۲۴ ساعت تا شروع فاصله داره =====
-const isMoreThan24HoursAway = (appointment) => {
-  const startMoment = getAppointmentMoment(appointment);
-  if (!startMoment.isValid()) return false;
-  const diffHours = startMoment.diff(moment(), "hours", true);
-  return diffHours >= 24;
-};
 
 // ===== چک کردن اینکه نوبت کمتر از ۲۴ ساعت تا شروع فاصله داره =====
-const isLessThan24HoursAway = (appointment) => {
-  const startMoment = getAppointmentMoment(appointment);
-  if (!startMoment.isValid()) return false;
-  const diffHours = startMoment.diff(moment(), "hours", true);
-  return diffHours > 0 && diffHours < 24;
-};
 
 // ===== نمایش تاریخ نوبت (همیشه تاریخ کامل) =====
 const getRelativeDateLabel = (appointment) => {
-  if (!appointment?.date) return "";
-  return appointment.date;
+  if (typeof appointment?.date !== "string") return "تاریخ نامشخص";
+  const date = moment(toEnglishDigits(appointment.date), "jYYYY/jMM/jDD", true);
+  return date.isValid() ? toPersianDigits(appointment.date) : "تاریخ نامشخص";
 };
 
 // ===== تبدیل نوع جلسه به برچسب فارسی =====
@@ -123,128 +110,89 @@ const getTypeLabel = (typeKey) => {
 // ===== تبدیل وضعیت به اطلاعات نمایشی =====
 const getStatusInfo = (status) => {
   const map = {
-    pending: { label: "در انتظار", className: "statusPending" },
+    "no-show": { label: "در انتظار تعیین نتیجه توسط روان‌شناس", className: "statusPending" },
     confirmed: { label: "تأیید شده", className: "statusConfirmed" },
     completed: { label: "برگزار شده", className: "statusCompleted" },
     cancelled: { label: "لغو شده", className: "statusCancelled" },
   };
-  return map[status] || map.pending;
+  return map[status] || { label: "وضعیت نامشخص" };
 };
 
 // ===== محاسبه وضعیت نمایشی نوبت (پنل دکتر) =====
 const getDisplayStatus = (appointment) => {
   // ===== حالت‌های پایه =====
-  if (appointment.status === "cancelled") return "cancelled";
+  if (appointment.status === "cancelled") {
+    const history = historicalDisposition(appointment);
+    return history === "no-show" ? "legacy-no-show" : history ?? "cancelled";
+  }
   if (appointment.status === "completed") return "completed";
   if (appointment.status === "no-show") return "no-show";
 
-  const startMoment = getAppointmentMoment(appointment);
-  if (!startMoment.isValid()) return appointment.status;
-
-  const now = moment();
-  const durationMinutes = (appointment.duration || 1) * 60;
-  const endMoment = startMoment.clone().add(durationMinutes, "minutes");
-
-  // ===== در حال برگزاری =====
-  if (now.isAfter(startMoment) && now.isBefore(endMoment)) {
-    return "ongoing";
-  }
-
-  // ===== آینده =====
-  if (now.isBefore(startMoment)) {
-    return appointment.status; // pending یا confirmed
-  }
-
-  // ===== گذشته (بعد از end) =====
-  if (now.isAfter(endMoment)) {
-    const hoursSinceEnd = now.diff(endMoment, "hours", true);
-
-    // بازه ۴۸ ساعته: منتظر تأیید انجام
-    if (hoursSinceEnd < 48) {
-      return "awaiting-confirmation";
-    }
-
-    // بعد از ۴۸ ساعت: برگزار نشده
-    return "no-show";
-  }
-
+  const now = clinicWallTime();
+  if (now >= appointment.clinicEndMs) return "awaiting-confirmation";
+  if (now >= appointment.clinicStartMs) return "ongoing";
   return appointment.status;
 };
 
 // ===== تبدیل وضعیت نمایشی به اطلاعات نمایشی =====
 const getDisplayStatusInfo = (displayStatus) => {
   const map = {
-    pending: { label: "در انتظار", className: "statusPending" },
     confirmed: { label: "تأیید شده", className: "statusConfirmed" },
     ongoing: { label: "در حال برگزاری", className: "sessionOngoing" },
     completed: { label: "برگزار شده", className: "statusCompleted" },
     cancelled: { label: "لغو شده", className: "statusCancelled" },
-    "no-show": { label: "برگزار نشده", className: "statusNoShow" },
+    "no-show": { label: "در انتظار تعیین نتیجه توسط روان‌شناس", className: "statusPending" },
+    "legacy-no-show": { label: historicalLabels["no-show"], className: "statusNoShow" },
+    "legacy-pending": { label: historicalLabels["legacy-pending"], className: "statusCancelled" },
     "awaiting-confirmation": {
       label: "منتظر تأیید انجام",
       className: "statusAwaitingConfirmation",
     },
   };
-  return map[displayStatus] || map.pending;
+  return map[displayStatus] || { label: "وضعیت نامشخص" };
 };
 
 // ===== چک کردن اینکه جلسه «برگزار نشده» است =====
 const isNotCompleted = (appointment) => {
   const displayStatus = getDisplayStatus(appointment);
-  return displayStatus === "cancelled" || displayStatus === "no-show";
+  return displayStatus === "cancelled" || displayStatus === "no-show" || displayStatus === "legacy-no-show" || displayStatus === "legacy-pending";
 };
 
 // ===== دریافت اطلاعات وضعیت اصلی (badge اول) =====
-const getOriginalStatusInfo = (status) => {
-  const map = {
-    pending: { label: "در انتظار", className: "statusPending" },
-    confirmed: { label: "تأیید شده", className: "statusConfirmed" },
-    completed: { label: "برگزار شده", className: "statusCompleted" },
-    cancelled: { label: "لغو شده", className: "statusCancelled" },
-  };
-  return map[status] || map.pending;
-};
+const getOriginalStatusInfo = getStatusInfo;
 
 // ===== چک کردن اینکه نوبت به وضعیت نهایی رسیده (برای کمرنگ شدن) =====
 const isFinalizedStatus = (displayStatus) => {
   return (
     displayStatus === "completed" ||
     displayStatus === "cancelled" ||
-    displayStatus === "no-show"
+    displayStatus === "legacy-no-show"
   );
 };
 
 // ============================================
 // COMPONENT: DoctorDashboard Content
 // ============================================
-function DoctorDashboard() {
+function DoctorDashboard({
+  appointments,
+  setAppointments,
+  changeAppointmentStatus,
+  patients,
+  setPatients,
+  notifications,
+  setNotifications,
+  profile,
+  preferences,
+  updatePreference,
+  onLogout,
+}) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [userData, setUserData] = useState(null);
-  const navigate = useNavigate();
-
-  const [appointments, setAppointments] = useState(seedData.doctorAppointments);
-
-  // ===== state بیماران =====
-  const [patients, setPatients] = useState(seedData.doctorPatientsList);
-
-  // ===== state نوتیفیکیشن‌ها (از seed اولیه میاد، بعداً از بک‌اند) =====
-  const [notifications, setNotifications] = useState(
-    seedData.doctorNotifications || [],
-  );
-
-  const [notificationCreatedAt, setNotificationCreatedAt] = useState(() => {
-    try {
-      return JSON.parse(
-        localStorage.getItem("doctorNotificationCreatedAt") || "{}",
-      );
-    } catch {
-      return {};
-    }
-  });
-
-  // ===== وضعیت موقت خوانده شدن اعلان‌ها =====
-  const [readNotificationIds, setReadNotificationIds] = useState([]);
+  const { notificationCreatedAt = {}, readNotificationIds = [] } = preferences;
+  const setReadNotificationIds = (update) =>
+    updatePreference("readNotificationIds", (previous = []) =>
+      typeof update === "function" ? update(previous) : update,
+    );
 
   // ===== زمان فعلی (برای محاسبه‌ی نوتیفیکیشن‌های dynamic) =====
   const [currentTime, setCurrentTime] = useState(moment());
@@ -257,23 +205,6 @@ function DoctorDashboard() {
 
     return () => clearInterval(interval);
   }, []);
-
-  // ===== دریافت اطلاعات کاربر =====
-  useEffect(() => {
-    const loggedIn = localStorage.getItem("userLoggedIn");
-    if (loggedIn) {
-      const data = JSON.parse(loggedIn);
-      setUserData(data);
-    } else {
-      navigate("/login");
-    }
-  }, [navigate]);
-
-  // ===== خروج =====
-  const handleLogout = () => {
-    localStorage.removeItem("userLoggedIn");
-    navigate("/");
-  };
 
   // ===== علامت‌گذاری اعلان به عنوان خوانده شده =====
   const markNotificationAsRead = (id) => {
@@ -310,7 +241,7 @@ function DoctorDashboard() {
   const upcomingAppointmentsCount = useMemo(() => {
     return appointments.filter((app) => {
       const displayStatus = getDisplayStatus(app);
-      return displayStatus === "confirmed" || displayStatus === "pending";
+      return displayStatus === "confirmed";
     }).length;
   }, [appointments]);
 
@@ -341,6 +272,7 @@ function DoctorDashboard() {
       if (diffMinutes > 0 && diffMinutes < 60) {
         result.push({
           id: `link-reminder-${nextSession.id}`,
+          appointmentId: nextSession.id,
           type: "reminder",
           title: "لینک جلسه تنظیم نشده",
           message: `جلسه با ${nextSession.patient} کمتر از ${toPersianDigits(Math.ceil(diffMinutes))} دقیقه دیگر شروع می‌شود. لطفاً لینک را وارد کنید.`,
@@ -351,49 +283,8 @@ function DoctorDashboard() {
       }
     }
 
-    // ==========================================
-    // نوتیفیکیشن ۲: جلسات در انتظار تأیید (بیش از ۲۴ ساعت)
-    // ==========================================
-    const stalePending = appointments.filter((a) => {
-      if (a.status !== "pending") return false;
-      const createdAtMoment = getAppointmentMoment(a);
-      const hoursPassed = currentTime.diff(createdAtMoment, "hours", true);
-      return hoursPassed > 24;
-    });
-
-    if (stalePending.length > 0) {
-      result.push({
-        id: `stale-pending-${stalePending.length}`,
-        type: "warning",
-        title: `${toPersianDigits(stalePending.length)} نوبت در انتظار تأیید`,
-        message: `${toPersianDigits(stalePending.length)} نوبت بیش از ۲۴ ساعت است که در انتظار تأیید شما هستند.`,
-        // time: "الان",
-        time: currentTime.format("jYYYY/jMM/jDD - HH:mm"),
-        isRead: false,
-      });
-    }
-
-    // ==========================================
-    // نوتیفیکیشن ۳: جلسات گذشته که نیاز به ثبت وضعیت دارند
-    // ==========================================
-    const awaitingConfirm = appointments.filter(
-      (a) => getDisplayStatus(a) === "awaiting-confirmation",
-    );
-
-    if (awaitingConfirm.length > 0) {
-      result.push({
-        id: `awaiting-confirm-${awaitingConfirm.length}`,
-        type: "reminder",
-        title: `${toPersianDigits(awaitingConfirm.length)} جلسه در انتظار ثبت وضعیت`,
-        message: `لطفاً وضعیت ${toPersianDigits(awaitingConfirm.length)} جلسه‌ی گذشته را مشخص کنید (برگزار شد / برگزار نشد).`,
-        // time: "الان",
-        time: currentTime.format("jYYYY/jMM/jDD - HH:mm"),
-        isRead: false,
-      });
-    }
-
     return result.map((notification) => {
-      const createdAt = notificationCreatedAt[notification.id];
+      const createdAt = notification.createdAt ?? notificationCreatedAt[notification.id];
 
       return {
         ...notification,
@@ -416,7 +307,7 @@ function DoctorDashboard() {
   // ===== ثبت زمان ایجاد اعلان‌های جدید =====
   useEffect(() => {
     const missingNotifications = derivedNotifications.filter(
-      (notification) => !notificationCreatedAt[notification.id],
+      (notification) => !notification.createdAt && !notificationCreatedAt[notification.id],
     );
 
     if (missingNotifications.length === 0) return;
@@ -428,13 +319,8 @@ function DoctorDashboard() {
       updatedTimestamps[notification.id] = now;
     });
 
-    localStorage.setItem(
-      "doctorNotificationCreatedAt",
-      JSON.stringify(updatedTimestamps),
-    );
-
-    setNotificationCreatedAt(updatedTimestamps);
-  }, [derivedNotifications, notificationCreatedAt]);
+    updatePreference("notificationCreatedAt", updatedTimestamps);
+  }, [derivedNotifications, notificationCreatedAt, updatePreference]);
 
   // ===== تعداد اعلان‌های خوانده نشده =====
   const unreadNotificationsCount = useMemo(() => {
@@ -503,44 +389,34 @@ function DoctorDashboard() {
 
   const renderContent = () => {
     switch (activeTab) {
+      default:
       case "dashboard":
         return (
           <DashboardOverview
             appointments={appointments}
-            setAppointments={setAppointments}
             toPersianDigits={toPersianDigits}
-            getDisplayStatus={getDisplayStatus}
             getAppointmentMoment={getAppointmentMoment}
             isAppointmentToday={isAppointmentToday}
             getStatusInfo={getStatusInfo}
-            getTypeLabel={getTypeLabel}
-            getRelativeDateLabel={getRelativeDateLabel}
             activePatientsCount={
-              seedData.doctorPatientsList.filter((p) => p.status === "active")
+              patients.filter((p) => p.status === "active")
                 .length
             }
-            exercisesSentCount={seedData.exercises?.length || 0}
+            exercisesSentCount={appointments.reduce((sum, row) => sum + row.exercises.length, 0)}
           />
         );
       case "appointments":
         return (
           <AppointmentsManagement
             appointments={appointments}
-            setAppointments={setAppointments}
+            changeAppointmentStatus={changeAppointmentStatus}
             getAppointmentMoment={getAppointmentMoment}
             getDisplayStatus={getDisplayStatus}
             isNotCompleted={isNotCompleted}
             getOriginalStatusInfo={getOriginalStatusInfo}
-            getDisplayStatusInfo={getDisplayStatusInfo}
             isFinalizedStatus={isFinalizedStatus}
             getRelativeDateLabel={getRelativeDateLabel}
             toPersianDigits={toPersianDigits}
-            toEnglishDigits={toEnglishDigits}
-            getTypeLabel={getTypeLabel}
-            isMoreThan24HoursAway={isMoreThan24HoursAway}
-            isLessThan24HoursAway={isLessThan24HoursAway}
-            pricePerHour={seedData.doctorProfile.pricePerHour || 0}
-            moment={moment}
           />
         );
       case "sessions":
@@ -578,7 +454,7 @@ function DoctorDashboard() {
             getAppointmentMoment={getAppointmentMoment}
             getDisplayStatus={getDisplayStatus}
             getDisplayStatusInfo={getDisplayStatusInfo}
-            doctorName={seedData.doctorProfile.name}
+            doctorName={profile.name}
           />
         );
       case "exercises":
@@ -592,7 +468,7 @@ function DoctorDashboard() {
             toPersianDigits={toPersianDigits}
             getDisplayStatus={getDisplayStatus}
             getAppointmentMoment={getAppointmentMoment}
-            doctorName={seedData.doctorProfile.name}
+            doctorName={profile.name}
           />
         );
       case "messages":
@@ -618,21 +494,14 @@ function DoctorDashboard() {
       case "profile":
         return (
           <DoctorProfile
-            profile={seedData.doctorProfile}
+            profile={profile}
             patients={patients}
             appointments={appointments}
             toPersianDigits={toPersianDigits}
           />
         );
       case "settings":
-        return <DoctorSettings />;
-      default:
-        return (
-          <DashboardOverview
-            appointments={appointments}
-            setAppointments={setAppointments}
-          />
-        );
+        return <DoctorSettings preferences={preferences} updatePreference={updatePreference} />;
     }
   };
 
@@ -647,7 +516,7 @@ function DoctorDashboard() {
         setActiveTab={setActiveTab}
         menuItems={menuItems}
         bottomMenuItems={bottomMenuItems}
-        onLogout={handleLogout}
+        onLogout={onLogout}
       />
 
       {/* ===== MAIN CONTENT ===== */}
@@ -676,5 +545,24 @@ function DoctorDashboard() {
     </div>
   );
 }
+
+DoctorDashboard.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  changeAppointmentStatus: PropTypes.func.isRequired,
+  patients: PropTypes.arrayOf(patientShape).isRequired,
+  setPatients: PropTypes.func.isRequired,
+  notifications: PropTypes.arrayOf(notificationShape).isRequired,
+  setNotifications: PropTypes.func.isRequired,
+  profile: doctorShape.isRequired,
+  preferences: PropTypes.shape({
+    notificationCreatedAt: PropTypes.objectOf(PropTypes.number),
+    readNotificationIds: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.number, PropTypes.string])),
+    notificationsEnabled: PropTypes.bool.isRequired,
+    darkMode: PropTypes.bool.isRequired,
+  }).isRequired,
+  updatePreference: PropTypes.func.isRequired,
+  onLogout: PropTypes.func.isRequired,
+};
 
 export default DoctorDashboard;

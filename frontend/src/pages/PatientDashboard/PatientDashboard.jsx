@@ -1,6 +1,11 @@
+import { canCancelAppointment, clinicWallTime, historicalDisposition } from "../../demo/appointmentLifecycle";
 // PatientDashboard.jsx
-import React, { useState, useEffect, useRef, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import PropTypes from "prop-types";
+import {
+  appointmentShape, bookingSlotShape, doctorShape, exerciseShape, notificationShape, patientProfileShape,
+} from "../../demo/propTypes";
+import React, { useState, useRef, useMemo } from "react";
+import { Link } from "react-router-dom";
 import styles from "./PatientDashboard.module.css";
 import {
   FaHome,
@@ -14,7 +19,6 @@ import {
   FaBell,
 } from "react-icons/fa";
 
-import seedData from "../../../../backend/seed";
 
 import moment from "moment-jalaali";
 
@@ -184,27 +188,12 @@ const isTimeAlreadyBooked = (
   weekOffset = 0,
 ) => {
   const targetDate = getDateFromWeekDay(dayName, weekOffset);
-  const targetTime = toPersianDigits(timeString);
-
+  const targetStart = timeToMinutes(timeString);
+  const targetEnd = targetStart + 60;
   return appointments.some((appointment) => {
-    if (
-      appointment.status !== "confirmed" &&
-      appointment.status !== "pending"
-    ) {
-      return false;
-    }
-
-    if (appointment.date !== targetDate) return false;
-
-    if (appointment.hours && Array.isArray(appointment.hours)) {
-      return appointment.hours.includes(targetTime);
-    }
-
-    const [start, end] = appointment.time
-      .split(" - ")
-      .map((t) => toPersianDigits(t));
-
-    return targetTime >= start && targetTime < end;
+    if (appointment.status !== "confirmed" || appointment.date !== targetDate) return false;
+    const [start, end] = appointment.time.split(" - ").map(timeToMinutes);
+    return targetStart < end && start < targetEnd;
   });
 };
 
@@ -250,17 +239,14 @@ const getAppointmentMoment = (appointment) => {
 
 // ===== تعیین وضعیت نمایشی نوبت =====
 const getDisplayStatus = (appointment, now = moment()) => {
-  if (appointment.status === "completed") return "completed";
-  if (appointment.status === "cancelled") return "cancelled";
+  if (appointment.status === "completed" || appointment.status === "no-show") return appointment.status;
+  if (appointment.status === "cancelled") return historicalDisposition(appointment) ?? "cancelled";
 
   const appointmentMoment = getAppointmentMoment(appointment);
   if (!appointmentMoment.isValid()) return appointment.status;
 
-  const durationMinutes = (appointment.duration || 1) * 60;
-  const endMoment = appointmentMoment.clone().add(durationMinutes, "minutes");
-
   const isPast = appointmentMoment.isBefore(now);
-  const isEnded = endMoment.isBefore(now);
+  const isEnded = clinicWallTime(now.toDate()) >= appointment.clinicEndMs;
 
   // ===== اگه جلسه در حال برگزاریه =====
   if (isPast && !isEnded && appointment.status === "confirmed") {
@@ -269,39 +255,15 @@ const getDisplayStatus = (appointment, now = moment()) => {
 
   // ===== اگه جلسه کامل تموم شده =====
   if (isEnded) {
-    if (appointment.status === "pending") return "expired";
-    if (appointment.status === "confirmed") return "no-show";
+    if (appointment.status === "confirmed") return "awaiting-confirmation";
   }
 
   return appointment.status;
 };
 
-const canCancel = (appointment) => {
-  const displayStatus = getDisplayStatus(appointment);
-  if (displayStatus !== "confirmed" && displayStatus !== "pending")
-    return false;
+const canCancel = (appointment) => canCancelAppointment(appointment, "patient");
 
-  const appointmentMoment = getAppointmentMoment(appointment);
-  if (!appointmentMoment.isValid()) return false;
-
-  const diffHours = appointmentMoment.diff(moment(), "hours", true);
-
-  if (appointment.status === "pending") return true;
-  if (appointment.status === "confirmed") return diffHours >= 24;
-
-  return false;
-};
-
-const isCancelDisabled = (appointment) => {
-  const displayStatus = getDisplayStatus(appointment);
-  if (displayStatus !== "confirmed") return false;
-
-  const appointmentMoment = getAppointmentMoment(appointment);
-  if (!appointmentMoment.isValid()) return false;
-
-  const diffHours = appointmentMoment.diff(moment(), "hours", true);
-  return diffHours < 24 && diffHours > 0;
-};
+const isCancelDisabled = (appointment) => appointment.status === "confirmed" && !canCancel(appointment);
 
 const isAppointmentPast = (appointment) => {
   const appointmentMoment = getAppointmentMoment(appointment);
@@ -360,7 +322,7 @@ const isNotCompleted = (appointment) => {
   return (
     displayStatus === "cancelled" ||
     displayStatus === "expired" ||
-    displayStatus === "no-show"
+    displayStatus === "no-show" || displayStatus === "legacy-pending"
   );
 };
 
@@ -402,66 +364,39 @@ const appointmentsHelpers = {
 // کامپوننت‌ها (Components)
 // ============================================
 
-function PatientDashboard() {
+function PatientDashboard({
+  appointments: patientAppointments,
+  setAppointments: setPatientAppointments,
+  changeAppointmentStatus,
+  notifications: patientNotifications,
+  setNotifications: setPatientNotifications,
+  exerciseGroups: patientExercises,
+  setExercises: setPatientExercises,
+  profile,
+  saveProfile,
+  doctors,
+  bookingSlots,
+  preferences,
+  updatePreference,
+  onLogout,
+}) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [userData, setUserData] = useState(null);
-  const navigate = useNavigate();
+  const { notificationSettings, displaySettings } = preferences;
+  const setNotificationSettings = (update) => updatePreference("notificationSettings", update);
+  const setDisplaySettings = (update) => updatePreference("displaySettings", update);
 
-  // ==========================================
-  // STATE های اصلی از seed.js
-  // ==========================================
-
-  // ===== داده‌های نوبت‌ها =====
-  const [patientAppointments, setPatientAppointments] = useState(
-    seedData.patientAppointments,
-  );
-
-  // ===== داده‌های تمرین ها =====
-  const [patientExercises, setPatientExercises] = useState(
-    seedData.patientExercises,
-  );
-
-  // ===== داده‌های نوتیفیکیشن =====
-  const [patientNotifications, setPatientNotifications] = useState(
-    seedData.patientNotifications,
-  );
-
-  // ===== زمان ثابت ایجاد هر اعلان =====
-  const [notificationCreatedAt, setNotificationCreatedAt] = useState(() => {
-    try {
-      return JSON.parse(
-        localStorage.getItem("patientNotificationCreatedAt") || "{}",
-      );
-    } catch {
-      return {};
-    }
-  });
-
-  // ===== فرمت تاریخ و ساعت ایجاد اعلان =====
-  const formatNotificationTime = (notification) => {
-    const createdAt = notificationCreatedAt[notification.id];
-
-    if (!createdAt) return "";
-
-    return toPersianDigits(moment(createdAt).format("jYYYY/jMM/jDD - HH:mm"));
-  };
-
-  // ===== Settings State =====
-  const [notificationSettings, setNotificationSettings] = useState(
-    seedData.patientSettings.notificationSettings,
-  );
-
-  const [displaySettings, setDisplaySettings] = useState(
-    seedData.patientSettings.displaySettings,
-  );
+  const formatNotificationTime = (notification) =>
+    notification.createdAt
+      ? toPersianDigits(moment(notification.createdAt).format("jYYYY/jMM/jDD - HH:mm"))
+      : notification.time;
 
   // ===== محاسبه تعداد جلسات پیش‌رو =====
   const upcomingAppointmentsCount = useMemo(() => {
     return patientAppointments.filter((app) => {
       const displayStatus = getDisplayStatus(app);
 
-      return displayStatus === "confirmed" || displayStatus === "pending";
+      return displayStatus === "confirmed";
     }).length;
   }, [patientAppointments]);
 
@@ -483,46 +418,6 @@ function PatientDashboard() {
     setPatientNotifications((prev) =>
       prev.map((notif) => ({ ...notif, isRead: true })),
     );
-  };
-
-  // ===== ثبت زمان ایجاد اعلان‌های جدید =====
-  useEffect(() => {
-    const missingNotifications = patientNotifications.filter(
-      (notification) => !notificationCreatedAt[notification.id],
-    );
-
-    if (missingNotifications.length === 0) return;
-
-    const now = Date.now();
-    const updatedTimestamps = { ...notificationCreatedAt };
-
-    missingNotifications.forEach((notification) => {
-      updatedTimestamps[notification.id] = now;
-    });
-
-    localStorage.setItem(
-      "patientNotificationCreatedAt",
-      JSON.stringify(updatedTimestamps),
-    );
-
-    setNotificationCreatedAt(updatedTimestamps);
-  }, [patientNotifications, notificationCreatedAt]);
-
-  // ===== دریافت اطلاعات کاربر =====
-  useEffect(() => {
-    const loggedIn = localStorage.getItem("userLoggedIn");
-    if (loggedIn) {
-      const data = JSON.parse(loggedIn);
-      setUserData(data);
-    } else {
-      navigate("/login");
-    }
-  }, [navigate]);
-
-  // ===== خروج از حساب =====
-  const handleLogout = () => {
-    localStorage.removeItem("userLoggedIn");
-    navigate("/");
   };
 
   // ===== منوهای سایدبار =====
@@ -598,7 +493,9 @@ function PatientDashboard() {
           <AppointmentsManagement
             appointments={patientAppointments}
             setAppointments={setPatientAppointments}
-            doctors={seedData.doctors}
+            changeAppointmentStatus={changeAppointmentStatus}
+            doctors={doctors}
+            bookingSlots={bookingSlots}
             helpers={appointmentsHelpers}
             confirmIcon={confirmIcon}
           />
@@ -608,6 +505,7 @@ function PatientDashboard() {
           <SessionsManagement
             appointments={patientAppointments}
             setAppointments={setPatientAppointments}
+            changeAppointmentStatus={changeAppointmentStatus}
             getDisplayStatus={getDisplayStatus}
             getAppointmentMoment={getAppointmentMoment}
             isSessionOngoing={isSessionOngoing}
@@ -623,9 +521,7 @@ function PatientDashboard() {
           />
         );
       // case "progress":
-      //   return <ProgressView progressData={seedData.progress} />;
-      // case "exercise":
-      //   return <ExerciseManagement initialExercises={seedData.exercises} />;
+      //   return <ProgressView />;
       case "exercise":
         return (
           <ExerciseManagement
@@ -637,7 +533,8 @@ function PatientDashboard() {
       case "profile":
         return (
           <PatientProfile
-            profileData={seedData.patientProfile}
+            profileData={profile}
+            onSave={saveProfile}
             userAvatar={userAvatar}
           />
         );
@@ -671,7 +568,7 @@ function PatientDashboard() {
         setActiveTab={setActiveTab}
         menuItems={menuItems}
         bottomMenuItems={bottomMenuItems}
-        onLogout={handleLogout}
+        onLogout={onLogout}
       />
 
       {/* ===== MAIN CONTENT ===== */}
@@ -701,5 +598,37 @@ function PatientDashboard() {
     </div>
   );
 }
+
+PatientDashboard.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  changeAppointmentStatus: PropTypes.func.isRequired,
+  notifications: PropTypes.arrayOf(notificationShape).isRequired,
+  setNotifications: PropTypes.func.isRequired,
+  exerciseGroups: PropTypes.arrayOf(PropTypes.shape({
+    appointmentId: PropTypes.number.isRequired,
+    patientId: PropTypes.number.isRequired,
+    exercises: PropTypes.arrayOf(exerciseShape).isRequired,
+  })).isRequired,
+  setExercises: PropTypes.func.isRequired,
+  profile: patientProfileShape.isRequired,
+  saveProfile: PropTypes.func.isRequired,
+  doctors: PropTypes.arrayOf(doctorShape).isRequired,
+  bookingSlots: PropTypes.arrayOf(bookingSlotShape).isRequired,
+  preferences: PropTypes.shape({
+    notificationSettings: PropTypes.objectOf(PropTypes.shape({
+      enabled: PropTypes.bool.isRequired,
+      method: PropTypes.string.isRequired,
+      timing: PropTypes.number,
+    })).isRequired,
+    displaySettings: PropTypes.shape({
+      darkMode: PropTypes.bool.isRequired,
+      showReadNotifications: PropTypes.bool.isRequired,
+      language: PropTypes.string.isRequired,
+    }).isRequired,
+  }).isRequired,
+  updatePreference: PropTypes.func.isRequired,
+  onLogout: PropTypes.func.isRequired,
+};
 
 export default PatientDashboard;

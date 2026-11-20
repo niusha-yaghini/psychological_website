@@ -1,3 +1,6 @@
+import { historicalDisposition, historicalLabels } from "../../../../demo/appointmentLifecycle";
+import PropTypes from "prop-types";
+import { bookingSlotShape } from "../../../../demo/propTypes";
 import React, { useState, useEffect } from "react";
 import styles from "./Appointments.module.css";
 
@@ -15,7 +18,9 @@ moment.loadPersian({
 function AppointmentsManagement({
   appointments,
   setAppointments,
+  changeAppointmentStatus,
   doctors,
+  bookingSlots,
   helpers,
 }) {
   const {
@@ -84,20 +89,17 @@ function AppointmentsManagement({
         label: "تأیید شده",
         className: styles.statusConfirmed,
       },
-      pending: {
-        label: "در انتظار تأیید",
-        className: styles.statusPending,
-      },
       completed: {
         label: "انجام شده",
         className: styles.statusCompleted,
       },
+      "no-show": { label: "در انتظار تعیین نتیجه توسط روان‌شناس", className: styles.statusPending },
       cancelled: {
         label: "لغو شده",
         className: styles.statusCancelled,
       },
     };
-    return statusMap[status] || statusMap.pending;
+    return statusMap[status] || { label: "وضعیت نامشخص" };
   };
 
   // ===== مرتب‌سازی نوبت‌ها بر اساس تاریخ (جدیدترین اول) =====
@@ -138,14 +140,14 @@ function AppointmentsManagement({
     const displayStatus = getDisplayStatus(appointment);
 
     // ===== اگه منقضی شده یا انجام نشده، نمیشه لغو کرد =====
-    if (displayStatus !== "confirmed" && displayStatus !== "pending") {
+    if (displayStatus !== "confirmed") {
       alert("امکان لغو این نوبت وجود ندارد.");
       return;
     }
 
     // ===== چک کردن قانون ۲۴ ساعت =====
     if (!canCancel(appointment)) {
-      alert("امکان لغو نوبت کمتر از ۲۴ ساعت قبل وجود ندارد.");
+      alert("برای لغو نوبت باید بیش از ۲۴ ساعت باقی مانده باشد.");
       return;
     }
 
@@ -155,21 +157,12 @@ function AppointmentsManagement({
   };
 
   // ===== تأیید لغو نوبت =====
-  const confirmCancelAppointment = () => {
+  const confirmCancelAppointment = async () => {
     if (!selectedAppointmentId) return;
 
-    setAppointments((prev) =>
-      prev.map((item) =>
-        item.id === selectedAppointmentId
-          ? {
-              ...item,
-              status: "cancelled",
-              cancelledBy: "user",
-              cancelReason: cancelReason.trim() || "بدون دلیل",
-            }
-          : item,
-      ),
-    );
+    if (!await changeAppointmentStatus(
+      selectedAppointmentId, "confirmed", "cancelled", cancelReason.trim() || "بدون دلیل",
+    )) return;
 
     setShowCancelModal(false);
     setSelectedAppointmentId(null);
@@ -178,20 +171,18 @@ function AppointmentsManagement({
   };
 
   // ===== تابع رزرو نوبت جدید =====
-  const handleNewAppointment = (newAppointment) => {
-    setAppointments((prev) => [
+  const handleNewAppointment = async (newAppointment) => {
+    if (await setAppointments((prev) => [
       {
         ...newAppointment,
-        id: Date.now(),
-        status: "pending",
         cancelledBy: null,
         cancelReason: null,
         createdAt: toPersianDigits(moment().format("jYYYY/jMM/jDD")),
       },
       ...prev,
-    ]);
+    ]) === false) return false;
     setShowModal(false);
-    alert("درخواست نوبت با موفقیت ثبت شد.");
+    alert("نوبت پس از پرداخت نمایشی ثبت شد.");
   };
 
   // ===== وضعیت‌ها =====
@@ -200,7 +191,6 @@ function AppointmentsManagement({
   const filters = [
     { id: "all", label: "همه" },
     { id: "confirmed", label: "تأیید شده" },
-    { id: "pending", label: "در انتظار" },
     { id: "completed", label: "انجام شده" },
     { id: "not-completed", label: "انجام نشده" },
   ];
@@ -211,14 +201,14 @@ function AppointmentsManagement({
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
           <h2>نوبت‌های من</h2>
-          <p>لیست نوبت‌های رزرو شده و درخواست‌های جدید</p>
+          <p>لیست نوبت‌های رزرو شده</p>
         </div>
         <button
           className={styles.newAppointmentBtn}
           onClick={() => setShowModal(true)}
         >
           <span>+</span>
-          درخواست نوبت جدید
+          رزرو نوبت جدید
         </button>
       </div>
 
@@ -270,30 +260,22 @@ function AppointmentsManagement({
                       getOriginalStatusInfo(appointment.status).className
                     }`}
                   >
-                    {getOriginalStatusInfo(appointment.status).label}
+                    {historicalLabels[historicalDisposition(appointment)] ?? getOriginalStatusInfo(appointment.status).label}
                   </span>
 
                   {appointment.isOnline && (
                     <span className={styles.onlineBadge}>آنلاین</span>
                   )}
-                  {appointment.status === "cancelled" && (
+                  {appointment.status === "cancelled" && !historicalDisposition(appointment) && (
                     <span className={styles.cancelBadge}>
-                      {appointment.cancelledBy === "user"
+                      {appointment.cancelledBy === "user" || appointment.cancelledBy === "PATIENT"
                         ? "لغو توسط شما"
-                        : "لغو توسط روانشناس"}
+                        : appointment.cancelledBy ? "لغو توسط روانشناس" : "لغو شده"}
                     </span>
                   )}
 
-                  {/* اگر منقضی شده (گذشتن از موعد تأیید) */}
-                  {getDisplayStatus(appointment) === "expired" && (
-                    <span className={styles.cancelBadge}>
-                      گذشتن از موعد تأیید
-                    </span>
-                  )}
-
-                  {/* اگر انجام نشده (no-show) */}
-                  {getDisplayStatus(appointment) === "no-show" && (
-                    <span className={styles.cancelBadge}>انجام نشده</span>
+                  {getDisplayStatus(appointment) === "awaiting-confirmation" && (
+                    <span className={styles.cancelBadge}>در انتظار ثبت انجام</span>
                   )}
                 </div>
 
@@ -349,30 +331,12 @@ function AppointmentsManagement({
                         )}
                         {isCancelDisabled(appointment) && (
                           <button className={styles.btnCancelDisabled} disabled>
-                            لغو غیرفعال (کمتر از ۲۴ ساعت)
+                            لغو غیرفعال (۲۴ ساعت یا کمتر)
                           </button>
                         )}
                       </>
                     )}
 
-                    {/* ===== وضعیت در انتظار (فقط اگه آینده باشه) ===== */}
-                    {appointment.status === "pending" && !isPast && (
-                      <>
-                        <button className={styles.btnPending}>
-                          در انتظار تأیید
-                        </button>
-                        {isCancellable && (
-                          <button
-                            className={styles.btnCancel}
-                            onClick={() =>
-                              handleCancelAppointment(appointment.id)
-                            }
-                          >
-                            لغو درخواست
-                          </button>
-                        )}
-                      </>
-                    )}
                   </div>
                 </div>
               </div>
@@ -386,7 +350,7 @@ function AppointmentsManagement({
               className={styles.emptyBtn}
               onClick={() => setShowModal(true)}
             >
-              + درخواست نوبت جدید
+              + رزرو نوبت جدید
             </button>
           </div>
         )}
@@ -445,7 +409,7 @@ function AppointmentsManagement({
         isOpen={showModal}
         onClose={() => setShowModal(false)}
         onSuccess={handleNewAppointment}
-        appointments={appointments}
+        bookingSlots={bookingSlots}
         doctors={doctors}
         helpers={helpers}
       />
@@ -460,7 +424,7 @@ function NewAppointmentModal({
   isOpen,
   onClose,
   onSuccess,
-  appointments,
+  bookingSlots,
   doctors,
   helpers,
 }) {
@@ -480,6 +444,7 @@ function NewAppointmentModal({
     confirmIcon,
   } = helpers;
 
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [step, setStep] = useState(1); // 1: انتخاب روانشناس | 2: انتخاب زمان | 3: تأیید
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
@@ -553,7 +518,7 @@ function NewAppointmentModal({
     const lastMinutes = timeToMinutes(lastTime);
     const endMinutes = lastMinutes + 60;
     const endHours = Math.floor(endMinutes / 60) % 24;
-    const endTime = `${String(endHours).padStart(2, "0")}:۰۰`;
+    const endTime = `${String(endHours).padStart(2, "0")}:${String(endMinutes % 60).padStart(2, "0")}`;
 
     return {
       start: startTime,
@@ -575,7 +540,7 @@ function NewAppointmentModal({
       <div className={styles.modalContainer}>
         {/* هدر مودال */}
         <div className={styles.modalHeader}>
-          <h2>درخواست نوبت جدید</h2>
+          <h2>رزرو نوبت جدید</h2>
           <button className={styles.modalClose} onClick={onClose}>
             ✕
           </button>
@@ -731,7 +696,9 @@ function NewAppointmentModal({
                       weekOffset,
                     );
                     const isBooked = isTimeAlreadyBooked(
-                      appointments,
+                      bookingSlots.filter((slot) =>
+                        slot.ownBooking || slot.doctorId === selectedDoctor.id,
+                      ),
                       selectedDate,
                       time,
                       weekOffset,
@@ -833,7 +800,7 @@ function NewAppointmentModal({
                 </div>
               </div>
               <p className={styles.confirmNote}>
-                پس از تأیید، پیامک تأیید نوبت برای شما ارسال خواهد شد.
+                پرداخت در این محیط نمایشی است. مبلغی دریافت نمی‌شود.
               </p>
             </div>
           </div>
@@ -864,6 +831,7 @@ function NewAppointmentModal({
                   alert("لطفاً تاریخ و حداقل یک ساعت را انتخاب کنید.");
                   return;
                 }
+                if (step === 2) setRequestId(crypto.randomUUID());
                 setStep(step + 1);
               }}
             >
@@ -872,7 +840,7 @@ function NewAppointmentModal({
           ) : (
             <button
               className={styles.btnConfirm}
-              onClick={() => {
+              onClick={async () => {
                 const persianDate = getDateFromWeekDay(
                   selectedDate,
                   weekOffset,
@@ -893,7 +861,9 @@ function NewAppointmentModal({
                 );
 
                 const newAppointment = {
-                  id: Date.now(),
+                  requestId,
+                  demoPayment: "success",
+                  typeKey: appointmentType,
                   type: typeNames[appointmentType] || "جلسه مشاوره فردی",
                   doctor: selectedDoctor?.name,
                   doctorId: selectedDoctor?.id,
@@ -904,7 +874,7 @@ function NewAppointmentModal({
                   // endTime: toPersianDigits(range.end),
                   startTime: toPersianDigits(sortedHours[0]),
                   endTime: toPersianDigits(range.end),
-                  status: "pending",
+
                   isOnline: true,
                   cancelledBy: null,
                   cancelReason: null,
@@ -913,11 +883,11 @@ function NewAppointmentModal({
                   duration: selectedTimes.length,
                 };
 
-                onSuccess?.(newAppointment);
+                if (await onSuccess?.(newAppointment) === false) return false;
                 onClose();
               }}
             >
-              تأیید و ثبت نوبت
+              پرداخت نمایشی و ثبت نوبت
             </button>
           )}
         </div>
@@ -925,5 +895,14 @@ function NewAppointmentModal({
     </div>
   );
 }
+
+NewAppointmentModal.propTypes = {
+  bookingSlots: PropTypes.arrayOf(bookingSlotShape).isRequired,
+};
+
+AppointmentsManagement.propTypes = {
+  changeAppointmentStatus: PropTypes.func.isRequired,
+  bookingSlots: PropTypes.arrayOf(bookingSlotShape).isRequired,
+};
 
 export default AppointmentsManagement;

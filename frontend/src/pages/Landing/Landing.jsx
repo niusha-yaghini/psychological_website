@@ -95,6 +95,8 @@ function Landing() {
   }
 
   const { workshops, podcasts, socialMedia } = data;
+  const doctors = Array.isArray(data.doctors) ? data.doctors : [];
+  const clinics = Array.isArray(data.clinics) ? data.clinics : [];
   const visibleWorkshops = workshops.filter((workshop) =>
     activeTab === "upcoming" ? workshop.isUpcoming : !workshop.isUpcoming,
   );
@@ -464,6 +466,27 @@ function Landing() {
           </div>
         </div>
       </section>
+
+      {doctors.length > 0 && (
+        <section className={styles.workshops} id="doctors">
+          <div className={styles.container}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>روان‌شناسان کلینیک</h2>
+            </div>
+            <div className={styles.workshopGrid}>
+              {doctors.filter((doctor) => typeof doctor?.fullName === "string").map((doctor) => (
+                <article key={doctor.id} className={styles.workshopCard}>
+                  <div className={styles.workshopContent}>
+                    <h3>{doctor.fullName}</h3>
+                    <p>{typeof doctor.specialty === "string" ? doctor.specialty : ""}</p>
+                    {typeof doctor.bio === "string" && <p>{doctor.bio}</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ======== WORKSHOPS ======== */}
       <section id="workshops" className={styles.workshops}>
@@ -1080,6 +1103,26 @@ function Landing() {
       </section>
 
       {/* ======== FOOTER ======== */}
+      {clinics.length > 0 && (
+        <section className={styles.workshops} id="clinics">
+          <div className={styles.container}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>کلینیک‌ها</h2>
+            </div>
+            <div className={styles.workshopGrid}>
+              {clinics.filter((clinic) => typeof clinic?.name === "string").map((clinic) => (
+                <article key={clinic.id} className={styles.workshopCard}>
+                  <div className={styles.workshopContent}>
+                    <h3>{clinic.name}</h3>
+                    <p>{typeof clinic.address === "string" ? clinic.address : ""}</p>
+                    {typeof clinic.phone === "string" && <p>{clinic.phone}</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
       <footer className={styles.footer}>
         <div className={styles.container}>
           <div className={styles.socialHeader}>

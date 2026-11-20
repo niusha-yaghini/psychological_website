@@ -24,10 +24,9 @@ enum PatientStatus {
 }
 
 enum AppointmentStatus {
-  PENDING
   CONFIRMED
-  COMPLETED
   CANCELLED
+  COMPLETED
   NO_SHOW
 }
 
@@ -72,7 +71,6 @@ enum QuestionType {
 
 enum NotificationType {
   BOOKING
-  CONFIRMED
   CANCELLED
   REMINDER
   EXERCISE
@@ -100,6 +98,7 @@ model User {
   patient       Patient?
   notifications Notification[]
   settings      UserSettings?
+  demoIdentity  DemoIdentity?
 
   @@index([role])
 }
@@ -136,6 +135,7 @@ model Doctor {
   exercises    Exercise[]
   medications  Medication[]
   sessionNotes SessionNote[]
+  resolvedAppointments Appointment[] @relation("AppointmentResolution")
 
   @@index([fullName])
 }
@@ -160,6 +160,7 @@ model Patient {
   emergencyContact  String? @db.VarChar(20)
   emergencyRelation String? @db.VarChar(100)
   address           String? @db.Text
+  profileDetails    Json?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -192,7 +193,13 @@ model Appointment {
 
   durationMinutes Int
 
-  status AppointmentStatus @default(PENDING)
+  status AppointmentStatus
+  legacyStatus String? @db.VarChar(20)
+  endNoticeSentAt DateTime?
+  noShowAt DateTime?
+  resolvedAt DateTime?
+  resolvedByDoctorId Int?
+  resolvedByDoctor Doctor? @relation("AppointmentResolution", fields: [resolvedByDoctorId], references: [id], onDelete: Restrict)
 
   isOnline    Boolean @default(false)
   meetingLink String? @db.VarChar(500)
@@ -213,10 +220,14 @@ model Appointment {
   sessionNote  SessionNote?
   review       Review?
   transactions Transaction[]
+  notifications Notification[]
 
   @@index([doctorId, startAt])
   @@index([patientId, startAt])
   @@index([status])
+  @@index([status, endAt])
+  @@index([status, endNoticeSentAt, endAt])
+  @@index([resolvedByDoctorId])
 }
 
 // ==========================================
@@ -347,6 +358,7 @@ model Transaction {
   status TransactionStatus @default(PENDING)
   method PaymentMethod     @default(OTHER)
 
+  bookingKey String? @unique @db.VarChar(64)
   trackingCode String?   @db.VarChar(150)
   paidAt       DateTime?
 
@@ -367,8 +379,10 @@ model Transaction {
 model Notification {
   id     Int @id @default(autoincrement())
   userId Int
+  appointmentId Int?
 
   type    NotificationType
+  legacyType String?  @db.VarChar(20)
   title   String           @db.VarChar(200)
   message String           @db.Text
 
@@ -380,7 +394,9 @@ model Notification {
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
 
+  @@index([appointmentId])
   @@index([userId, createdAt])
   @@index([userId, readAt])
 }
@@ -519,6 +535,7 @@ model Podcast {
   durationSeconds Int?
 
   audioUrl   String? @db.VarChar(500)
+  coverImage String? @db.VarChar(500)
 
   isLatest      Boolean @default(false)
   episodeNumber Int?
@@ -565,6 +582,7 @@ model UserSettings {
 
   privacySettings Json?
   displaySettings Json?
+  notificationSettings Json?
 
   user User @relation(fields: [userId], references: [id])
 }
@@ -586,4 +604,21 @@ model SiteSettings {
   phone2 String? @db.VarChar(30)
 
   updatedAt DateTime @updatedAt
+}
+
+model SeedRecord {
+  sourceKey String @id @db.VarChar(191)
+  model String @db.VarChar(64)
+  recordId Int
+  datasetVersion Int
+  lastApplied Json
+  synchronizedAt DateTime @default(now())
+
+  @@unique([model, recordId])
+}
+
+model DemoIdentity {
+  phone String @unique @db.VarChar(20)
+  userId Int @id
+  user User @relation(fields: [userId], references: [id])
 }

@@ -1,10 +1,11 @@
+import PropTypes from "prop-types";
 import React from "react";
 import styles from "./DoctorSettings.module.css";
 
 // ============================================
 // COMPONENT: Doctor Settings
 // ============================================
-function DoctorSettings() {
+function DoctorSettings({ preferences, updatePreference }) {
   return (
     <div className={styles.pageContent}>
       <div className={styles.pageHeader}>
@@ -17,7 +18,9 @@ function DoctorSettings() {
         <div className={styles.settingItem}>
           <span>اعلان‌ها</span>
           <label className={styles.switch}>
-            <input type="checkbox" defaultChecked />
+            <input type="checkbox" checked={preferences.notificationsEnabled}
+              onChange={(event) => updatePreference("notificationsEnabled", event.target.checked)}
+            />
             <span className={styles.switchSlider}></span>
           </label>
         </div>
@@ -28,7 +31,9 @@ function DoctorSettings() {
         <div className={styles.settingItem}>
           <span>حالت شب</span>
           <label className={styles.switch}>
-            <input type="checkbox" />
+            <input type="checkbox" checked={preferences.darkMode}
+              onChange={(event) => updatePreference("darkMode", event.target.checked)}
+            />
             <span className={styles.switchSlider}></span>
           </label>
         </div>
@@ -36,5 +41,13 @@ function DoctorSettings() {
     </div>
   );
 }
+
+DoctorSettings.propTypes = {
+  preferences: PropTypes.shape({
+    notificationsEnabled: PropTypes.bool.isRequired,
+    darkMode: PropTypes.bool.isRequired,
+  }).isRequired,
+  updatePreference: PropTypes.func.isRequired,
+};
 
 export default DoctorSettings;

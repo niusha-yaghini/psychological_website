@@ -7,7 +7,11 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:seed": "tsx prisma/run-seed.ts --public",
+    "db:seed:demo": "tsx prisma/run-seed.ts --demo",
+    "db:demo:fresh": "tsx prisma/fresh-demo.ts",
+    "test:data01": "tsx tests/data01.integration.ts"
   },
   "keywords": [],
   "author": "",

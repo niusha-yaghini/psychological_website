@@ -337,7 +337,7 @@ function FinancialView({
     ).length;
 
     const noShow = filteredByRange.filter(
-      (appointment) => getDisplayStatus(appointment) === "no-show",
+      (appointment) => ["no-show", "legacy-no-show"].includes(getDisplayStatus(appointment)),
     ).length;
 
     const cancelled = filteredByRange.filter(
@@ -348,7 +348,7 @@ function FinancialView({
       const status = getDisplayStatus(appointment);
 
       return (
-        status === "pending" || status === "confirmed" || status === "ongoing"
+        status === "confirmed" || status === "ongoing"
       );
     }).length;
 
@@ -918,9 +918,11 @@ function FinancialView({
                         ? styles.finTransPayBtnPaid
                         : styles.finTransPayBtnUnpaid
                     }`}
+                    disabled={appointment.paymentLocked}
                     onClick={() => handleTogglePaid(appointment)}
                     title={
-                      appointment.isPaid ? "لغو تایید پرداخت" : "تایید پرداخت"
+                      appointment.paymentLocked ? "پرداخت ثبت‌شده هنگام رزرو" :
+                        appointment.isPaid ? "لغو تایید پرداخت" : "تایید پرداخت"
                     }
                   >
                     {appointment.isPaid ? "پرداخت شده" : "پرداخت نشده"}

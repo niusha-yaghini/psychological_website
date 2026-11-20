@@ -213,14 +213,14 @@ function ExercisesManagement({
   };
 
   // ===== حذف تمرین =====
-  const handleDeleteExercise = (exercise) => {
+  const handleDeleteExercise = async (exercise) => {
     if (
       !window.confirm(`آیا از حذف تمرین "${exercise.title}" اطمینان دارید؟`)
     ) {
       return;
     }
 
-    setAppointments((prev) =>
+    if (await setAppointments((prev) =>
       prev.map((app) => {
         if (app.id !== exercise.appointmentId) return app;
 
@@ -231,7 +231,7 @@ function ExercisesManagement({
           ),
         };
       }),
-    );
+    ) === false) return;
   };
 
   // ==========================================
@@ -831,7 +831,7 @@ function ExerciseDesignModal({
   };
 
   // ===== ذخیره =====
-  const handleSave = () => {
+  const handleSave = async () => {
     // ===== اعتبارسنجی =====
     if (!form.title.trim()) {
       alert("لطفاً عنوان تمرین را وارد کنید.");
@@ -875,7 +875,7 @@ function ExerciseDesignModal({
     };
 
     // ===== آپدیت appointment =====
-    setAppointments((prev) =>
+    if (await setAppointments((prev) =>
       prev.map((app) => {
         if (app.id !== appointmentId) return app;
 
@@ -893,18 +893,13 @@ function ExerciseDesignModal({
           };
         } else {
           // ایجاد جدید
-          const newId =
-            currentExercises.length > 0
-              ? Math.max(...currentExercises.map((e) => e.id)) + 1
-              : 1;
-
           return {
             ...app,
-            exercises: [...currentExercises, { ...exerciseData, id: newId }],
+            exercises: [...currentExercises, exerciseData],
           };
         }
       }),
-    );
+    ) === false) return;
 
     alert(
       mode === "edit"

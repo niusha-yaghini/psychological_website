@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import styles from "../Login/Login.module.css";
@@ -11,13 +12,15 @@ function normalizeDigits(value) {
     .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
 }
 
-function PhoneVerification({
-  mode = "login",
-  initialPhone = "",
-  onRequestCode,
-  onVerified,
-  answers,
-}) {
+function PhoneVerification(props) {
+  const {
+    mode = "login",
+    initialPhone = "",
+    onRequestCode,
+    onVerified,
+    answers,
+  } = props;
+  const demoLogin = import.meta.env.DEV && props.onDemoLogin;
   const isSignup = mode === "signup";
   const [phone, setPhone] = useState(normalizeDigits(initialPhone).replace(/\D/g, ""));
   const [username, setUsername] = useState("");
@@ -67,6 +70,20 @@ function PhoneVerification({
   const requestCode = async () => {
     setError("");
     if (!validateForm()) return;
+    if (import.meta.env.DEV && demoLogin) {
+      setIsLoading(true);
+      try {
+        await demoLogin(cleanPhone);
+      } catch (requestError) {
+        const message = requestError instanceof Error ? requestError.message : "";
+        setError(/[\u0600-\u06ff]/.test(message)
+          ? message
+          : "ارتباط با سرور نمایشی برقرار نشد.");
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
     if (!canVerify) {
       setError("تأیید شماره موبایل در حال حاضر در دسترس نیست.");
       return;
@@ -259,13 +276,22 @@ function PhoneVerification({
                   <span>
                     {isLoading
                       ? "در حال بررسی..."
+                      : demoLogin
+                        ? "ورود نمایشی"
                       : isSignup
                         ? "ادامه و تأیید شماره"
                         : "بررسی شماره"}
                   </span>
                   <span aria-hidden="true">←</span>
                 </button>
-                {!canVerify && (
+                {import.meta.env.DEV && demoLogin && (
+                  <>
+                    <p className={styles.termsText}>
+                      ورود نمایشی فقط در محیط توسعه فعال است. پیامکی ارسال نمی‌شود.
+                    </p>
+                  </>
+                )}
+                {!canVerify && !demoLogin && (
                   <p className={styles.termsText}>
                     ارسال کد و تأیید شماره هنوز فعال نیست.
                   </p>
@@ -385,6 +411,19 @@ function PhoneVerification({
       </div>
     </div>
   );
+}
+
+if (import.meta.env.DEV) {
+  PhoneVerification.propTypes = {
+    mode: PropTypes.oneOf(["login", "signup"]),
+    initialPhone: PropTypes.string,
+    onRequestCode: PropTypes.func,
+    onVerified: PropTypes.func,
+    answers: PropTypes.objectOf(
+      PropTypes.oneOfType([PropTypes.string, PropTypes.number, PropTypes.arrayOf(PropTypes.string)]),
+    ),
+    onDemoLogin: PropTypes.func,
+  };
 }
 
 export default PhoneVerification;

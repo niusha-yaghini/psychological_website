@@ -15,7 +15,7 @@ function DashboardOverview({ appointments, getDisplayStatus }) {
       label: "جلسات پیش‌رو",
       value: appointments.filter((a) => {
         const displayStatus = getDisplayStatus(a);
-        return displayStatus === "confirmed" || displayStatus === "pending";
+        return displayStatus === "confirmed";
       }).length,
     },
     { label: "پیشرفت کلی", value: "۶۵٪" },
