@@ -1,3 +1,4 @@
+import { isBookingSlotOccupied } from "../../demo/bookingAvailability";
 import { canCancelAppointment, clinicWallTime, historicalDisposition } from "../../demo/appointmentLifecycle";
 // PatientDashboard.jsx
 import PropTypes from "prop-types";
@@ -187,14 +188,9 @@ const isTimeAlreadyBooked = (
   timeString,
   weekOffset = 0,
 ) => {
-  const targetDate = getDateFromWeekDay(dayName, weekOffset);
-  const targetStart = timeToMinutes(timeString);
-  const targetEnd = targetStart + 60;
-  return appointments.some((appointment) => {
-    if (appointment.status !== "confirmed" || appointment.date !== targetDate) return false;
-    const [start, end] = appointment.time.split(" - ").map(timeToMinutes);
-    return targetStart < end && start < targetEnd;
-  });
+  return isBookingSlotOccupied(
+    appointments, getDateFromWeekDay(dayName, weekOffset), timeString, toEnglishDigits, timeToMinutes,
+  );
 };
 
 // ===== محاسبه ساعت پایان =====
@@ -376,6 +372,9 @@ function PatientDashboard({
   saveProfile,
   doctors,
   bookingSlots,
+  loadBookingSlots,
+  bookingError,
+  clearBookingError,
   preferences,
   updatePreference,
   onLogout,
@@ -496,6 +495,9 @@ function PatientDashboard({
             changeAppointmentStatus={changeAppointmentStatus}
             doctors={doctors}
             bookingSlots={bookingSlots}
+            loadBookingSlots={loadBookingSlots}
+            bookingError={bookingError}
+            clearBookingError={clearBookingError}
             helpers={appointmentsHelpers}
             confirmIcon={confirmIcon}
           />
@@ -615,6 +617,9 @@ PatientDashboard.propTypes = {
   saveProfile: PropTypes.func.isRequired,
   doctors: PropTypes.arrayOf(doctorShape).isRequired,
   bookingSlots: PropTypes.arrayOf(bookingSlotShape).isRequired,
+  loadBookingSlots: PropTypes.func.isRequired,
+  bookingError: PropTypes.string.isRequired,
+  clearBookingError: PropTypes.func.isRequired,
   preferences: PropTypes.shape({
     notificationSettings: PropTypes.objectOf(PropTypes.shape({
       enabled: PropTypes.bool.isRequired,

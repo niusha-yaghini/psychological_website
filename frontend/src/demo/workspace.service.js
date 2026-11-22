@@ -1,5 +1,13 @@
 import { apiRequest } from "../services/api";
 
+export async function fetchBookingSlots(phone, signal) {
+  const { data } = await apiRequest("/dev-auth/availability", {
+    headers: { "X-Demo-Phone": phone }, signal,
+  });
+  if (!Array.isArray(data)) throw new Error("Invalid booking availability.");
+  return data;
+}
+
 export async function loginDemo(phone) {
   const { data } = await apiRequest("/dev-auth/login", {
     method: "POST",

@@ -47,7 +47,7 @@ function AppointmentsManagement({
         `آیا از لغو جلسه ${app.patient} اطمینان دارید؟ این عمل قابل بازگشت نیست.`,
       )
     ) {
-      if (!await changeAppointmentStatus(app.id, app.status, "cancelled", "لغو توسط روانشناس")) return;
+      if (!await changeAppointmentStatus(app.id, app.status, "cancelled")) return;
       alert(`جلسه ${app.patient} با موفقیت لغو شد.`);
     }
   };

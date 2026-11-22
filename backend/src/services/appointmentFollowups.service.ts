@@ -1,6 +1,7 @@
 import { prisma } from "../config/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { clinicNow } from "../utils/clinicDates.js";
+import { notifyAppointment } from "./appointmentNotifications.service.js";
 
 export const gracePeriodMs = 3_600_000;
 const batchSize = 50;
@@ -16,27 +17,22 @@ export async function applyAppointmentFollowups(
 ) {
   const appointment = await tx.appointment.findUnique({
     where: { id },
-    include: { doctor: { select: { userId: true } }, patient: { select: { fullName: true } } },
+    include: {
+      doctor: { select: { userId: true, fullName: true } },
+      patient: { select: { userId: true, fullName: true } },
+    },
   });
   if (!appointment || appointment.status !== "CONFIRMED" || appointment.endAt > now) return false;
 
-  const notify = (title: string, message: string) => tx.notification.create({
-    data: { userId: appointment.doctor.userId, appointmentId: id, type: "REMINDER", title, message, createdAt: eventAt },
-  });
-
   if (!appointment.endNoticeSentAt) {
-    await notify(resolving ? "پایان زمان جلسه" : "ثبت نتیجه جلسه",
-      `زمان جلسه شما با ${appointment.patient.fullName} به پایان رسیده است. ${resolving
-        ? "نتیجه جلسه ثبت شد."
-        : "اگر جلسه برگزار شده، وضعیت آن را به انجام‌شده تغییر دهید."}`);
+    await notifyAppointment(tx, appointment, { kind: "end", resolving, createdAt: eventAt });
     await tx.appointment.update({ where: { id }, data: { endNoticeSentAt: eventAt } });
   }
 
   if (now.getTime() - appointment.endAt.getTime() < gracePeriodMs) return false;
   await tx.appointment.update({ where: { id }, data: { status: "NO_SHOW", noShowAt: eventAt } });
   if (!resolving) {
-    await notify("جلسه در انتظار تعیین نتیجه",
-      `نتیجه جلسه شما با ${appointment.patient.fullName} ثبت نشده و وضعیت آن به انجام‌نشده تغییر یافته است. لطفاً نتیجه جلسه را مشخص کنید.`);
+    await notifyAppointment(tx, appointment, { kind: "no-show", createdAt: eventAt });
   }
   return true;
 }

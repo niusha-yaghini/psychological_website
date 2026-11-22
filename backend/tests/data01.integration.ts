@@ -314,8 +314,8 @@ try {
   await patch(patient, "booking", bookingRequest);
   assert.equal(await prisma.appointment.count({ where: { type: bookingRequest.type } }), 1);
   await patch(patient, "booking", { ...bookingRequest, endTime: "12:00" }, 400);
-  await patch("9134567890", "booking", { ...bookingRequest, requestId: randomUUID(), endTime: "12:00" }, 400);
-  await patch(patient, "booking", { ...bookingRequest, requestId: randomUUID(), doctorId: 2 }, 400);
+  await patch("9134567890", "booking", { ...bookingRequest, requestId: randomUUID(), endTime: "12:00" }, 409);
+  await patch(patient, "booking", { ...bookingRequest, requestId: randomUUID(), doctorId: 2 }, 409);
   await patch("9134567890", "booking", {
     ...bookingRequest, requestId: randomUUID(), startTime: "11:00", endTime: "12:00", type: "Adjacent appointment",
   });
@@ -348,7 +348,7 @@ try {
   await patch("9134567890", "status", { appointmentId: replacementId, status: "cancelled" });
   const competing = await Promise.all([patient, "9134567890"].map(phone => fetch(base + "/dev-auth/workspace",
     json([{ kind: "booking", row: { ...bookingRequest, requestId: randomUUID(), type: "Competing booking" } }], "PATCH", phone))));
-  assert.deepEqual(competing.map(response => response.status).sort(), [200, 400]);
+  assert.deepEqual(competing.map(response => response.status).sort(), [200, 409]);
   assert.equal(await prisma.appointment.count({ where: { type: "Competing booking" } }), 1);
   const near = await prisma.appointment.findFirstOrThrow({ where: { type: "Competing booking" } });
   const nearTime = clinicNow().getTime();

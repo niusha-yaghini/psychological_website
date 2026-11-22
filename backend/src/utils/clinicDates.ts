@@ -1,6 +1,15 @@
 type JalaliDate = string | null | undefined;
 type EnumValue<T extends string> = T;
 
+const jalali = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+  year: "numeric", month: "2-digit", day: "2-digit", timeZone: "UTC",
+});
+
+export const formatClinicDate = (value?: Date | null) => value ? jalali.format(value) : "";
+export const formatClinicTime = (value: Date) => [value.getUTCHours(), value.getUTCMinutes()]
+  .map(part => String(part).padStart(2, "0")).join(":")
+  .replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+
 export function toEnglishDigits(value: string): string {
   return value
     .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))

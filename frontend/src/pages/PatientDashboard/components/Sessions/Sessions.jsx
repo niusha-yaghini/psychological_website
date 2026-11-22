@@ -164,7 +164,7 @@ function SessionsManagement({
     }
 
     if (!await changeAppointmentStatus(
-      selectedAppointmentId, "confirmed", "cancelled", cancelReason.trim() || "بدون دلیل",
+      selectedAppointmentId, "confirmed", "cancelled", cancelReason.trim() || null,
     )) return;
 
     setShowCancelModal(false);

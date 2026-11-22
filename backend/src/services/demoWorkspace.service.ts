@@ -1,19 +1,16 @@
 import { prisma } from "../config/prisma.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { applyAppointmentFollowups, lockAppointment } from "./appointmentFollowups.service.js";
-import { canClinicianCompleteAt, canPatientCancelAt, clinicNow, dateTime, jalaliToGregorianDate, normalizeExerciseType, normalizePriority, toEnglishDigits } from "../utils/clinicDates.js";
+import { notifyAppointment } from "./appointmentNotifications.service.js";
+import { canClinicianCompleteAt, canPatientCancelAt, clinicNow, dateTime, formatClinicDate as date, formatClinicTime as time, jalaliToGregorianDate, normalizeExerciseType, normalizePriority, toEnglishDigits } from "../utils/clinicDates.js";
 
 type Transaction = Prisma.TransactionClient;
 export type Actor = { userId: number; role: "PATIENT" | "DOCTOR"; profileId: number };
-export class DemoRequestError extends Error {}
-
-const jalali = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-  year: "numeric", month: "2-digit", day: "2-digit", timeZone: "UTC",
-});
-const date = (value?: Date | null) => value ? jalali.format(value) : "";
-const time = (value: Date) => [value.getUTCHours(), value.getUTCMinutes()]
-  .map((part) => String(part).padStart(2, "0")).join(":")
-  .replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+export class DemoRequestError extends Error {
+  constructor(message: string, readonly code?: "PATIENT_APPOINTMENT_OVERLAP" | "CLINICIAN_APPOINTMENT_OVERLAP") {
+    super(message);
+  }
+}
 
 const words = (name: string) => {
   const [firstName = "", ...rest] = name.split(" ");
@@ -92,6 +89,17 @@ async function doctorsView() {
   }));
 }
 
+export async function getBookingSlots(patientId: number) {
+  const slots = await prisma.appointment.findMany({
+    where: { status: "CONFIRMED", endAt: { gt: clinicNow() } },
+    select: { doctorId: true, patientId: true, status: true, startAt: true, endAt: true },
+  });
+  return slots.map(row => ({
+    doctorId: row.doctorId, ownBooking: row.patientId === patientId, status: row.status.toLowerCase(),
+    date: date(row.startAt), time: `${time(row.startAt)} - ${time(row.endAt)}`,
+  }));
+}
+
 export async function getWorkspace(actor: Actor) {
   const [appointments, doctors, settings, notifications] = await Promise.all([
     prisma.appointment.findMany({ where: owner(actor), include: appointmentInclude, orderBy: { id: "desc" } }),
@@ -135,10 +143,7 @@ export async function getWorkspace(actor: Actor) {
 
   const [patient, slots] = await Promise.all([
     prisma.patient.findUniqueOrThrow({ where: { id: actor.profileId }, include: { user: true, medications: true } }),
-    prisma.appointment.findMany({
-      where: { status: "CONFIRMED", OR: [{ patientId: actor.profileId }, { endAt: { gt: clinicNow() } }] },
-      select: { doctorId: true, patientId: true, status: true, startAt: true, endAt: true },
-    }),
+    getBookingSlots(actor.profileId),
   ]);
   const exerciseGroups = appointments.filter((row) => row.exercises.length).map((row) => ({
     appointmentId: row.id, patientId: row.patientId, exercises: row.exercises.map(exerciseView),
@@ -149,10 +154,7 @@ export async function getWorkspace(actor: Actor) {
   const relatedDoctorIds = new Set(appointments.map(({ doctorId }) => doctorId));
   return {
     ...shared, doctors, exerciseGroups,
-    bookingSlots: slots.map((row) => ({
-      doctorId: row.doctorId, ownBooking: row.patientId === actor.profileId, status: row.status.toLowerCase(),
-      date: date(row.startAt), time: `${time(row.startAt)} - ${time(row.endAt)}`,
-    })),
+    bookingSlots: slots,
     profile: {
       formData: {
         ...words(patient.fullName), email: patient.email ?? "", phone: details.contact ?? patient.user.phone, gender: patient.gender ?? "",
@@ -211,7 +213,7 @@ function parseSchedule(day: unknown, clock: unknown) {
   return parsed;
 }
 
-async function notification(tx: Transaction, appointmentId: number, userId: number, type: "BOOKING" | "CANCELLED" | "EXERCISE" | "NOTE", title: string) {
+async function notification(tx: Transaction, appointmentId: number, userId: number, type: "EXERCISE" | "NOTE", title: string) {
   await tx.notification.create({ data: { appointmentId, userId, type, title, message: title } });
 }
 
@@ -258,19 +260,20 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
     if (startAt.getTime() - clinicNow().getTime() < 3_600_000) {
       throw new DemoRequestError("زمان نوبت باید حداقل یک ساعت دیگر باشد.");
     }
-    const conflict = await tx.appointment.findFirst({ where: {
+    const conflicts = await tx.appointment.findMany({ where: {
       status: "CONFIRMED", startAt: { lt: endAt }, endAt: { gt: startAt }, OR: [{ doctorId }, { patientId }],
-    } });
-    if (conflict) throw new DemoRequestError("این زمان قبلاً رزرو شده است.");
+    }, select: { patientId: true, doctorId: true } });
+    if (conflicts.some(row => row.patientId === patientId && row.doctorId !== doctorId)) {
+      throw new DemoRequestError("شما در این بازه زمانی با پزشک دیگری نوبت رزرو کرده‌اید.", "PATIENT_APPOINTMENT_OVERLAP");
+    }
+    if (conflicts.length) throw new DemoRequestError("این بازه زمانی برای پزشک انتخاب‌شده رزرو شده است.", "CLINICIAN_APPOINTMENT_OVERLAP");
     const price = Math.round(clinician.pricePerHour * durationMinutes / 60);
     const record = await tx.appointment.create({ data: {
       doctorId, patientId, startAt, endAt, durationMinutes, type, typeKey,
       status: "CONFIRMED", isOnline: true, price,
       transactions: { create: { bookingKey, amount: price, status: "PAID", paidAt: new Date() } },
-    } });
-    const title = "رزرو نوبت پس از پرداخت نمایشی تأیید شد";
-    await notification(tx, record.id, actor.userId, "BOOKING", title);
-    await notification(tx, record.id, clinician.userId, "BOOKING", title);
+    }, include: { patient: true, doctor: true } });
+    await notifyAppointment(tx, record, { kind: "booking" });
     return;
   }
 
@@ -360,18 +363,18 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
       ? { resolvedAt: appointment.noShowAt && appointment.noShowAt > actedAt ? appointment.noShowAt : actedAt,
         resolvedByDoctorId: actor.profileId }
       : {};
+    const reason = cancel ? optional(row.cancelReason, 2000) || null : null;
     const changed = await tx.appointment.updateMany({
       where: { id: appointment.id, status: currentStatus, ...owner(actor) },
       data: complete ? { status: "COMPLETED", ...resolution } : {
         status: "CANCELLED", cancelledBy: doctor ? "doctor" : "user", cancelledAt: actedAt,
-        cancelReason: optional(row.cancelReason, 2000), ...resolution,
+        cancelReason: reason, ...resolution,
       },
     });
     if (changed.count !== 1) return deny();
-    if (cancel) {
-      await notification(tx, appointment.id, appointment.patient.userId, "CANCELLED", "لغو نوبت");
-      await notification(tx, appointment.id, appointment.doctor.userId, "CANCELLED", "لغو نوبت");
-    }
+    await notifyAppointment(tx, appointment, cancel
+      ? { kind: "cancellation", byDoctor: doctor, reason }
+      : { kind: "completion" });
     return;
   }
   if (kind === "link" && doctor) {

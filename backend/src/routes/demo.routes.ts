@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { DemoRequestError, getWorkspace, resolveDemoActor, updateWorkspace } from "../services/demoWorkspace.service.js";
+import { DemoRequestError, getBookingSlots, getWorkspace, resolveDemoActor, updateWorkspace } from "../services/demoWorkspace.service.js";
 import { toEnglishDigits } from "../utils/clinicDates.js";
 
 export const demoRoutes = Router();
@@ -36,6 +36,16 @@ demoRoutes.post("/login", async (req, res) => {
 
 const commands = z.array(z.object({ kind: z.string().max(30), row: z.record(z.string(), z.unknown()) })).min(1).max(100);
 
+demoRoutes.get("/availability", async (req, res) => {
+  const phone = normalize(req.get("X-Demo-Phone"));
+  const actor = phone && await resolveDemoActor(phone);
+  if (!actor || actor.role !== "PATIENT") {
+    res.status(403).json({ success: false, message: "دسترسی به زمان‌های رزرو مجاز نیست." });
+    return;
+  }
+  res.json({ success: true, data: await getBookingSlots(actor.profileId) });
+});
+
 demoRoutes.get("/workspace", async (req, res) => {
   const phone = normalize(req.get("X-Demo-Phone"));
   const actor = phone && await resolveDemoActor(phone);
@@ -62,7 +72,7 @@ demoRoutes.patch("/workspace", async (req, res) => {
     res.json({ success: true, data: await updateWorkspace(actor, parsed.data) });
   } catch (error) {
     if (!(error instanceof DemoRequestError)) throw error;
-    res.status(400).json({ success: false, message: error.message });
+    res.status(error.code ? 409 : 400).json({ success: false, message: error.message, code: error.code });
   }
 });
 
