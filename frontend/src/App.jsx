@@ -49,7 +49,7 @@ function App() {
         <Route path="/login" element={workspace.login ?? <Login />} />
         <Route
           path="/signup"
-          element={workspace.destination ? <Navigate to={workspace.destination} replace /> : <Signup onComplete={setOnboardingAnswers} />}
+          element={workspace.destination ? <Navigate to={workspace.destination} replace /> : <Signup onComplete={setOnboardingAnswers} verification={workspace.signup} />}
         />
         <Route
           path="/signup/details"

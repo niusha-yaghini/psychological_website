@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import styles from "./Signup.module.css";
 import { apiRequest } from "../../../services/api";
 
@@ -10,8 +10,10 @@ import face_emoji_3 from "../../../../public/images/SignUp_Login/face_emojies/fa
 import face_emoji_4 from "../../../../public/images/SignUp_Login/face_emojies/face_emoji_4.png";
 import face_emoji_5 from "../../../../public/images/SignUp_Login/face_emojies/face_emoji_5.png";
 
-import welcome_background from "../../../../public/images/SignUp_Login/welcome_background3.png";
-import { FiClock, FiLock, FiMessageCircle, FiArrowLeft } from "react-icons/fi";
+import AuthLayout, { AccountLinks, AuthHeading } from "../AuthLayout";
+import PhoneVerification from "../PhoneVerification/PhoneVerification";
+import controls from "../Login/Login.module.css";
+import { FiClock, FiLock, FiArrowLeft } from "react-icons/fi";
 
 const sliderImages = [face_emoji_1, face_emoji_2, face_emoji_3, face_emoji_4, face_emoji_5];
 const types = { SINGLE: "single", MULTIPLE: "multi", SCALE: "slider" };
@@ -28,7 +30,7 @@ function toQuestion(record) {
   };
 }
 
-function Signup({ onComplete }) {
+function Signup({ onComplete, verification }) {
   const [validationError, setValidationError] = useState("");
   const [version, setVersion] = useState();
   const [questions, setQuestions] = useState(null);
@@ -82,58 +84,51 @@ function Signup({ onComplete }) {
   };
 
   const skipAllButton = (
-    <div className={styles.questionnaireToolbar}>
-      <button
-        type="button"
-        className={styles.skipAllButton}
-        onClick={() => finishOnboarding({})}
-      >
-        رد کردن همه سؤالات
-      </button>
-    </div>
+    <button type="button" className={styles.skipAllButton} onClick={() => finishOnboarding({})}>
+      رد کردن همه سؤالات
+    </button>
   );
 
-  // ===== صفحه خوش‌آمدگویی =====
+  if (questions?.length === 0) {
+    return <PhoneVerification mode="signup" {...verification} />;
+  }
+
   if (currentStep === -1) {
     return (
-      <div className={styles.page} lang="fa" dir="rtl">
-        <img src={welcome_background} className={styles.leftImage} alt="" />
-
-        <main className={styles.container}>
-          <span className={styles.kicker}>عضویت در روان‌کوک</span>
-          <h1>از همین‌جا شروع کنیم</h1>
-          {questions?.length > 0 ? <>
-            <p>چند پرسش کوتاه به ما کمک می‌کند با نیازهایتان آشنا شویم. پاسخ دادن به هر سؤال اختیاری است.</p>
+      <AuthLayout signup>
+        {!questions && !loadError ? (
+          <p role="status">در حال دریافت پرسش‌نامه…</p>
+        ) : loadError ? (
+          <>
+            <p role="alert">دریافت پرسش‌نامه امکان‌پذیر نیست. می‌توانید بدون آن ادامه دهید.</p>
+            <button className={controls.btnVerification} onClick={() => finishOnboarding({})}>
+              ادامه و ساخت حساب <FiArrowLeft aria-hidden="true"/>
+            </button>
+            <button type="button" className={controls.btnBack} onClick={() => {
+              setLoadError(false);
+              setAttempt(value => value + 1);
+            }}>تلاش دوباره</button>
+          </>
+        ) : (
+          <>
+            <AuthHeading description="چند پرسش کوتاه به ما کمک می‌کند با نیازهایتان آشنا شویم. پاسخ دادن به هر سؤال اختیاری است.">
+              ثبت‌نام در <em>روان‌کوک</em>
+            </AuthHeading>
             <div className={styles.features}>
               <span><FiClock/>۳ تا ۵ دقیقه</span>
               <span><FiLock/>ذخیرهٔ پاسخ‌ها با انتخاب شما</span>
             </div>
-          </> : <p>با ساخت حساب می‌توانید روان‌شناس خود را انتخاب کنید و نوبت‌هایتان را در پنل شخصی ببینید.</p>}
-          <div className={styles.welcomeActions}>
-            {questions?.length > 0 ? <>
-              <button className={styles.button} onClick={() => { setSliderValue(questions[0].max ?? 5); setCurrentStep(0); }}>
-                <FiMessageCircle/> شروع پاسخ به سوالات
+            <div className={styles.welcomeActions}>
+              <button className={controls.btnVerification}
+                onClick={() => { setSliderValue(questions[0].max ?? 5); setCurrentStep(0); }}>
+                شروع پاسخ به سوالات <FiArrowLeft aria-hidden="true"/>
               </button>
               {skipAllButton}
-            </> : <button className={styles.button} onClick={()=>finishOnboarding({})}>ادامه و ساخت حساب <FiArrowLeft/></button>}
-            {loadError ? (
-              <>
-                <p role="alert">دریافت پرسش‌نامه امکان‌پذیر نیست. می‌توانید بدون آن ادامه دهید.</p>
-                <button type="button" className={styles.skipAllButton} onClick={() => {
-                  setLoadError(false);
-                  setAttempt((value) => value + 1);
-                }}>تلاش دوباره</button>
-              </>
-            ) : !questions ? (
-              <p role="status">در حال دریافت پرسش‌نامه…</p>
-            ) : null}
-          </div>
-          <div className={styles.alternatives}>
-            <span>حساب دارید؟ <Link to="/login">وارد شوید</Link></span>
-            {!(import.meta.env.DEV && import.meta.env.VITE_DEMO==="true") && <Link to="/professional">ثبت‌نام روان‌شناس</Link>}
-          </div>
-        </main>
-      </div>
+            </div>
+          </>
+        )}
+        <AccountLinks signup/>
+      </AuthLayout>
     );
   }
 
@@ -172,27 +167,19 @@ function Signup({ onComplete }) {
   };
 
   return (
-    <div className={styles.onboardingContainer} lang="fa" dir="rtl">
-      {skipAllButton}
-      {/* Progress Bar */}
+    <AuthLayout signup questionnaire>
       <div className={styles.progressWrapper}>
-        <div className={styles.progressBar}>
-          <div
-            className={styles.progressFill}
-            style={{
-              width: `${((currentStep + 1) / questions.length) * 100}%`,
-            }}
-          />
+        <div className={styles.progressText}>
+          <span>سؤال {(currentStep + 1).toLocaleString("fa-IR")} از {questions.length.toLocaleString("fa-IR")}</span>
+          {skipAllButton}
         </div>
-        <span className={styles.progressText}>
-          {(currentStep + 1).toLocaleString("fa-IR")} از {questions.length.toLocaleString("fa-IR")}
-        </span>
+        <div className={styles.progressBar}>
+          <div className={styles.progressFill} style={{width: ((currentStep + 1) / questions.length) * 100 + "%"}}/>
+        </div>
       </div>
-
-      {/* Question Card */}
       <div className={styles.questionCard}>
         <div className={styles.questionHeader}>
-          <h2 className={styles.questionTitle}>{currentQuestion.title}</h2>
+          <h1 className={styles.questionTitle}>{currentQuestion.title}</h1>
           <p className={styles.questionSubtitle}>{currentQuestion.subtitle}</p>
         </div>
 
@@ -353,17 +340,13 @@ function Signup({ onComplete }) {
           </div>
         </div>
       </div>
-
-      {/* Decorative Elements */}
-      <div className={styles.decorativeCircle1} />
-      <div className={styles.decorativeCircle2} />
-      <div className={styles.decorativeCircle3} />
-    </div>
+    </AuthLayout>
   );
 }
 
 Signup.propTypes = {
   onComplete: PropTypes.func.isRequired,
+  verification: PropTypes.shape({ onRequestCode: PropTypes.func, onVerified: PropTypes.func }),
 };
 
 export default Signup;

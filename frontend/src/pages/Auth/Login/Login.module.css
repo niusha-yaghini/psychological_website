@@ -1,66 +1,120 @@
-.verificationContainer {
-  min-height:calc(100dvh - 72px);display:grid;place-items:center;padding:clamp(24px,4vw,64px) 5%;
-  color:#163f35;background:radial-gradient(ellipse at 80% 12%,#eef5ed,transparent 60%),#faf7f1;
-  line-height:1.9;
+.verificationForm {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--gap);
 }
-.verificationWrapper {width:min(100%,1060px);min-width:0}
-.verificationCard {
-  display:grid;grid-template-columns:54% 46%;min-height:clamp(525px,66vh,640px);
-  background:white;border-radius:32px;overflow:hidden;box-shadow:0 18px 65px #213e3310;
+.inputLabel {
+  display:block;
+  font-size:16px;
+  font-weight:600;
+  margin-bottom:8px;
 }
-.verificationFormSide {
-  margin:auto;width:min(80%,395px);padding:44px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;
+.phoneInputWrapper,.usernameWrapper,.codeBox {
+  display:flex;
+  align-items:center;
+  background:#fff;
+  border:1px solid #bfcfc6;
+  border-radius:8px;
+  box-shadow:0 2px 4px #143d2a04;
+  transition:border-color .3s,box-shadow .3s;
 }
-.verificationImageSide {position:relative}
-.imageWrapper {position:absolute;inset:0}
-.heroImage {width:100%;height:100%;object-fit:cover;object-position:center 68%}
-.eyebrow {display:flex;align-items:center;gap:9px;font-size:15px;font-weight:500;color:#337259}
-.eyebrow::after {content:"";width:42px;height:1px;background:#d1b789}
-.verificationForm {display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
-.formTitle {font-size:clamp(25px,2.3vw,34px);margin:0;line-height:1.55}
-.formSubtitle,.termsText,.timerText {color:#566b62;margin:8px 0 0;font-size:15px}
-.formHeader {margin-bottom:6px}
-.inputLabel {display:block;font-size:15px;font-weight:600;margin-bottom:7px}
-.phoneInputWrapper,.codeBox {
-  background:#fdfdfa;border:1px solid #cedbd3;border-radius:14px;display:flex;align-items:center;
-  direction:ltr;transition:border-color .3s,box-shadow .3s;
+.phoneInputWrapper {direction:ltr}
+.phoneInputWrapper:focus-within,.usernameWrapper:focus-within,.codeBox:focus {
+  border-color:#217859;
+  box-shadow:0 0 0 4px #48846518;
+  outline:none;
 }
-.phoneInputWrapper:focus-within,.codeBox:focus {
-  background:white;border-color:#2c785c;box-shadow:0 0 0 4px #48846516;outline:none;
+.phoneInputWrapper svg,.usernameWrapper svg {
+  flex-shrink:0;
+  margin-right:18px;
+  color:#608476;
+  font-size:21px;
 }
-.phonePrefix {padding:0 16px;border-right:1px solid #dce5dd;font-size:17px;color:#3f6255}
+.phonePrefix {
+  padding:0 20px;
+  white-space:nowrap;
+  flex-shrink:0;
+  border-right:1px solid var(--edge);
+  font-size:18px;
+  font-weight:500;
+  color:var(--ink);
+}
 .phoneInput {
-  padding:12px 16px;min-width:0;width:100%;font:inherit;font-size:17px;letter-spacing:.04em;
-  color:inherit;outline:none;border:0;background:none;
+  padding:12px 16px;
+  min-width:0;
+  width:100%;
+  min-height:58px;
+  font:inherit;
+  font-size:18px;
+  letter-spacing:.07em;
+  color:inherit;
+  outline:none;
+  border:0;
+  background:none;
 }
-.usernameInput {letter-spacing:normal}
-.phoneInput::placeholder {color:#87958e;font-size:15px}
+.usernameInput {font-size:16px;letter-spacing:normal}
+.phoneInput::placeholder {color:#84938d}
 .btnVerification,.btnBack,.btnResend {
-  display:flex;align-items:center;justify-content:center;gap:12px;border:0;background:none;
-  color:#18634e;cursor:pointer;font:inherit;text-decoration:none;transition:color .32s,background .32s,box-shadow .32s;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  border:0;
+  background:none;
+  color:var(--green);
+  cursor:pointer;
+  font:inherit;
+  font-weight:500;
+  transition:color .32s,background-color .32s,box-shadow .32s;
 }
 .btnVerification {
-  width:100%;border-radius:14px;padding:12px;background:#16644e;color:white;font-weight:600;
-  box-shadow:0 6px 16px #174e3d1a;margin-top:4px;
+  width:100%;
+  min-height:58px;
+  border-radius:8px;
+  padding:12px 16px;
+  background:var(--green);
+  color:white;
+  font-size:17px;
+  font-weight:600;
+  box-shadow:0 5px 14px #174e3d14;
 }
-.btnVerification:hover:enabled {background:#10523f;box-shadow:0 8px 20px #174e3d26}
+.btnVerification svg {font-size:21px;transition:transform .4s ease}
+.btnVerification:hover:enabled {background:#0f513e;box-shadow:0 8px 20px #174e3d21}
+.btnVerification:hover:enabled svg {transform:translateX(-4px)}
 .btnVerification:disabled {opacity:.55;cursor:default}
-.btnBack,.btnResend {font-size:15px;font-weight:500}
 .btnBack:hover,.btnResend:hover {text-decoration:underline;text-underline-offset:5px}
 .codeActions {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.codeInputs {display:grid;direction:ltr;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,1vw,12px)}
-.codeBox {width:100%;min-width:0;text-align:center;aspect-ratio:1/1.1;font:inherit;font-size:22px;color:#134233}
-.phoneHighlight {display:inline-block;direction:ltr;color:#14513c}
+.codeInputs {
+  display:grid;
+  direction:ltr;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:clamp(5px,1vw,16px);
+}
+.codeBox {
+  width:100%;
+  min-width:0;
+  text-align:center;
+  aspect-ratio:1;
+  font:inherit;
+  font-size:24px;
+  color:var(--ink);
+}
+.phoneHighlight {color:var(--green);font-weight:600;white-space:nowrap}
 .error {border-color:#b54837}
-.errorMessage {font-size:14px;color:#9b3328;margin:6px 0}
-.answerChoice {font-size:14px;cursor:pointer;padding:12px;background:#f7f7ef;border-radius:14px}
-.answerChoice input {accent-color:#176953;margin-inline-end:8px}
-@media(max-width:760px) {
-  .verificationContainer {padding:22px 4%;min-height:calc(100dvh - 64px)}
-  .verificationCard {grid-template-columns:100%;min-height:auto;border-radius:24px}
-  .verificationFormSide {width:min(88%,410px);padding:28px 0;gap:12px}
-  .verificationImageSide {grid-row:1;height:clamp(115px,37vw,185px)}
-  .heroImage {object-position:50% 69%}
-  .verificationForm {gap:15px}
-  .codeBox {border-radius:10px}
+.errorMessage {font-size:15px;color:#9b3328;margin:6px 0 0}
+.termsText,.timerText {color:var(--muted);margin:0;font-size:15px}
+.answerChoice {
+  font-size:15px;
+  cursor:pointer;
+  padding-inline-start:12px;
+  border-inline-start:2px solid #d4b57b;
+  color:var(--muted);
+}
+.answerChoice input {accent-color:var(--green);margin-inline-end:8px}
+@media(max-width:760px), (max-height:800px) {
+  .inputLabel {font-size:15px;margin-bottom:6px}
+  .phoneInput {min-height:50px;padding:9px 12px;font-size:16px}
+  .phonePrefix {font-size:16px;padding:0 14px}
+  .phoneInputWrapper svg,.usernameWrapper svg {font-size:19px;margin-right:14px}
+  .btnVerification {min-height:52px;font-size:16px;padding-block:10px}
 }
