@@ -266,8 +266,8 @@ function ExercisesManagement({
       {/* ===== فیلترها ===== */}
       <div className={styles.exercisesFilters}>
         <div className={styles.exerciseFilterGroup}>
-          <label>بیمار:</label>
-          <select
+          <label htmlFor="exercise-patient">بیمار</label>
+          <select id="exercise-patient"
             className={styles.formSelect}
             value={filterPatientId}
             onChange={(e) => setFilterPatientId(e.target.value)}
@@ -289,8 +289,8 @@ function ExercisesManagement({
             <option value="completed">انجام‌شده</option>
             <option value="overdue">عقب‌افتاده</option>
           </select>
-          <label>نوع:</label>
-          <select
+          <label htmlFor="exercise-type">نوع</label>
+          <select id="exercise-type"
             className={styles.formSelect}
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
