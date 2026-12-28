@@ -9,6 +9,15 @@ import { initialData } from "./initial-data/index.js";
 import { validateInitialData, checkAppointmentOverlaps } from "./initial-data/validate.js";
 import { buildSynchronizer } from "./seed-sync.js";
 
+export async function syncWorkshops(sync: ReturnType<typeof buildSynchronizer>['sync'], rows: typeof initialData.workshops) {
+  for (const { seedId, date, time, ...row } of rows) {
+    const scheduledAt = dateOnly(date);
+    await sync("workshop", `public:workshop:${seedId}`, { ...row, scheduledAt, startTime: time },
+      ["title", "description", "scheduledAt", "startTime", "location", "price", "capacity", "image", "tags", "syllabus", "isUpcoming"],
+      { title: row.title, scheduledAt });
+  }
+}
+
 export async function seedDatabase(demo: boolean, version = 2, dataset = initialData) {
   if (demo && !demoDatabaseEnabled()) throw new Error("Demo seed requires the enabled local demo database.");
   const initial = validateInitialData(dataset);
@@ -33,12 +42,7 @@ export async function seedDatabase(demo: boolean, version = 2, dataset = initial
       doctors.set(profile.id, { id, userId });
     }
 
-    for (const { seedId, date, time, ...row } of dataset.workshops) {
-      const scheduledAt = dateOnly(date);
-      await sync("workshop", `public:workshop:${seedId}`, { ...row, scheduledAt, startTime: time },
-        ["title", "description", "scheduledAt", "startTime", "location", "price", "capacity", "image", "tags", "syllabus", "isUpcoming"],
-        { title: row.title, scheduledAt });
-    }
+    await syncWorkshops(sync, dataset.workshops);
     for (const { seedId, date, duration, ...row } of dataset.podcasts) {
       const publishedAt = dateOnly(date);
       await sync("podcast", `public:podcast:${seedId}`,
