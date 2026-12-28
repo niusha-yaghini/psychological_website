@@ -952,19 +952,37 @@
     font-size: 22px;
   }
 
-  .phoneInputWrapper {
-    flex-direction: column;
-  }
 
-  .phonePrefix {
-    width: 100%;
-    border-left: none;
-    border-bottom: 2px solid #e8e0d8;
-    text-align: center;
-  }
 }
 
 .codeInputs .codeBox { width: clamp(28px, 10vw, 48px); min-width: 0; }
 
 .answerChoice { display:block; text-align:right; font-size: .9rem; line-height:1.8; margin-block:1rem; }
 .answerChoice input { width:1.15rem; height:1.15rem; vertical-align:middle; margin-left:.55rem; }
+
+/* Keep the prefix, number, six digits and submit action within the form. */
+.codeInputs {max-width:100%}
+.phoneInput {width:100%}
+.verificationFormSide {min-width:0}
+@media (max-width: 1200px) {
+  .btnVerification {width:min(100%,300px); padding-inline:12px}
+  .inputGroup {width:100%}
+  .codeInputs {gap:clamp(4px,1vw,12px)}
+  .verificationWrapper {width:min(100%,960px)}
+}
+@media (max-width: 992px) {
+  .verificationWrapper {max-width:620px}
+  .verificationImageSide {justify-content:center}
+  .verificationFormSide {padding-top:64px}
+  .btnBack,.btnResend {min-height:44px}
+}
+@media (max-width: 768px) {
+  .verificationContainer {padding:12px}
+  .verificationCard {padding:0}
+  .verificationFormSide {padding:70px 18px 16px}
+  .phoneInput {font-size:16px;padding-inline:10px}
+  .phonePrefix {padding-inline:12px}
+  .formHeader {text-align:center}
+  .btnVerification {min-height:48px}
+  .logoImage {max-width:100%}
+}

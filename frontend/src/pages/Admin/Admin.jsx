@@ -57,6 +57,17 @@ export default function Admin(){
     return ()=>controller.abort();
   },[url,userId,revision,page]);
   useEffect(()=>{if(confirm)dialog.current.showModal();},[confirm]);
+  useEffect(()=>{
+    if(!menu)return;
+    function dismiss(event){
+      if(event.key==="Escape"){
+        setMenu(false);
+        document.querySelector('[aria-controls="admin-nav"]')?.focus();
+      }
+    }
+    document.addEventListener("keydown",dismiss);
+    return ()=>document.removeEventListener("keydown",dismiss);
+  },[menu]);
   async function login(event){
     event.preventDefault();if(busy)return;
     const values=readForm(event);
@@ -104,7 +115,7 @@ export default function Admin(){
   </section></main>;
   const dateRange=["appointments","transactions","orders","audit","overview"].includes(page);
   return <AdminContext.Provider value={{page,filters,data,navigate,update,ask}}>
-    <main className={s.panel} dir="rtl" onKeyDown={e=>{if(e.key==="Escape")setMenu(false);}}>
+    <main className={s.panel} dir="rtl">
       <aside className={s.nav}>
         <div className={s.line}><a href="/"><img src={logo} alt="روان‌کوک" className={s.brand}/></a>
           <button className={s.menuToggle} aria-expanded={menu} aria-controls="admin-nav" onClick={()=>setMenu(!menu)}><FiMenu/> منوی مدیریت</button></div>

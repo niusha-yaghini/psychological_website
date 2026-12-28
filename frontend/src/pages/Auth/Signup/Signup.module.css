@@ -699,3 +699,29 @@ p {
     justify-content: center;
   }
 }
+
+@media (max-width: 1100px) {
+  .container {width:min(100%,720px)}
+  .features {gap:14px}
+}
+@media (max-width: 600px) {
+  .header {padding:20px 14px;gap:8px;flex-wrap:wrap}
+  .logo {font-size:23px}
+  .container {margin-top:8px;padding:14px}
+  .containerTitle {align-items:center;justify-content:center;padding:0;gap:8px}
+  .containerTitle h1 {font-size:clamp(22px,6vw,32px);margin-block:12px;line-height:1.6}
+  .container p {font-size:16px}
+  .features {gap:8px}
+  .feature {padding:10px 4px;min-width:0;font-size:14px;overflow-wrap:anywhere}
+  .featureimg {width:38px}
+  .button {padding:14px 24px;width:100%}
+  .questionCard {padding:24px 0}
+  .questionTitle {font-size:21px}
+  .optionsGrid {grid-template-columns:minmax(0,1fr)}
+  .sliderEmojis {flex-wrap:wrap;row-gap:10px}
+  .sliderImage {max-width:12vw}
+  .navigationButtons {flex-wrap:wrap;gap:12px}
+  .navigationButtons > * {width:100%;justify-content:center}
+}
+.questionCard {overflow-wrap:anywhere}
+.optionCard,.optionLabel {min-width:0;max-width:100%}

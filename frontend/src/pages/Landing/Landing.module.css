@@ -3095,3 +3095,14 @@ html {
 }
 #workshops { scroll-margin-top: 100px; }
 .announcement { color:#1b3a5c;background:#e8f4f8;text-align:center;padding:12px 5%;overflow-wrap:anywhere; }
+
+@media (max-width: 600px) {
+  .hero {background-image:linear-gradient(#faf6efcc,#faf6ef99),url("/images/Landing_Background/background5.png")}
+  .hero .container {padding:24px 16px}
+  .heroContent {min-width:0}
+  .heroTitle {font-size:clamp(30px,8.4vw,40px);line-height:1.4}
+  .herosubTitle {font-size:22px;color:#2e542d}
+  .heroDescription {font-size:16px;color:#424b43}
+  .heroButtons {margin-inline:0;justify-content:center}
+  .herobtnPrimary {padding:14px 24px;max-width:100%}
+}
