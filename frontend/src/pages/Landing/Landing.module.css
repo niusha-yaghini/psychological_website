@@ -191,12 +191,36 @@ html {
 }
 
 /* ========== HEADER ========== */
+/* Reserve the expanded height so changing the sticky bar never moves the page. */
+.headerSlot {
+  --open-height: 88px;
+  --compact-height: 64px;
+  --motion: .35s cubic-bezier(.22, .75, .25, 1);
+  position:sticky;
+  top:0;
+  z-index:1000;
+  height:var(--open-height);
+  pointer-events:none;
+}
 .header {
-  position:sticky;top:0;z-index:1000;padding:14px 0;
-  background:#fffefaed;backdrop-filter:blur(18px);
-  border-bottom:1px solid #265c4412;box-shadow:0 3px 18px #2e402d09;
+  position:relative;
+  display:grid;
+  align-items:center;
+  height:var(--open-height);
+  pointer-events:auto;
+  background:#fffefaed;
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid #265c4412;
+  transition:height var(--motion), box-shadow var(--motion), background-color var(--motion);
+}
+.header[data-compact="true"] {
+  height:var(--compact-height);
+  background:#fffffff5;
+  box-shadow:0 4px 20px #2e402d12;
 }
 .header .container {
+  width:100%;
+  min-width:0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -250,40 +274,31 @@ html {
 }
 
 .btnlogin {
-  padding: 10px clamp(12px, 2vw, 32px);
-  border-radius: 13px;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-  box-shadow: none;
-  position: relative;
-  overflow: hidden;
-
-  background: transparent;
-  color: #0d4b3f;
-  border: 1px solid #b2cdc4;
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:9px;
+  min-height:46px;
+  padding:9px clamp(16px,1.55vw,25px);
+  border:1px solid #9dc4b5;
+  border-radius:24px;
+  background:#f6fbf7;
+  color:#125341;
+  font-size:15px;
+  font-weight:600;
+  text-decoration:none;
+  transition:min-height var(--motion),transform .2s,background-color .2s,box-shadow .2s,border-color .2s;
 }
-
+.btnlogin svg {font-size:18px;stroke-width:1.9}
 .btnlogin:last-child {
-  background: #176651;
-  color: white;
-  border-color: transparent;
-  box-shadow: 0 4px 12px #1653481c;
+  background:linear-gradient(115deg,#207859,#105444);
+  color:white;
+  border-color:transparent;
+  box-shadow:0 4px 10px #1653481c,inset 0 1px #ffffff20;
 }
-
-.btnlogin:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 14px #16534825;
-}
-
-.btnlogin:active {
-  transform: scale(0.96);
-}
+.btnlogin:not(:last-child):hover {background:#e7f4ec;border-color:#559f86}
+.btnlogin:hover {transform:translateY(-2px);box-shadow:0 5px 14px #16534825}
+.btnlogin:active {transform:scale(.97)}
 
 @media (max-width: 768px) {
   .header .container {
@@ -310,11 +325,12 @@ html {
 }
 
 .logoImage {
-  transition: all 0.3s ease;
-  width: 100px;
-  padding: 5px;
+  transition:scale var(--motion), transform var(--motion);
+  width:116px;
+  padding:5px;
 }
 
+.header[data-compact="true"] .logoImage {scale:.84}
 .logoImage:hover {
   transform: scale(1.05);
 }
@@ -1038,7 +1054,7 @@ html {
 
 .header .container {max-width: 1440px}
 .header .nav {gap: clamp(2px, .6vw, 10px)}
-.header .btnlogin {min-height: 44px}
+.header[data-compact="true"] .btnlogin {min-height:44px}
 .howItWorks {padding-top: clamp(24px, 3vw, 56px)}
 .howItWorks, .therapyAreas, .workshops, .podcasts {scroll-margin-top: 78px}
 .workshopGrid > *, .areasGrid > *, .podcastList > *, .footerMiddle > * {
@@ -1053,9 +1069,10 @@ html {
   .stepCard {height:100%; max-width:none}
 }
 @media (max-width: 900px) {
-  .header {padding-block: 8px}
+  .headerSlot {--open-height:74px;--compact-height:58px}
+  .header .logoImage {width:98px}
   .header .container {flex-wrap:nowrap;padding-inline:12px}
-  .header .nav[data-open="true"] {max-height:calc(100dvh - 64px);overflow-y:auto;flex-wrap:nowrap;justify-content:flex-start}
+  .header .nav[data-open="true"] {max-height:calc(100dvh - var(--open-height));overflow-y:auto;flex-wrap:nowrap;justify-content:flex-start}
   .header .menuToggle {display:grid;place-items:center;color:#176651;min-width:44px;min-height:44px}
   .sectionHeader h2 {font-size:clamp(23px,4vw,30px)}
 }
@@ -1068,8 +1085,7 @@ html {
   .waveDivider svg {height:min(9vw,48px)}
 }
 @media (max-width: 480px) {
-  .header .logoImage {width: 76px}
-  .header .btnlogin {padding-inline: 10px}
+  .header .logoImage {width: 86px}
   .header .auth {margin-inline-start:auto}
   .hero .container {padding-inline:16px}
   .heroButtons a {font-size: 14px}
@@ -1090,52 +1106,80 @@ html {
 }
 .heroButtons .primary:hover {background:#104c3e}
 
-.header .btnlogin,.header .logoImage {transition-property:color,box-shadow,transform}
+@media (max-width: 1030px) {
+  .header .btnlogin {font-size:14px;gap:6px;padding-inline:13px;min-height:44px}
+  .header .nav a {padding-inline:9px}
+}
+@media (max-width: 480px) {
+  .header .btnlogin {padding-inline:10px}
+  .header .btnlogin svg {font-size:16px}
+}
+@media (max-width: 365px) {
+  .header .btnlogin svg {display:none}
+  .footerLinks .linkGroup h4 {font-size:13px}
+}
 .landing :focus-visible {outline: 3px solid #b57932; outline-offset: 3px}
 .heroButtons .primary {box-shadow: 0 6px 18px #124e3821; transition: background .2s}
 .heroButtons a + a {border-bottom: 1px solid #17665166}
 .heroButtons a + a:hover {border-color: currentColor}
 .therapyAreas {padding-bottom:24px}
 .therapyAreas .whyTherapy {padding:clamp(24px,3vw,44px) clamp(26px,4vw,60px)}
-.footer {background:linear-gradient(125deg,#123c34,#0b302b);color:white;position:relative;overflow:hidden}
-.footer::before {content:"";position:absolute;inset:0;pointer-events:none;opacity:.09;
-  background:url("/images/Landing_Background/leaf3.png") 98% 62% / 220px no-repeat;filter:brightness(0) invert(1)}
-.footer a {color:#d6e5dc;text-decoration:none;transition:color .2s}
-.footer a:hover {color:#ffdfac}
-.footerMiddle {display:flex;align-items:start;gap:6vw;padding:54px 0 38px}
-.footerSocial {line-height:2;min-width:235px}
-.footerSocial img {width:144px;filter:brightness(0) invert(1)}
-.footerSocial p {font-size:18px;color:#fff;margin:8px 0}
-.footerSocial span {font-size:14px;color:#c5ded5}
-.socialLinks {display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
-.socialLink {display:inline-flex;align-items:center;gap:10px;font-size:14px}
-.footerLinks {display:grid;flex:1;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:30px}
-.linkGroup {display:grid;gap:12px;align-content:start;font-size:15px}
-.linkGroup h4 {color:#f4d8a8;font-size:17px;margin:0 0 6px}
-.bottomContent {display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;
-  border-top:1px solid #ffffff24;color:#c4d9cf;font-size:14px;padding:20px 0}
-.bottomContent p {color:#c4d9cf;font-size:14px}
-.bottomContent button {cursor:pointer;background:#ffffff0c;border:1px solid #ffffff38;
-  color:white;padding:10px 16px;display:inline-flex;align-items:center;gap:12px;border-radius:30px;font:inherit}
-.bottomContent button:hover {background:#ffffff21}
+.footer {
+  background:linear-gradient(108deg,#e8f2e9 0%,#f6f6eb 48%,#faf5ea 96%);
+  border-top:1px solid #e8e8d9;
+  color:#164d40;
+}
+.footer a {color:#395a50;text-decoration:none;transition:color .2s}
+.footer a:hover {color:#995029;text-decoration:underline;text-underline-offset:5px}
+.footerMiddle {
+  display:grid;
+  grid-template-columns:minmax(230px,1fr) minmax(0,2.45fr) clamp(145px,15vw,210px);
+  align-items:center;
+  gap:clamp(24px,4vw,64px);
+  padding:36px 0;
+}
+.footerArt {width:100%;aspect-ratio:200/178;background:url("./FooterLandscape.svg") center/contain no-repeat}
+.footerSocial {line-height:1.9}
+.footerSocial img {display:block;width:146px}
+.footerSocial p {font-size:17px;font-weight:600;color:#144e40;margin:14px 0 3px}
+.footerSocial span {font-size:14px;color:#4e665f;text-wrap:balance}
+.socialLinks {display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:16px}
+.socialLink {display:inline-flex;align-items:center;gap:7px;font-size:14px}
+.footerLinks {display:grid;grid-template-columns:repeat(auto-fit,minmax(114px,1fr));gap:26px 12px}
+.linkGroup {display:flex;flex-direction:column;align-items:flex-start;gap:12px;font-size:15px;line-height:1.6}
+.linkGroup h4 {color:#134839;font-size:17px;margin:0 0 5px}
+.linkGroup h4::after {content:"";display:block;width:27px;height:2px;background:#ca9c59;border-radius:2px;margin-top:9px}
+.footerBottom {background:#143f36}
+.bottomContent {display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0}
+.bottomContent p {color:#e1ede6;font-size:14px;margin:0;line-height:1.8}
+.bottomContent button {
+  cursor:pointer;display:inline-flex;align-items:center;gap:12px;color:white;
+  background:none;border:0;font:inherit;font-size:14px;white-space:nowrap;
+}
+.bottomContent svg {width:36px;height:36px;padding:8px;border-radius:50%;background:#f9e6bd;color:#164739;transition:transform .2s}
+.bottomContent button:hover svg {transform:translateY(-3px)}
 @media(max-width:900px){
-  .footerMiddle,.whyTherapyContent {flex-direction:column;align-items:start;gap:24px}
-  .footerLinks {width:100%;gap:22px}
-  .footer::before {background-position:0 0;background-size:145px}
-  .bottomContent {justify-content:center}
+  .footerMiddle {grid-template-columns:1fr 130px;gap:26px;padding:30px 0}
+  .footerLinks {grid-area:2 / 1 / 3 / -1;border-top:1px solid #204f3724;padding-top:24px}
+  .whyTherapyContent {flex-direction:column;align-items:start;gap:24px}
   .whyTherapy .whyTherapyContent p {font-size:16px}
 }
 @media(max-width:768px){
   .heroContent .intro,.heroContent h1,.sectionDescription {text-wrap:balance}
   .sectionHeader .sectionDescription {padding:0;margin:8px 0 12px}
-  .footerMiddle {padding:32px 0}
+
 }
 @media(max-width:640px){
   .heroButtons {gap:16px}
   .heroButtons .primary {padding:12px 18px;font-size:15px}
 }
 @media (max-width: 600px) {
+  .footerMiddle {grid-template-columns:1fr 32%;gap:18px 10px;padding:24px 0}
   .footerLinks {grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}
+  .footerSocial p {font-size:15px;margin:8px 0 0}
+  .footerSocial span {font-size:13px}
+  .bottomContent {flex-direction:column-reverse;text-align:center;gap:8px}
+  .bottomContent p {font-size:13px}
   .linkGroup {font-size:14px;gap:14px}
   .linkGroup h4 {font-size:15px}
   .footerSocial img {width:118px}

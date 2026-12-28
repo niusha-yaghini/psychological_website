@@ -1,4 +1,4 @@
-import { FiArrowLeft, FiArrowUp, FiHeadphones, FiCalendar, FiMenu, FiX,
+import { FiArrowLeft, FiArrowUp, FiLogIn, FiUserPlus, FiHeadphones, FiCalendar, FiMenu, FiX,
   FiEdit3, FiMessageCircle, FiClipboard, FiTrendingUp, FiInstagram, FiYoutube, FiSend } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
 import { useState, useEffect } from "react";
@@ -34,6 +34,14 @@ function Landing({ account, page = "home" }) {
   const home = page === "home";
   const dashboard = account?.limited ? "/professional" : account?.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard";
   const isWorkshopPage = page === "workshops";
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const updateHeader = () => setCompact(window.scrollY > 36);
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, {passive:true});
+    return () => window.removeEventListener("scroll", updateHeader);
+  }, []);
+
   const [menu, setMenu] = useState(false);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -110,7 +118,8 @@ function Landing({ account, page = "home" }) {
   return (
     <div className={styles.landing}>
       {/* ======== HEADER ======== */}
-      <header className={styles.header}>
+      <div className={styles.headerSlot}>
+      <header className={styles.header} data-compact={compact}>
         <div className={styles.container}>
           <Link to="/" className={styles.logo} onClick={() => window.scrollTo(0,0)}>
             <img src={logo} alt="روان‌کوک" className={styles.logoImage} />
@@ -125,10 +134,10 @@ function Landing({ account, page = "home" }) {
           <div className={styles.auth}>
             {account ? <Link to={dashboard} className={styles.btnlogin}>پنل کاربری</Link> : <>
             <Link to="/login" className={styles.btnlogin}>
-              ورود
+              <FiLogIn aria-hidden="true" /> ورود
             </Link>
             <Link to="/signup" className={styles.btnlogin}>
-              ثبت‌نام
+              <FiUserPlus aria-hidden="true" /> ثبت‌نام
             </Link>
             </>}
           </div>
@@ -136,6 +145,7 @@ function Landing({ account, page = "home" }) {
             onClick={() => setMenu(!menu)} onKeyDown={e => { if (e.key === "Escape") setMenu(false); }}>{menu ? <FiX /> : <FiMenu />}</button>
         </div>
       </header>
+      </div>
       {data.announcements?.map(item=><p className={styles.announcement} key={item.id}>{item.message}</p>)}
 
       {/* ======== HERO ======== */}
@@ -316,7 +326,11 @@ function Landing({ account, page = "home" }) {
             <div className={styles.whyTherapyContent}>
               <div>
                 <h3>چرا مسیر درمان را انتخاب کنیم؟</h3>
-                <p>گفت‌وگو با روان‌شناس فرصتی است برای شناخت الگوهای تکراری و تمرین راه‌های تازه برای کنار آمدن با چالش‌های روزمره.</p>
+                <p>
+                  شاید برایتان پیش آمده باشد که بخواهید از ناراحتی‌تان حرف بزنید، اما هر بار سکوت کنید یا گفت‌وگو به دلخوری بکشد.
+                  در جلسات درمان، همراه روان‌شناس به سراغ همین موقعیت‌ها می‌روید تا بهتر بفهمید چه احساسی دارید و چه چیزی برایتان مهم است.
+                  بعد می‌توانید راه‌های تازه‌ای برای بیان خواسته‌هایتان پیدا کنید و بین جلسات، آن‌ها را در زندگی روزمره تمرین کنید.
+                </p>
               </div>
               <Link to={account ? dashboard : "/signup"}>{account ? "ورود به پنل" : "شروع مشاوره"} <FiArrowLeft /></Link>
             </div>
@@ -375,7 +389,7 @@ function Landing({ account, page = "home" }) {
           <div className={styles.footerMiddle}>
             <div className={styles.footerSocial}>
               <Link to="/" aria-label="خانهٔ روان‌کوک"><img src={logo} alt="روان‌کوک" /></Link>
-              <p>کلینیک آنلاین روان‌کوک</p>
+              <p>کلینیک آنلاین روان‌شناسی</p>
               <span>فضایی برای شنیده شدن و شناخت بهتر خود</span>
               {socialLinks.length > 0 && <div className={styles.socialLinks}>
                 {socialLinks.map(([key, label, Icon]) => (
@@ -412,15 +426,18 @@ function Landing({ account, page = "home" }) {
                 {clinics.length > 0 && <a href="/#clinics">کلینیک‌ها</a>}
               </div>}
             </div>
+            <div className={styles.footerArt} aria-hidden="true" />
           </div>
-
-          {/* ===== بخش پایینی فوتر: کپی‌رایت ===== */}
-          <div className={styles.footerBottom}>
+        </div>
+        <div className={styles.footerBottom}>
+          <div className={styles.container}>
             <div className={styles.bottomContent}>
-              <button onClick={()=>window.scrollTo(0,0)}>بازگشت به بالا <FiArrowUp /></button>
               <p>
                 © {new Date().toLocaleDateString("fa-IR", { year: "numeric" })} روان‌کوک. تمامی حقوق محفوظ است.
               </p>
+              <button onClick={() => window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"})}>
+                بازگشت به بالا <FiArrowUp />
+              </button>
             </div>
           </div>
         </div>
