@@ -42,6 +42,10 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
   await api("auth/workspace",undefined,manager,401);
   await api("auth/otp",{role:"ADMIN",purpose:"signup",phone:admin.phone},undefined,400);
   await api("auth/verify",{purpose:"signup",phone:admin.phone,code,role:"ADMIN"},undefined,400);
+  const empty=await api("admin/overview",undefined,manager);
+  assert.equal(empty.registered,1);
+  assert.deepEqual(empty.appointments,[]);
+  assert.equal((await api("admin/list/patients",undefined,manager)).items.length,0);
   const phone="9000000082";
   const details={fullName:"روان‌شناس نمونه",specialty:"آزمون",degree:"کارشناسی ارشد",field:"مشاوره",
     province:"تهران",city:"تهران",pricePerHour:120000,accept:true,license:"۰۰۱۲۳۴۵۶"};
@@ -109,6 +113,44 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
   await decide({revision:11},409);
   assert.equal(await publicCount(),0);
   console.info("PASS bootstrap, MFA, enrollment, encrypted correction, approval race, mismatch, duplicate, expiry, suspension and revocation");
+  const action=(name:string,data:unknown,status=200)=>write("action/"+name,data,status);
+  await action("account",{userId:manager.id,active:false,updatedAt:new Date().toISOString(),reason:"SUPPORT"},409);
+  await action("publish",{previous:0,title:"نمونه",questions:[{title:"گزینه‌ها",type:"SINGLE",options:["یک","دو"]}]});
+  const form=await (await fetch(base+"/api/onboarding")).json();
+  const patient=await api("auth/verify",{...await otp("9000000084","signup"),username:"مراجع آزمایشی",
+    version:form.version,storeAnswers:true,answers:{[form.data[0].id]:"choice-1"}});
+  await api("admin/overview",undefined,patient,401);
+  const content=await api("admin/configuration",undefined,manager);
+  await action("publish",{previous:content.questionnaire.id,title:"جدید",questions:[{title:"انتخاب",type:"SCALE",options:[],minValue:1,maxValue:5}]});
+  const old=await prisma.questionAnswer.findFirstOrThrow({include:{question:true}});
+  assert.equal(old.question.title,"گزینه‌ها");
+  assert.equal((await api("onboarding"))[0].title,"انتخاب");
+  await action("announce",{message:"اعلان آزمایشی"});
+  const announcement=(await api("landing")).announcements[0];
+  await action("withdraw",{id:announcement.id});
+  assert.equal((await api("landing")).announcements.length,0);
+  const person=await api("admin/account/"+patient.id,undefined,manager);
+  assert.ok(!JSON.stringify(person).includes("choice-1"));
+  const appt=await prisma.appointment.create({data:{patientId:person.user.patient.id,doctorId,type:"private-type",durationMinutes:60,
+    startAt:new Date("2020-01-02"),endAt:new Date("2020-01-02T01:00:00Z"),status:"COMPLETED",
+    transactions:{create:{amount:120000,status:"PAID",trackingCode:"hidden-payment"}},
+    sessionNote:{create:{doctorId,content:"private-note"}}}});
+  const before=await api("admin/overview",undefined,manager);
+  assert.equal(before.volumes[0]._sum.amount,120000);
+  for(const path of ["patients","doctors","appointments","transactions","orders","audit","support","notices"]){
+    const list=await api("admin/list/"+path+"?page=1&sort=asc",undefined,manager);
+    assert.doesNotMatch(JSON.stringify(list),/hidden-payment|private-type|private-note|choice-1|passwordHash|ciphertext/);
+  }
+  await action("notice",{userId:patient.id,note:"آزمون پیام"});
+  await action("support",{userId:patient.id,appointmentId:appt.id,note:"آزمون",category:"PAYMENT"});
+  await action("resolve",{id:(await api("admin/list/support",undefined,manager)).items[0].id,note:"پاسخ"});
+  await action("account",{userId:patient.id,updatedAt:person.user.updatedAt,active:false,reason:"SUPPORT"});
+  await api("auth/session",undefined,patient,401);
+  const blocked=await api("admin/account/"+patient.id,undefined,manager);
+  await action("account",{userId:patient.id,updatedAt:blocked.user.updatedAt,active:true,reason:"SUPPORT"});
+  assert.equal(await prisma.transaction.count(),1);
+  assert.equal(await prisma.appointment.count(),1);
+  console.info("PASS empty overview, last administrator protection, immutable questions, minimized lists, finance, support, notices and patient status");
   const events=await prisma.adminEvent.findMany();
   assert.ok(events.some(e=>e.action==="READ_EVIDENCE"));
   assert.ok(!JSON.stringify(events).includes("internal-only"));

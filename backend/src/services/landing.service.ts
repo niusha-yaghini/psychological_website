@@ -18,7 +18,7 @@ function formatDuration(seconds: number | null): string {
 
 export async function getLandingData() {
   const now = clinicNow();
-  const [doctors, workshops, podcasts, clinics, siteSettings] =
+  const [doctors, workshops, podcasts, clinics, announcements, siteSettings] =
     await Promise.all([
       prisma.doctor.findMany({
         ...(!demoDatabaseEnabled() && { where: eligibleDoctor() }),
@@ -59,6 +59,7 @@ export async function getLandingData() {
         },
       }),
 
+      prisma.announcement.findMany({where:{active:true},select:{id:true,message:true},orderBy:{id:"desc"}}),
       prisma.siteSettings.findUnique({
         where: {
           id: 1,
@@ -67,7 +68,7 @@ export async function getLandingData() {
     ]);
 
   return {
-    doctors,
+    doctors, announcements,
 
     workshops: workshops.map((workshop) => ({
       id: workshop.id,

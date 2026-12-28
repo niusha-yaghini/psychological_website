@@ -1,3 +1,5 @@
+import { list, overview, detail } from "../services/admin/queries.js";
+import { configuration, operate } from "../services/admin/operations.js";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../config/prisma.js";
@@ -49,4 +51,12 @@ adminRoutes.post("/review",async(_req,res)=>{
 adminRoutes.post("/evidence",async(_req,res)=>{
   const data=await prisma.$transaction(tx=>evidence(tx,res.locals.ctx,res.locals.data));
   res.json({success:true,data});
+});
+adminRoutes.get("/overview",async(req,res)=>{res.json({success:true,data:await overview(req.query)});});
+adminRoutes.get("/list/:section",async(req,res)=>{res.json({success:true,data:await list(String(req.params.section),req.query,res.locals.ctx)});});
+adminRoutes.get("/account/:id",async(req,res)=>{res.json({success:true,data:await detail(res.locals.ctx,String(req.params.id))});});
+adminRoutes.get("/configuration",async(_req,res)=>{res.json({success:true,data:await configuration()});});
+adminRoutes.post("/action/:operation",async(req,res)=>{
+  await prisma.$transaction(tx=>operate(tx,res.locals.ctx,String(req.params.operation),res.locals.data),{isolationLevel:"Serializable"});
+  res.json({success:true});
 });
