@@ -3,14 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import styles from "../Login/Login.module.css";
 
-import logo from "../../../../public/images/logo/logo2.png";
+import { FiLock, FiArrowLeft } from "react-icons/fi";
 import loginback from "../../../../public/images/SignUp_Login/loginback.png";
 
-function normalizeDigits(value) {
-  return value
-    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
-    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
-}
+import { toEnglishDigits as normalizeDigits, toPersianDigits } from "../../../utils/digits";
 
 function PhoneVerification(props) {
   const {
@@ -181,26 +177,11 @@ function PhoneVerification(props) {
   };
 
   return (
-    <div className={styles.verificationContainer} lang="fa" dir="rtl">
+    <main className={styles.verificationContainer} lang="fa" dir="rtl">
       <div className={styles.verificationWrapper}>
         <div className={styles.verificationCard}>
           <div className={styles.verificationFormSide}>
-            <div className={styles.verificationLogo}>
-              <Link to="/" className={styles.backToHome}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M3 12H21M3 12L10 5M3 12L10 19"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span>بازگشت به صفحه اصلی</span>
-              </Link>
-              <img src={logo} alt="لوگو" className={styles.logoImage} />
-            </div>
-
+            <span className={styles.eyebrow}><FiLock/> {step === "phone" ? (isSignup ? "ثبت‌نام در روان‌کوک" : professional ? "همکاری با روان‌کوک" : "خوش آمدید") : "تأیید شماره موبایل"}</span>
             {step === "phone" ? (
               <form
                 className={styles.verificationForm}
@@ -210,13 +191,13 @@ function PhoneVerification(props) {
                 }}
               >
                 <div className={styles.formHeader}>
-                  <h2 className={styles.formTitle}>
+                  <h1 className={styles.formTitle}>
                     {professional ? "تأیید موبایل روان‌شناس" : isSignup ? "ساخت حساب کاربری" : "ورود به حساب کاربری"}
-                  </h2>
+                  </h1>
                   <p className={styles.formSubtitle}>
                     {isSignup
                       ? "برای ساخت حساب، اطلاعات زیر را وارد کنید."
-                      : "شماره موبایل خود را وارد کنید."}
+                      : demoLogin ? "شماره موبایل آزمایشی را وارد کنید." : "برای دریافت کد تأیید، شماره موبایلتان را وارد کنید."}
                   </p>
                 </div>
 
@@ -253,7 +234,7 @@ function PhoneVerification(props) {
                   <div
                     className={`${styles.phoneInputWrapper} ${error ? styles.error : ""}`}
                   >
-                    <span className={styles.phonePrefix}>+۹۸</span>
+                    <span dir="ltr" className={styles.phonePrefix}>+۹۸</span>
                     <input
                       id="auth-phone"
                       type="tel"
@@ -290,9 +271,9 @@ function PhoneVerification(props) {
                         ? "ورود نمایشی"
                       : isSignup
                         ? "ادامه و تأیید شماره"
-                        : "بررسی شماره"}
+                        : "دریافت کد تأیید"}
                   </span>
-                  <span aria-hidden="true">←</span>
+                  <FiArrowLeft aria-hidden="true"/>
                 </button>
                 {import.meta.env.DEV && demoLogin && (
                   <>
@@ -313,11 +294,11 @@ function PhoneVerification(props) {
             ) : (
               <>
                 <div className={styles.formHeader}>
-                  <h2 className={styles.formTitle}>کد تأیید</h2>
+                  <h1 className={styles.formTitle}>کد تأیید</h1>
                   <p className={styles.formSubtitle}>
                     کد ۶ رقمی ارسال‌شده به{" "}
                     <strong className={styles.phoneHighlight}>
-                      ۰{cleanPhone}
+                      ۰{toPersianDigits(cleanPhone)}
                     </strong>{" "}
                     را وارد کنید.
                   </p>
@@ -351,7 +332,6 @@ function PhoneVerification(props) {
                     </div>
                     {error && (
                       <div className={styles.errorMessage} role="alert">
-                        <span className={styles.errorIcon}>⚠️</span>
                         {error}
                       </div>
                     )}
@@ -373,7 +353,7 @@ function PhoneVerification(props) {
                       <span>
                         {professional ? "تأیید و ارسال درخواست" : isSignup ? "تأیید و ساخت حساب" : "تأیید و ورود به پنل"}
                       </span>
-                      <span aria-hidden="true">←</span>
+                      <FiArrowLeft aria-hidden="true"/>
                     </>
                   )}
                 </button>
@@ -381,7 +361,7 @@ function PhoneVerification(props) {
                 <div className={styles.codeActions}>
                   {timer > 0 ? (
                     <p className={styles.timerText}>
-                      ارسال مجدد تا <strong>{timer}</strong> ثانیه
+                      ارسال مجدد تا <strong>{toPersianDigits(timer)}</strong> ثانیه
                     </p>
                   ) : (
                     <button
@@ -413,14 +393,14 @@ function PhoneVerification(props) {
             <div className={styles.imageWrapper}>
               <img
                 src={loginback}
-                alt="ورود به حساب"
+                alt=""
                 className={styles.heroImage}
               />
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 

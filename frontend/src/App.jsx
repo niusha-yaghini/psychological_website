@@ -1,7 +1,8 @@
 import { Component, lazy, Suspense, useState } from "react";
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import PropTypes from "prop-types";
 import Landing from "./pages/Landing/Landing";
+import PublicHeader from "./pages/Landing/PublicHeader";
 import Login from "./pages/Auth/Login/Login";
 import Signup from "./pages/Auth/Signup/Signup";
 import PhoneVerification from "./pages/Auth/PhoneVerification/PhoneVerification";
@@ -43,22 +44,24 @@ function App() {
       <Route path="/workshops/:id" element={<Landing key={location.pathname} page="workshops" account={workspace.account} />} />
       <Route path="/podcasts" element={<Landing key="podcasts" page="podcasts" account={workspace.account} />} />
       <Route path="/podcasts/:id" element={<Landing key={location.pathname} page="podcasts" account={workspace.account} />} />
-      <Route path="/professional" element={workspace.professional ?? <Navigate to="/login" replace />} />
-      <Route path="/login" element={workspace.login ?? <Login />} />
-      <Route
-        path="/signup"
-        element={workspace.destination ? <Navigate to={workspace.destination} replace /> : <Signup onComplete={setOnboardingAnswers} />}
-      />
-      <Route
-        path="/signup/details"
-        element={
-          workspace.destination ? <Navigate to={workspace.destination} replace /> : onboardingAnswers === null ? (
-            <Navigate to="/signup" replace />
-          ) : (
-            <PhoneVerification mode="signup" {...workspace.signup} {...onboardingAnswers} />
-          )
-        }
-      />
+      <Route element={<><PublicHeader key={location.pathname} account={workspace.account} /><Outlet /></>}>
+        <Route path="/professional" element={workspace.professional ?? <Navigate to="/login" replace />} />
+        <Route path="/login" element={workspace.login ?? <Login />} />
+        <Route
+          path="/signup"
+          element={workspace.destination ? <Navigate to={workspace.destination} replace /> : <Signup onComplete={setOnboardingAnswers} />}
+        />
+        <Route
+          path="/signup/details"
+          element={
+            workspace.destination ? <Navigate to={workspace.destination} replace /> : onboardingAnswers === null ? (
+              <Navigate to="/signup" replace />
+            ) : (
+              <PhoneVerification mode="signup" {...workspace.signup} {...onboardingAnswers} />
+            )
+          }
+        />
+      </Route>
       <Route
         path="/patient-dashboard"
         element={workspace.patient ?? <Navigate to="/login" replace />}

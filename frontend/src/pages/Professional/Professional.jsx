@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import PhoneVerification from "../Auth/PhoneVerification/PhoneVerification";
 import { protectedRequest } from "../../services/auth.service";
 import { toEnglishDigits } from "../../utils/digits";
-import logo from "../../../public/images/logo/logo2.png";
+import page from "./Professional.module.css";
 import s from "../Clinic.module.css";
 
 const fields = [
@@ -72,10 +72,9 @@ export default function Professional({account,verification,logout}){
       setStatus(response.data);
     }catch(e){setError(e.message);}finally{setBusy(false);}
   }
-  return <main dir="rtl" lang="fa" className={s.shell}>
-    <section className={s.paper}>
-      <header className={s.line}><Link to="/"><img className={s.brand} src={logo} alt="روان‌کوک"/></Link>
-        {account?<button className={s.secondary} onClick={logout}>خروج</button>:<Link to="/signup">ثبت‌نام مراجع</Link>}</header>
+  return <main dir="rtl" lang="fa" className={s.shell+" "+page.application}>
+    <section className={s.paper+" "+page.formCard}>
+      <div className={s.line}><span className={page.caption}>همکاری با روان‌کوک</span>{account?<button className={s.secondary} onClick={logout}>خروج</button>:<Link to="/signup">ثبت‌نام مراجع</Link>}</div>
       <h1>{account?"وضعیت درخواست حرفه‌ای":"ثبت‌نام روان‌شناس"}</h1>
       {account&&!status&&!error&&<p role="status">در حال دریافت درخواست…</p>}
       {status&&<div className={s.callout}><h2>{states[status.state]}</h2>

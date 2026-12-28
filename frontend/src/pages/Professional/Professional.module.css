@@ -1,0 +1,15 @@
+.application[lang] {
+  --ink:#163f35;--teal:#17654e;--blue:#23644d;--muted:#50695f;
+  background:linear-gradient(130deg,#edf5ef,#fbf7ef);
+  min-height:calc(100dvh - 72px);
+}
+.application .formCard {width:min(100%,920px);border-radius:26px;box-shadow:0 14px 60px #173a3210}
+.caption {color:#327659;font-weight:600}
+.application .formCard input:not([type=checkbox]) {background:#fdfdfa;border-color:#cfdbd1}
+.application .formCard :focus-visible {outline:2px solid #297658;outline-offset:2px}
+.application .formCard form>button {width:100%;min-height:50px;font-weight:600}
+.application .formCard p:last-child {text-align:center;margin:18px 0 0}
+@media(max-width:600px) {
+  .application .formCard {padding:20px 16px}
+  .application .formCard label {font-size:14px}
+}

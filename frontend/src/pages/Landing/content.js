@@ -19,3 +19,7 @@ export const matches = (item, query) => {
   return normalize([item.title, ...(item.tags || [])].join(" ")).includes(normalize(query));
 };
 export const mediaUrl = value => typeof value === "string" && /^(?:\/(?!\/)|https:\/\/)/.test(value) ? value : undefined;
+
+export function dashboardPath(account) {
+  return account?.limited ? "/professional" : account?.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard";
+}

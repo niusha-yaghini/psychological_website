@@ -11,11 +11,7 @@ import face_emoji_4 from "../../../../public/images/SignUp_Login/face_emojies/fa
 import face_emoji_5 from "../../../../public/images/SignUp_Login/face_emojies/face_emoji_5.png";
 
 import welcome_background from "../../../../public/images/SignUp_Login/welcome_background3.png";
-import before_questions from "../../../../public/images/SignUp_Login/before_questions2.png";
-
-import clock from "../../../../public/images/SignUp_Login/clock.png";
-import lock from "../../../../public/images/SignUp_Login/lock.png";
-import purpose from "../../../../public/images/SignUp_Login/purpose.png";
+import { FiClock, FiLock, FiMessageCircle, FiArrowLeft } from "react-icons/fi";
 
 const sliderImages = [face_emoji_1, face_emoji_2, face_emoji_3, face_emoji_4, face_emoji_5];
 const types = { SINGLE: "single", MULTIPLE: "multi", SCALE: "slider" };
@@ -103,59 +99,26 @@ function Signup({ onComplete }) {
       <div className={styles.page} lang="fa" dir="rtl">
         <img src={welcome_background} className={styles.leftImage} alt="" />
 
-        <header className={styles.header}>
-          <div className={styles.logo}>روان کوک</div>
-          {skipAllButton}
-        </header>
-
         <main className={styles.container}>
-          <div className={styles.containerTitle}>
-            <img
-              src={before_questions}
-              className={styles.beforeQuestions}
-              alt=""
-            />
-
-            <h1>قبل از شروع، چند کلمه با شما</h1>
-          </div>
-          <p>
-            پاسخ به پرسش‌ها اختیاری است. می‌توانید هر سؤال یا همه را رد کنید.
-            در مرحله ساخت حساب، درباره ذخیره پاسخ‌های خود تصمیم می‌گیرید.
-          </p>
-
-          <div className={styles.features}>
-            <div className={styles.feature}>
-              <div>
-                <img src={purpose} className={styles.featureimg} alt="" />
-                <strong>چند سوال ساده</strong>
-                <small>برای شناخت بهتر شما</small>
-              </div>
+          <span className={styles.kicker}>عضویت در روان‌کوک</span>
+          <h1>از همین‌جا شروع کنیم</h1>
+          {questions?.length > 0 ? <>
+            <p>چند پرسش کوتاه به ما کمک می‌کند با نیازهایتان آشنا شویم. پاسخ دادن به هر سؤال اختیاری است.</p>
+            <div className={styles.features}>
+              <span><FiClock/>۳ تا ۵ دقیقه</span>
+              <span><FiLock/>ذخیرهٔ پاسخ‌ها با انتخاب شما</span>
             </div>
-
-            <div className={styles.feature}>
-              <div>
-                <img src={lock} className={styles.featureimg} alt="" />
-                <strong>انتخاب با شماست</strong>
-                <small>ذخیره پاسخ‌ها اختیاری است</small>
-              </div>
-            </div>
-
-            <div className={styles.feature}>
-              <div>
-                <img src={clock} className={styles.featureimg} alt="" />
-                <strong>۳ تا ۵ دقیقه</strong>
-                <small>زمان مورد نیاز</small>
-              </div>
-            </div>
-          </div>
+          </> : <p>با ساخت حساب می‌توانید روان‌شناس خود را انتخاب کنید و نوبت‌هایتان را در پنل شخصی ببینید.</p>}
           <div className={styles.welcomeActions}>
-            <button className={styles.button} disabled={!questions?.length} onClick={() => { setSliderValue(questions[0].max ?? 5); setCurrentStep(0); }}>
-              شروع پاسخ به سوالات
-            </button>
-            {!(import.meta.env.DEV && import.meta.env.VITE_DEMO==="true") && <Link className={styles.skipAllButton} to="/professional">ثبت‌نام روان‌شناس</Link>}
+            {questions?.length > 0 ? <>
+              <button className={styles.button} onClick={() => { setSliderValue(questions[0].max ?? 5); setCurrentStep(0); }}>
+                <FiMessageCircle/> شروع پاسخ به سوالات
+              </button>
+              {skipAllButton}
+            </> : <button className={styles.button} onClick={()=>finishOnboarding({})}>ادامه و ساخت حساب <FiArrowLeft/></button>}
             {loadError ? (
               <>
-                <p role="alert">دریافت پرسش‌نامه امکان‌پذیر نیست.</p>
+                <p role="alert">دریافت پرسش‌نامه امکان‌پذیر نیست. می‌توانید بدون آن ادامه دهید.</p>
                 <button type="button" className={styles.skipAllButton} onClick={() => {
                   setLoadError(false);
                   setAttempt((value) => value + 1);
@@ -163,7 +126,11 @@ function Signup({ onComplete }) {
               </>
             ) : !questions ? (
               <p role="status">در حال دریافت پرسش‌نامه…</p>
-            ) : !questions.length && <p>پرسش‌نامه‌ای برای نمایش وجود ندارد.</p>}
+            ) : null}
+          </div>
+          <div className={styles.alternatives}>
+            <span>حساب دارید؟ <Link to="/login">وارد شوید</Link></span>
+            {!(import.meta.env.DEV && import.meta.env.VITE_DEMO==="true") && <Link to="/professional">ثبت‌نام روان‌شناس</Link>}
           </div>
         </main>
       </div>
@@ -218,7 +185,7 @@ function Signup({ onComplete }) {
           />
         </div>
         <span className={styles.progressText}>
-          {currentStep + 1} از {questions.length}
+          {(currentStep + 1).toLocaleString("fa-IR")} از {questions.length.toLocaleString("fa-IR")}
         </span>
       </div>
 

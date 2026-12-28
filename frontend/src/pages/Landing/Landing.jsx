@@ -1,4 +1,4 @@
-import { FiArrowLeft, FiArrowUp, FiMenu, FiX,
+import { FiArrowLeft, FiArrowUp,
   FiEdit3, FiMessageCircle, FiClipboard, FiTrendingUp, FiInstagram, FiYoutube, FiSend } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
 import { useState, useEffect } from "react";
@@ -11,7 +11,8 @@ import styles from "./Landing.module.css";
 
 import { getLandingData } from "../../services/landing.service";
 
-import logo from "../../../public/images/logo/logo2.png";
+import PublicHeader from "./PublicHeader";
+import { dashboardPath } from "./content";
 
 import individual_therapy from "../../../public/images/avatar/Individual_Therapy.png";
 import couple_therapy from "../../../public/images/avatar/Couple_Therapy.png";
@@ -66,17 +67,8 @@ const networks = [
 
 function Landing({ account, page = "home" }) {
   const home = page === "home";
-  const dashboard = account?.limited ? "/professional" : account?.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard";
+  const dashboard = dashboardPath(account);
   const isWorkshopPage = page === "workshops";
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    const updateHeader = () => setCompact(window.scrollY > 36);
-    updateHeader();
-    window.addEventListener("scroll", updateHeader, {passive:true});
-    return () => window.removeEventListener("scroll", updateHeader);
-  }, []);
-
-  const [menu, setMenu] = useState(false);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [requestAttempt, setRequestAttempt] = useState(0);
@@ -152,33 +144,7 @@ function Landing({ account, page = "home" }) {
   return (
     <div className={styles.landing}>
       {/* ======== HEADER ======== */}
-      <div className={styles.headerSlot}>
-      <header className={styles.header} data-compact={compact}>
-        <div className={styles.container}>
-          <Link to="/" className={styles.logo} onClick={() => window.scrollTo(0,0)}>
-            <img src={logo} alt="روان‌کوک" className={styles.logoImage} />
-          </Link>
-          <nav id="site-menu" className={styles.nav} data-open={menu} onClick={() => setMenu(false)}>
-            <a aria-current={home ? "page" : undefined} href="/">خانه</a>
-            <Link aria-current={page === "doctors" ? "page" : undefined} to="/doctors">روان‌شناسان</Link>
-            <Link aria-current={isWorkshopPage ? "page" : undefined} to="/workshops">کارگاه‌ها</Link>
-            <Link aria-current={page === "podcasts" ? "page" : undefined} to="/podcasts">پادکست‌ها</Link>
-          </nav>
-          <div className={styles.auth}>
-            {account ? <Link to={dashboard} className={styles.btnlogin}>پنل کاربری</Link> : <>
-            <Link to="/login" className={styles.btnlogin}>
-              ورود
-            </Link>
-            <Link to="/signup" className={styles.btnlogin}>
-              ثبت‌نام
-            </Link>
-            </>}
-          </div>
-          <button className={styles.menuToggle} aria-label="فهرست" aria-expanded={menu} aria-controls="site-menu"
-            onClick={() => setMenu(!menu)} onKeyDown={e => { if (e.key === "Escape") setMenu(false); }}>{menu ? <FiX /> : <FiMenu />}</button>
-        </div>
-      </header>
-      </div>
+      <PublicHeader page={page} account={account} />
       {data.announcements?.map(item=><p className={styles.announcement} key={item.id}>{item.message}</p>)}
 
       {/* ======== HERO ======== */}
