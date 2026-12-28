@@ -105,7 +105,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     }
     await signIn("9001234571", true);
     await checkLayout("patient");
-    await verifyView(page,"patient","aside button");
+    await verifyView(page,"patient","aside button:visible");
     await menu("پیشرفت من").click();
     await page.getByText("هنوز تمرینی برای شما ثبت نشده است.").waitFor();
     await checkLayout("progress");
@@ -186,7 +186,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.goto("/login");
     await signIn(doctorNumber, false);
     await checkLayout("doctor");
-    await verifyView(page,"doctor","aside button");
+    await verifyView(page,"doctor","aside button:visible");
     for (const label of ["نوبت‌ها", "جلسات آنلاین", "بیماران من", "تمارین", "اعلان‌ها", "مالی", "تقویم", "تنظیمات", "پروفایل"]) {
       await menu(label).click();
       await page.waitForTimeout(160);
