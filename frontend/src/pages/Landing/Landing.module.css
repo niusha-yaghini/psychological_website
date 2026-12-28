@@ -193,8 +193,8 @@ html {
 /* ========== HEADER ========== */
 /* Reserve the expanded height so changing the sticky bar never moves the page. */
 .headerSlot {
-  --open-height: 88px;
-  --compact-height: 64px;
+  --open-height: 72px;
+  --compact-height: 62px;
   --motion: .35s cubic-bezier(.22, .75, .25, 1);
   position:sticky;
   top:0;
@@ -208,15 +208,24 @@ html {
   align-items:center;
   height:var(--open-height);
   pointer-events:auto;
-  background:#fffefaed;
-  backdrop-filter:blur(18px);
+  background:#fffefa;
   border-bottom:1px solid #265c4412;
   transition:height var(--motion), box-shadow var(--motion), background-color var(--motion);
 }
 .header[data-compact="true"] {
   height:var(--compact-height);
-  background:#fffffff5;
-  box-shadow:0 4px 20px #2e402d12;
+  background:rgba(255,254,250,.95);
+  border-bottom-color:rgba(255,255,255,.6);
+  box-shadow:0 4px 16px #183c3010;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .header {
+    -webkit-backdrop-filter:blur(16px) saturate(125%);
+    backdrop-filter:blur(16px) saturate(125%);
+  }
+  .header[data-compact="true"] {
+    background:rgba(255,254,250,.68);
+  }
 }
 .header .container {
   width:100%;
@@ -1069,7 +1078,7 @@ html {
   .stepCard {height:100%; max-width:none}
 }
 @media (max-width: 900px) {
-  .headerSlot {--open-height:74px;--compact-height:58px}
+  .headerSlot {--open-height:64px;--compact-height:56px}
   .header .logoImage {width:98px}
   .header .container {flex-wrap:nowrap;padding-inline:12px}
   .header .nav[data-open="true"] {max-height:calc(100dvh - var(--open-height));overflow-y:auto;flex-wrap:nowrap;justify-content:flex-start}
