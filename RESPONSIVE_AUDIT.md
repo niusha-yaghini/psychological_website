@@ -1,5 +1,9 @@
 # Responsive verification • offline-development
 
+## Landing and catalogs, migration 13
+
+Checked the home page, both catalogs, one workshop detail and one podcast detail against the running local development API in Chrome. At all 29 viewport sizes per route (145 samples), there was no horizontal document overflow. The workshop strip scrolls inside its own container. At 390 and 1440 pixels, tested both arrows, detail navigation, search, past and upcoming tabs, episode switching, pause, seek from transcript and speed changes. Also exercised a missing workshop and transcript retry. The two local preview files contain noise only.
+
 ## Method and scope
 
 Real installed Chrome in headless mode via Playwright, built React application, Vite loopback preview, Express and new MySQL schemas. Only synthetic records. The administrator and professional browser contexts use mobile viewport and touch emulation, including taps. The patient and clinician run uses a desktop context with browser resizing. These are CSS dimensions, not physical phones. The entire 29-size series below applies to each matrix label. Each observation measures RTL direction and horizontal document overflow after font readiness and resize. It checks the bounding box of the first open dialog where present. It also records outlying controls and internal overflow for review. Actions run once per workflow, not once per size. Screenshots show viewport crops at 320, 390, 768 and 1440 widths.

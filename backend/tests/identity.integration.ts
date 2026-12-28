@@ -76,7 +76,7 @@ try {
       availableDays: ["شنبه"], availableTimes: ["۱۰:۰۰","۱۱:۰۰"],
     } });
     await prisma.workshop.create({data:{title:"کارگاه آزمایشی",price:0,capacity:1,scheduledAt:new Date("2099-01-02"),startTime:"۱۰:۰۰",registrationOpen:true}});
-    await prisma.podcast.create({ data: { title:"آزمون صدا", publishedAt:new Date(), audioUrl:"/test-silence.wav" } });
+    await prisma.podcast.create({ data: { title:"آزمون صدا", publishedAt:new Date(), audioUrl:"/test-silence.wav",transcript:[{at:0,text:"شروع نمونه"},{at:0.5,text:"نیمهٔ نمونه"}] } });
     await prisma.podcast.create({ data: { title:"آزمون نبود فایل", publishedAt:new Date("2018-01-01"), audioUrl:null } });
     const { browserSuite } = await import("../../frontend/tests/browser.mjs");
     await browserSuite(base, codes, doctorNumber);
