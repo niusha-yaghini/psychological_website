@@ -105,6 +105,8 @@
   background: var(--gray-light);
   border-radius: 30px;
   width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
 }
 
 .filterTab {
@@ -910,6 +912,7 @@
 .appointmentInfo {min-width:min(200px,100%);overflow-wrap:anywhere}
 .appointmentActions,.appointmentMeta,.cancelReason {max-width:100%;flex-wrap:wrap}
 @media (max-width: 600px) {
+  .filterTab {flex:1 1 110px;justify-content:center;padding-inline:10px;min-height:44px}
   .appointmentBody {flex-direction:column;align-items:stretch;gap:12px}
   .appointmentBody > * {min-width:0;max-width:100%}
   .appointmentActions button {min-height:44px;max-width:100%;white-space:normal}
