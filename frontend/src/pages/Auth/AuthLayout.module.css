@@ -24,74 +24,56 @@
   color:var(--paper);
 }
 
-/* The square photos have extra wall and floor around the original subjects.
-   Size the room independently of the form, keeping the chair and vase at
-   half their previous width across the desktop, tablet and landscape crops. */
+/* Adjust the photo zoom independently of the responsive frame and form. */
 .scene {
-  --photo:url("/images/SignUp_Login/loginback-wide.webp");
+  --photo-zoom:1.375;
   --size:max(120.3cqw,104.9cqh);
   --anchor:76%;
-  --edge-fade:linear-gradient(to right,transparent 1%,black 14% 84%,transparent 99%);
   position:absolute;
   inset:0;
-  background:linear-gradient(125deg,#8e987c,#ebe0d1 70%,#a0a98b);
+  background:#ebe2d5;
 }
 .scene::before {
   content:"";
   position:absolute;
-  width:var(--size);
+  width:calc(var(--size) * var(--photo-zoom));
   aspect-ratio:1;
   top:var(--anchor);
   left:44%;
   transform:translate(-49%,-76%);
-  background:var(--photo) center/cover no-repeat;
-}
-.layout[data-signup=true] .scene {
-  --photo:url("/images/SignUp_Login/welcome_background3-wide.webp");
-  --size:132.75cqh;
-  --anchor:78%;
-  background:linear-gradient(#f3e9e0 50%,#f0e4d6 var(--anchor),#e8d9c7 var(--anchor),#f4ece2);
-}
-.layout[data-signup=true] .scene::before {
-  transform:translate(-46%,-78%);
+  background:url("/images/SignUp_Login/loginback-clean.webp") center/cover no-repeat;
 }
 
 @container (aspect-ratio < 0.845) {
-  .layout[data-signup=false] .scene {--size:max(139.9cqw,90.2cqh)}
+  .scene {--size:max(139.9cqw,90.2cqh)}
 }
 @container (aspect-ratio < 0.72) {
-  .layout[data-signup=false] .scene::before {
+  .scene::before {
     top:auto;
     bottom:0;
     transform:translateX(-49%);
     mask-image:linear-gradient(transparent 1%,black 16%);
   }
 }
-@container (aspect-ratio > 1.34) {
-  .layout[data-signup=true] .scene::before {mask-image:var(--edge-fade)}
-}
 @container (aspect-ratio > 1.95) {
-  .layout[data-signup=false] .scene {--size:228cqh}
-  .layout[data-signup=true] .scene {--size:144.3cqh}
+  .scene {--size:228cqh}
 }
 @container (aspect-ratio > 2.04) {
-  .layout[data-signup=false] .scene {
+  .scene {
     background:linear-gradient(#eee4d5,#e5d8c5 79%,#d3c5ad 79%,#efeadc);
   }
-  .layout[data-signup=false] .scene::before {mask-image:var(--edge-fade)}
+  .scene::before {mask-image:linear-gradient(to right,transparent 1%,black 14% 84%,transparent 99%)}
 }
 @media(max-width:760px) {
   .scene {--anchor:69%}
   .scene::before {left:50%}
-  .layout[data-signup=true] .scene {--anchor:59%}
 }
 @container (aspect-ratio > 3.5) {
-  .layout[data-signup=false] .scene {
+  .scene {
     --size:195.8cqh;
     --anchor:59%;
     background:linear-gradient(#eee4d5,#e5d8c5 67%,#d3c5ad 67%,#efeadc);
   }
-  .layout[data-signup=true] .scene {--anchor:51%}
   .scene::before {left:36%}
 }
 .room::after {content:"";position:absolute;inset:0 0 0 auto;width:3px;background:currentColor}

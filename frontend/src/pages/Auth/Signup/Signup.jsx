@@ -95,7 +95,7 @@ function Signup({ onComplete, verification }) {
 
   if (currentStep === -1) {
     return (
-      <AuthLayout signup>
+      <AuthLayout>
         {!questions && !loadError ? (
           <p role="status">در حال دریافت پرسش‌نامه…</p>
         ) : loadError ? (
@@ -167,7 +167,7 @@ function Signup({ onComplete, verification }) {
   };
 
   return (
-    <AuthLayout signup questionnaire>
+    <AuthLayout questionnaire>
       <div className={styles.progressWrapper}>
         <div className={styles.progressText}>
           <span>سؤال {(currentStep + 1).toLocaleString("fa-IR")} از {questions.length.toLocaleString("fa-IR")}</span>

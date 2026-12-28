@@ -174,7 +174,7 @@ function PhoneVerification(props) {
   };
 
   return (
-    <AuthLayout signup={isSignup}>
+    <AuthLayout>
       {step === "phone" ? (
         <form
           className={styles.verificationForm}
