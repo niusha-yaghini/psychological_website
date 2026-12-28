@@ -357,13 +357,17 @@ html {
 .nav a::after {
   content: "";
   position: absolute;
-  bottom: -4px;
-  left: 0;
+  bottom: -7px;
+  right: 0;
   width: 0;
   height: 2px;
-  background: #0e4009;
+  background: #309871;
+  border-radius: 4px;
+  transition: width .2s;
 }
 
+.nav a[aria-current] { color: #15634d; font-weight: 700; }
+.nav a[aria-current]::after { width: 60%; }
 .nav a:hover {
   color: #0e4009;
   transform: translateY(-2px);
@@ -381,8 +385,8 @@ html {
 
 .btnlogin {
   padding: 10px clamp(12px, 2vw, 32px);
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: 13px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -390,18 +394,25 @@ html {
   align-items: center;
   gap: 8px;
   text-decoration: none;
-  box-shadow: 0 4px 15px rgba(45, 125, 110, 0.25);
+  box-shadow: none;
   position: relative;
   overflow: hidden;
 
   background: transparent;
   color: #0d4b3f;
-  border: 1.5px solid #165348;
+  border: 1px solid #b2cdc4;
+}
+
+.btnlogin:last-child {
+  background: #176651;
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 4px 12px #1653481c;
 }
 
 .btnlogin:hover {
-  transform: translateY(-3px) scale(1.03);
-  box-shadow: 0 8px 30px rgba(45, 125, 110, 0.25);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px #16534825;
 }
 
 .btnlogin:active {
@@ -465,13 +476,13 @@ html {
   margin-bottom: 20px;
   flex-wrap: wrap;
   gap: 16px;
-  padding-right: 2%;
+  padding-right: 0;
 }
 
 .sectionHeader h2 {
-  font-size: 34px;
-  color: black;
-  font-weight: 500;
+  font-size: clamp(26px, 2.3vw, 34px);
+  color: #193e35;
+  font-weight: 700;
 }
 
 .sectionTag {
@@ -526,20 +537,18 @@ html {
 
 .sectionDescription {
   font-size: 18px;
-  color: #6a7a8a;
+  color: #526661;
   max-width: 600px;
-  margin: 0 auto 32px;
-  line-height: 1.8;
-  margin-top: 5%;
+  margin: 12px 0 24px;
+  line-height: 1.9;
 }
 
 /* ===== کانتینر مراحل ===== */
 .stepsContainer {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 0;
-  /* margin-top: 5%; */
+  align-items: stretch;
+  gap: 32px;
   position: relative;
   padding: 0;
 }
@@ -551,18 +560,18 @@ html {
   flex-direction: column;
   align-items: center;
   position: relative;
-  max-width: 23%;
+  min-width: 0;
 }
 
 /* ===== خطوط اتصال بین مراحل ===== */
 .stepWrapper:not(:last-child)::after {
   content: "";
   position: absolute;
-  top: 50%; /* وسط آیکون */
-  left: -50%; /* از وسط مرحله فعلی تا وسط مرحله بعد */
-  width: 100%;
+  top: 50%;
+  left: -32px;
+  width: 32px;
   height: 2px;
-  background: #18594de5;
+  background: #a6c9b9;
   z-index: 0;
 }
 
@@ -570,15 +579,13 @@ html {
 .stepWrapper:not(:last-child)::before {
   content: "";
   position: absolute;
-  top: 46%;
-  left: -50px;
-  /* left: 50%; */
+  top: calc(50% - 5px);
+  left: -22px;
   width: 12px;
   height: 12px;
-  background: #18594de5;
+  background: #508671;
   border-radius: 50%;
-  border: 3px solid #ffffff;
-  box-shadow: 0 0 0 2px #18594de5;
+  border: 2px solid #fff;
   z-index: 2;
 }
 
@@ -591,7 +598,7 @@ html {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 320px;
+  height: 100%;
   border: 1px solid rgba(45, 125, 110, 0.08);
   box-shadow: 0 4px 20px rgba(45, 125, 110, 0.06);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
@@ -624,11 +631,19 @@ html {
 
 /* ===== آیکون ===== */
 .stepIcon {
-  font-size: 48px;
-  margin-bottom: 12px;
-  display: block;
-  margin-top: 4px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  background: #e5f4ea;
+  color: #20664f;
+  border-radius: 52% 48% 62% 38% / 58% 57% 43% 42%;
+  font-size: 28px;
 }
+.stepWrapper:nth-child(2) .stepIcon {background: #fff0dc; color: #a66333}
+.stepWrapper:nth-child(3) .stepIcon {background: #f2ecf9; color: #73558e}
+.stepWrapper:nth-child(4) .stepIcon {background: #e3f2f4; color: #2b7080}
 
 /* ===== عنوان ===== */
 .stepCard h3 {
@@ -639,11 +654,11 @@ html {
 
 /* ===== توضیحات ===== */
 .stepCard p {
-  font-size: 14px;
-  color: #6a8aaa;
-  line-height: 1.7;
-  margin-bottom: 16px;
-  min-height: 60px;
+  font-size: 15px;
+  color: #526762;
+  line-height: 1.95;
+  margin: 0;
+  text-wrap: pretty;
 }
 
 /* ===== جزئیات پایین کارت ===== */
@@ -670,25 +685,26 @@ html {
   text-align: center;
   margin-top: 48px;
   padding: 32px;
-  background: #4c94563f;
+  background: #f5eee4 url("/images/SignUp_Login/welcome_background2.png") left 57% / cover no-repeat;
+  border: 1px solid #ebe3d8;
   border-radius: 20px;
 }
 
 .stepsCTA p {
-  font-size: 18px;
-  color: #000000c9;
+  font-size: clamp(18px, 1.5vw, 24px);
+  color: #194937;
   font-weight: 600;
   margin-bottom: 16px;
 }
 
 .btnPrimary {
   background: #ffffffd4;
-  color: #061703a8;
-  padding: 16px 50px;
+  color: #1d5a45;
+  padding: 12px 44px;
   border-radius: 40px;
   font-size: 16px;
   font-weight: 700;
-  border: 2px solid #10300aaa;
+  border: 1px solid #43775c;
   text-decoration: none;
   cursor: pointer;
   display: inline-flex;
@@ -708,7 +724,7 @@ html {
   color: #061703cb;
   transform: translateY(-4px) scale(1.01);
   box-shadow: 0 8px 35px rgba(45, 125, 110, 0.3);
-  border: 2px solid #061703e2;
+  border-color: #154836;
 }
 
 .btnPrimary::after {
@@ -745,7 +761,7 @@ html {
   .stepsContainer {
     flex-direction: column;
     align-items: center;
-    gap: 40px;
+    gap: 28px;
     padding: 0;
   }
 
@@ -785,7 +801,7 @@ html {
   }
 
   .stepIcon {
-    font-size: 36px;
+    font-size: 26px;
   }
 
   .stepCard h3 {
@@ -858,13 +874,13 @@ html {
 .areaCardHeader {
   display: flex;
   align-items: center;
-  gap: 35px;
+  gap: clamp(18px, 2.2vw, 34px);
   margin-bottom: 16px;
 }
 
 .areaCardHeader h3 {
-  font-size: 25px;
-  color: #043013;
+  font-size: clamp(20px, 1.65vw, 25px);
+  color: #124735;
   margin: 0;
   font-weight: 700;
   padding-bottom: 6%;
@@ -998,34 +1014,24 @@ html {
   overflow: hidden;
 }
 
-.whyTherapy::before {
+.whyTherapy::before, .whyTherapy::after {
   content: "";
   position: absolute;
-  top: -30%;
-  right: -10%;
-  width: 500px;
-  height: 500px;
-  background: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.04),
-    transparent 70%
-  );
-  border-radius: 50%;
+  width: min(23%, 260px);
+  height: 95%;
+  bottom: -14%;
+  left: -3%;
+  background: url("/images/Landing_Background/leaf3.png") center / contain no-repeat;
+  filter: brightness(0) invert(1);
+  opacity: .12;
+  transform: rotate(24deg);
 }
 
 .whyTherapy::after {
-  content: "";
-  position: absolute;
-  bottom: -20%;
-  left: -5%;
-  width: 300px;
-  height: 300px;
-  background: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.03),
-    transparent 70%
-  );
-  border-radius: 50%;
+  left: auto;
+  right: -3%;
+  top: -14%;
+  transform: rotate(204deg);
 }
 
 .whyTherapyContent {
@@ -1036,20 +1042,16 @@ html {
 }
 
 .whyIcon {
-  font-size: 72px;
-  margin-bottom: 16px;
-  display: inline-block;
-  animation: gentlePulse 3s ease-in-out infinite;
-}
-
-@keyframes gentlePulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.05);
-  }
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  margin: 0 auto 16px;
+  color: #fce7bc;
+  font-size: 30px;
+  background: #ffffff16;
+  border: 1px solid #ffffff45;
 }
 
 .whyTherapyContent h3 {
@@ -1078,7 +1080,7 @@ html {
   font-size: 18px;
   opacity: 0.92;
   max-width: 700px;
-  margin: 0 auto 36px;
+  margin: 0 auto;
   line-height: 1.9;
   color: rgba(255, 255, 255, 0.884);
 }
@@ -1305,7 +1307,7 @@ html {
 }
 
 .sectionTitle span {
-  background: linear-gradient(135deg, #4caf84, #2d7d6e);
+  background: linear-gradient(135deg, #258263, #176350);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   position: relative;
@@ -1325,7 +1327,7 @@ html {
 
 /* .sectionDescription {
   font-size: 18px;
-  color: #6a7a8a;
+  color: #526661;
   max-width: 600px;
   margin: 0 auto 32px;
   line-height: 1.8;
@@ -1353,7 +1355,7 @@ html {
   cursor: pointer;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   background: transparent;
-  color: #6a7a8a;
+  color: #526661;
   font-family: inherit;
 }
 
@@ -1362,7 +1364,7 @@ html {
 }
 
 .tabBtn.active {
-  background: linear-gradient(135deg, #4caf84, #2d7d6e);
+  background: linear-gradient(135deg, #258263, #176350);
   color: white;
   box-shadow: 0 4px 20px rgba(45, 125, 110, 0.3);
   transform: scale(1.02);
@@ -1397,15 +1399,16 @@ html {
 
 /* ===== CARDS ===== */
 .workshopCard {
+  display: flex;
+  flex-direction: column;
   background: #ffffff;
   border-radius: 24px;
   overflow: hidden;
   box-shadow: 0 4px 16px rgba(45, 125, 110, 0.06);
   border: 1px solid rgba(138, 107, 196, 0.06);
   transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: slideUp 0.6s ease forwards;
-  opacity: 0;
-  transform: translateY(30px);
+  transition-property: transform, border-color, box-shadow;
+  animation: slideUp .5s ease backwards;
 }
 
 .workshopCard:nth-child(1) {
@@ -1419,6 +1422,7 @@ html {
 }
 
 @keyframes slideUp {
+  from { opacity: 0; transform: translateY(14px); }
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1433,7 +1437,8 @@ html {
 
 /* ===== IMAGE (گرد) ===== */
 .workshopImageWrapper {
-  padding: 20px 20px 0 20px;
+  padding: 20px 24px;
+  background: linear-gradient(115deg, #faf6ef, #eff6ef);
   position: relative;
 }
 
@@ -1516,6 +1521,9 @@ html {
 
 /* ===== CONTENT ===== */
 .workshopContent {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   padding: 20px 24px 24px;
 }
 
@@ -1553,7 +1561,7 @@ html {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #8a9aaa;
+  color: #5b706b;
   margin-bottom: 14px;
   flex-wrap: wrap;
 }
@@ -1564,7 +1572,7 @@ html {
 
 .workshopDescription {
   font-size: 14px;
-  color: #6a7a8a;
+  color: #526661;
   line-height: 1.8;
   margin-bottom: 16px;
   display: -webkit-box;
@@ -1597,6 +1605,8 @@ html {
 }
 
 .workshopFooter {
+  margin-top: auto;
+  flex-wrap: wrap;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1619,17 +1629,17 @@ html {
 
 .workshopCapacity {
   font-size: 12px;
-  color: #8a9aaa;
+  color: #5b706b;
 }
 
 .btnWorkshop {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(135deg, #4caf84, #2d7d6e);
+  background: linear-gradient(135deg, #258263, #176350);
   color: white;
   border: none;
-  padding: 10px 22px;
+  padding: 11px 16px;
   border-radius: 50px;
   font-size: 14px;
   font-weight: 600;
@@ -1649,8 +1659,8 @@ html {
   transition: transform 0.3s ease;
 }
 
-.btnWorkshop:hover svg {
-  transform: translateX(4px);
+.btnWorkshop[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
 
 /* ===== RESPONSIVE ===== */
@@ -1707,16 +1717,16 @@ html {
   }
 
   .tabs {
-    flex-direction: column;
     width: 100%;
-    max-width: 300px;
-    margin: 0 auto;
-    border-radius: 16px;
+    max-width: 420px;
+    gap: 2px;
+    padding: 4px;
   }
 
   .tabBtn {
     justify-content: center;
-    padding: 12px 20px;
+    padding: 12px 4px;
+    font-size: 13px;
     width: 100%;
   }
 
@@ -1735,7 +1745,7 @@ html {
   }
 
   .workshopFooter {
-    flex-direction: column;
+    flex-direction: column-reverse;
     align-items: stretch;
     gap: 12px;
   }
@@ -1885,7 +1895,7 @@ html {
   align-items: center;
   justify-content: center;
   font-size: 80px;
-  background: linear-gradient(135deg, #4caf84, #2d7d6e);
+  background: linear-gradient(135deg, #258263, #176350);
 } */
 
 /* ===== PODCAST VISUAL - NO IMAGE ===== */
@@ -1938,7 +1948,7 @@ html {
   width: 82px;
   height: 82px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #4caf84, #2d7d6e);
+  background: linear-gradient(135deg, #258263, #176350);
   color: #fff;
   display: flex;
   align-items: center;
@@ -1957,6 +1967,8 @@ html {
 }
 
 .podcastVisual .playButton {
+  border: 0;
+  cursor: pointer;
   z-index: 2;
 }
 
@@ -1976,7 +1988,7 @@ html {
 }
 
 .podcastItem:hover .podcastItemIcon {
-  background: linear-gradient(135deg, #4caf84, #2d7d6e);
+  background: linear-gradient(135deg, #258263, #176350);
   color: #fff;
   transform: scale(1.05);
 }
@@ -2044,7 +2056,7 @@ html {
   right: 16px;
   width: 56px;
   height: 56px;
-  background: linear-gradient(135deg, #4caf84, #2d7d6e);
+  background: linear-gradient(135deg, #258263, #176350);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -2064,6 +2076,8 @@ html {
 
 /* ===== INFO ===== */
 .podcastInfo {
+  min-width: 0;
+  overflow-wrap: anywhere;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -2127,7 +2141,7 @@ html {
   flex-wrap: wrap;
   gap: 20px;
   font-size: 14px;
-  color: #8a9aaa;
+  color: #5b706b;
   margin-bottom: 16px;
 }
 
@@ -2139,7 +2153,10 @@ html {
 
 .podcastHeader {
   display: grid;
-  grid-template-columns: 10fr 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
 }
 
 .podcastBelowHeader {
@@ -2153,7 +2170,7 @@ html {
 
 .podcastDescription {
   font-size: 16px;
-  color: #6a7a8a;
+  color: #526661;
 }
 
 .podcastActions {
@@ -2163,10 +2180,11 @@ html {
 }
 
 .btnPodcast {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: linear-gradient(135deg, #4caf84, #2d7d6e);
+  background: linear-gradient(135deg, #258263, #176350);
   color: white;
   border: none;
   padding: 14px 14px;
@@ -2218,9 +2236,7 @@ html {
   border: 3px solid rgba(138, 107, 196, 0.06);
   box-shadow: 0 4px 15px rgba(45, 125, 110, 0.06);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: slideInRight 0.6s ease forwards;
-  opacity: 0;
-  transform: translateX(-20px);
+  animation: slideUp .45s ease backwards;
 }
 
 .podcastItem:nth-child(1) {
@@ -2236,12 +2252,7 @@ html {
   animation-delay: 0.25s;
 }
 
-@keyframes slideInRight {
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
+
 
 .podcastItem:hover {
   border-color: rgba(45, 125, 94, 0.322);
@@ -2300,7 +2311,7 @@ html {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #8a9aaa;
+  color: #5b706b;
   flex-wrap: wrap;
 }
 
@@ -2313,8 +2324,8 @@ html {
   align-items: center;
   gap: 6px;
   border: 1px solid rgba(86, 115, 88, 0.08);
-  background: linear-gradient(135deg, #4caf8484, #2d7d6e6f);
-  color: rgba(255, 255, 255, 0.832);
+  background: #e5f5ed;
+  color: #155641;
   padding: 10px 10px;
   border-radius: 50px;
   font-size: 13px;
@@ -2326,7 +2337,7 @@ html {
 }
 
 .btnListen:hover {
-  background: linear-gradient(135deg, #4caf84, #2d7d6e);
+  background: linear-gradient(135deg, #258263, #176350);
   color: white;
   border-color: transparent;
   transform: scale(1.05);
@@ -2351,6 +2362,8 @@ html {
     justify-content: center;
   }
 
+  .podcastInfo {width:100%}
+  .podcastHeader {grid-template-columns: 1fr; gap:0; margin-bottom:18px}
   .podcastActions {
     justify-content: center;
   }
@@ -2408,7 +2421,7 @@ html {
   }
 
   .podcastActions {
-    flex-direction: column;
+    flex-direction: row;
     width: 100%;
   }
 
@@ -2418,7 +2431,7 @@ html {
   }
 
   .btnShare {
-    width: 100%;
+    flex: 0 0 48px;
     border-radius: 50px;
     height: 48px;
   }
@@ -2532,7 +2545,7 @@ html {
 
 .brandIcon {
   font-size: 48px;
-  background: linear-gradient(135deg, #4caf84, #2d7d6e);
+  background: linear-gradient(135deg, #258263, #176350);
   width: 72px;
   height: 72px;
   border-radius: 20px;
@@ -2924,13 +2937,13 @@ html {
 }
 @media (min-width: 601px) and (max-width: 992px) {
   .stepsContainer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch}
-  .stepCard {height:100%}
+  .stepCard {height:100%; max-width:none}
 }
 @media (max-width: 900px) {
   .header {padding-block: 8px}
   .header .container {flex-wrap:nowrap;padding-inline:12px}
   .header .nav[data-open="true"] {max-height:calc(100dvh - 64px);overflow-y:auto;flex-wrap:nowrap;justify-content:flex-start}
-  .header .menuToggle {min-width:44px;min-height:44px}
+  .header .menuToggle {display:grid;place-items:center;color:#176651;min-width:44px;min-height:44px}
   .sectionHeader h2 {font-size:clamp(23px,4vw,30px)}
 }
 @media (max-width: 960px) {
@@ -2946,9 +2959,10 @@ html {
   .header .btnlogin {padding-inline: 10px}
   .header .auth {margin-inline-start:auto}
   .hero .container {padding-inline:16px}
+  .heroButtons a {font-size: 14px}
 
   .sectionHeader {padding:0}
-  .podcastHeader {display:flex;flex-wrap:wrap;gap:12px}
+  .podcastMeta {gap: 10px}
 }
 
 .hero {color:#163f36;line-height:1.9}
@@ -2969,7 +2983,8 @@ html {
   display:grid;place-items:center;border-radius:50%;width:44px;height:44px;
   background:white;border:1px solid #c4ded5;color:#176651;font-size:21px;cursor:pointer
 }
-.railTools button:hover {background:#176651;color:white}
+.railTools button:disabled {opacity:.4;cursor:default}
+.railTools button:hover:enabled {background:#176651;color:white}
 .rail {
   display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;
   padding:24px 0;scrollbar-width:thin;scrollbar-color:#98c6b6 transparent
@@ -3001,4 +3016,66 @@ html {
 }
 .header .btnlogin, .header .logoImage, .btnPodcast, .btnListen, .btnShare {
   transition-property:color,background-color,box-shadow,transform;
+}
+
+.landing :focus-visible {outline: 3px solid #b57932; outline-offset: 3px}
+.heroButtons .primary {box-shadow: 0 6px 18px #124e3821; transition: background .2s}
+.heroButtons a + a {border-bottom: 1px solid #17665166}
+.heroButtons a + a:hover {border-color: currentColor}
+.workshopCard:nth-child(3n+2) .workshopImageWrapper {
+  background: linear-gradient(115deg, #fbf4f0, #f2ecf8);
+}
+.workshopCard:nth-child(3n) .workshopImageWrapper {
+  background: linear-gradient(115deg, #fff6e6, #f8eee6);
+}
+.workshopMeta span {display: inline-flex; align-items: center; gap: 6px}
+.workshopPrice small {font: 13px Shabnam, sans-serif}
+.syllabus {
+  line-height: 2;
+  font-size: 15px;
+  background: #f5f9f6;
+  padding: 14px 18px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+  color: #234d41;
+}
+.syllabus ul {list-style: disc; padding-inline-start: 18px}
+.footerSocial img {width: 130px; filter: brightness(0) invert(1)}
+.footerSocial p, .footer .linkGroup a, .footer .bottomContent p {color: #d0e6dc}
+.footer .footerLinks {grid-template-columns: repeat(auto-fit, minmax(108px, 1fr))}
+.footer .footerMiddle {padding: 22px 0 32px}
+.footer .linkGroup a:hover {color:white}
+@media (max-width: 768px) {
+  .stepsCTA {
+    padding: 30px 10px 30px 24%;
+    background-position: left center;
+    background-image: linear-gradient(to right, transparent 8%, #faf6f0ed 30%, #f8f2eb),
+      url("/images/SignUp_Login/welcome_background2.png");
+  }
+  .stepsCTA .btnPrimary {padding: 12px 32px}
+  .heroContent .intro, .heroContent h1, .sectionDescription, .stepsCTA p {text-wrap: balance}
+  .podcastBelowHeader {gap: 14px; line-height: 1.9}
+  .sectionHeader .sectionDescription {padding: 0; margin: 8px 0 12px}
+  .workshops .sectionHeader {align-items: flex-start; flex-direction: column}
+  .workshopCard .workshopImage {width: 78px; height: 78px}
+  .workshopImageWrapper {padding: 14px 18px}
+  .footer .footerLinks {text-align: start}
+}
+@media (max-width: 600px) {
+  .stepCard {max-width: none; text-align: start; padding: 22px 18px 18px}
+  .stepCard h3 {margin: 0 34px 12px 54px; line-height: 28px}
+  .stepNumber {top: 22px; right: 16px; width: 26px; height: 26px}
+  .stepIcon {position: absolute; left: 14px; top: 22px; width: 50px; height: 50px}
+  .stepWrapper:not(:last-child)::before {display:none}
+  .stepsContainer {gap: 16px}
+  .workshops, .podcasts, .therapyAreas {padding-block: 44px}
+  .stepCard p {padding-top: 10px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing *, .landing *::after, .landing *::before {
+    transition-duration: 0s !important;
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
 }

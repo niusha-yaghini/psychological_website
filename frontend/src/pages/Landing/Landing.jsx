@@ -1,4 +1,6 @@
-import { FiArrowLeft, FiArrowRight, FiHeadphones, FiCalendar } from "react-icons/fi";
+import { FiArrowLeft, FiArrowRight, FiHeadphones, FiCalendar, FiClock, FiChevronDown, FiHeart, FiMenu, FiX,
+  FiEdit3, FiMessageCircle, FiClipboard, FiTrendingUp, FiInstagram, FiYoutube, FiSend } from "react-icons/fi";
+import { FaWhatsapp } from "react-icons/fa";
 import { useState, useEffect, useRef } from "react";
 import { protectedRequest } from "../../services/auth.service";
 import PropTypes from "prop-types";
@@ -27,8 +29,23 @@ const formatPersianDate = (dateStr) => {
   }).format(date);
 };
 
+const steps = [
+  [FiEdit3, "ارزیابی اولیه", "در فرم اولیه از دغدغه‌ها و انتظارتان از مشاوره می‌گویید."],
+  [FiMessageCircle, "جلسات مشاوره", "با روان‌شناس دربارهٔ هدف‌ها و مسیر درمان تصمیم می‌گیرید."],
+  [FiClipboard, "پرسشنامه", "در صورت نیاز، نتیجهٔ پرسشنامه را با روان‌شناس مرور می‌کنید."],
+  [FiTrendingUp, "پیگیری و تداوم", "بین جلسات تمرین می‌کنید و تغییرات را با هم می‌سنجید."],
+];
+
+const networks = [
+  ["instagram", "اینستاگرام", FiInstagram],
+  ["telegram", "تلگرام", FiSend],
+  ["whatsapp", "واتس‌اپ", FaWhatsapp],
+  ["youtube", "یوتیوب", FiYoutube],
+];
+
 function Landing({ account, page = "home" }) {
   const home = page === "home";
+  const dashboard = account?.limited ? "/professional" : account?.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard";
   const isWorkshopPage = page === "workshops";
   const rail = useRef(null);
   const [query, setQuery] = useState("");
@@ -36,7 +53,7 @@ function Landing({ account, page = "home" }) {
   function move(direction) {
     const row = rail.current;
     const step = row.children[0].offsetWidth + parseFloat(getComputedStyle(row).gap);
-    row.scrollBy({ left: direction * step, behavior: "smooth" });
+    row.scrollBy({ left: direction * step, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
   const [menu, setMenu] = useState(false);
   const [registrations, setRegistrations] = useState(null);
@@ -112,6 +129,25 @@ function Landing({ account, page = "home" }) {
     else window.scrollTo(0, 0);
   }, [loading]);
 
+  const [edges, setEdges] = useState({ start: true, end: true });
+  useEffect(() => {
+    const row = rail.current;
+    if (!row) return;
+    function syncEdges() {
+      const offset = Math.abs(row.scrollLeft);
+      const start = offset < 1;
+      const end = offset + row.clientWidth >= row.scrollWidth - 1;
+      setEdges(prev => prev.start === start && prev.end === end ? prev : { start, end });
+    }
+    const observer = new ResizeObserver(syncEdges);
+    observer.observe(row);
+    row.addEventListener("scroll", syncEdges);
+    return () => {
+      observer.disconnect();
+      row.removeEventListener("scroll", syncEdges);
+    };
+  }, [loading, activeTab, data]);
+
   if (loading) {
     return (
       <div className={styles.loading} role="status" lang="fa" dir="rtl">
@@ -141,6 +177,7 @@ function Landing({ account, page = "home" }) {
   }
 
   const { workshops, socialMedia } = data;
+  const socialLinks = networks.filter(([key]) => socialMedia[key]);
   const podcasts = data.podcasts.filter(matches);
   const doctors = Array.isArray(data.doctors) ? data.doctors : [];
   const clinics = Array.isArray(data.clinics) ? data.clinics : [];
@@ -181,18 +218,18 @@ function Landing({ account, page = "home" }) {
       {/* ======== HEADER ======== */}
       <header className={styles.header}>
         <div className={styles.container}>
-          <div className={styles.logo}>
-            <img src={logo} alt="لوگو" className={styles.logoImage} />
-          </div>
+          <Link to="/" className={styles.logo} onClick={() => window.scrollTo(0,0)}>
+            <img src={logo} alt="روان‌کوک" className={styles.logoImage} />
+          </Link>
           <nav id="site-menu" className={styles.nav} data-open={menu} onClick={() => setMenu(false)}>
-            <a href="/">خانه</a>
+            <a aria-current={home ? "page" : undefined} href="/">خانه</a>
             <a href="/#howItWorks">مسیر درمان</a>
             <a href="/#theapyArea">خدمات</a>
-            <Link to="/workshops">کارگاه‌ها</Link>
-            <Link to="/podcasts">پادکست‌ها</Link>
+            <Link aria-current={isWorkshopPage ? "page" : undefined} to="/workshops">کارگاه‌ها</Link>
+            <Link aria-current={page === "podcasts" ? "page" : undefined} to="/podcasts">پادکست‌ها</Link>
           </nav>
           <div className={styles.auth}>
-            {account ? <Link to={account.limited ? "/professional" : account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard"} className={styles.btnlogin}>پنل کاربری</Link> : <>
+            {account ? <Link to={dashboard} className={styles.btnlogin}>پنل کاربری</Link> : <>
             <Link to="/login" className={styles.btnlogin}>
               ورود
             </Link>
@@ -202,7 +239,7 @@ function Landing({ account, page = "home" }) {
             </>}
           </div>
           <button className={styles.menuToggle} aria-label="فهرست" aria-expanded={menu} aria-controls="site-menu"
-            onClick={() => setMenu(!menu)} onKeyDown={e => { if (e.key === "Escape") setMenu(false); }}>☰</button>
+            onClick={() => setMenu(!menu)} onKeyDown={e => { if (e.key === "Escape") setMenu(false); }}>{menu ? <FiX /> : <FiMenu />}</button>
         </div>
       </header>
       {data.announcements?.map(item=><p className={styles.announcement} key={item.id}>{item.message}</p>)}
@@ -226,7 +263,7 @@ function Landing({ account, page = "home" }) {
             <p className={styles.intro}>مشاوره و روان‌درمانی آنلاین، متناسب با نیاز شما</p>
             <p>برای شروع، لازم نیست همه‌چیز را از قبل بدانید. می‌توانید از همان موضوعی بگویید که این روزها ذهنتان را مشغول کرده است.</p>
             <div className={styles.heroButtons}>
-              <Link to={account ? (account.limited?"/professional":account.role==="PATIENT"?"/patient-dashboard":"/doctor-dashboard") : "/signup"} className={styles.primary}>
+              <Link to={account ? dashboard : "/signup"} className={styles.primary}>
                 {account?"ورود به پنل":"شروع مشاوره"} <FiArrowLeft/>
               </Link>
               <a href="#howItWorks">مراحل مشاوره</a>
@@ -252,91 +289,32 @@ function Landing({ account, page = "home" }) {
                 مسیر <span>درمان</span>
               </h2>
               <p className={styles.sectionDescription}>
-                روان کوک چگونه به شما کمک می کند؟
+                از اولین گفت‌وگو تا پیگیری تغییرات، چه مراحلی پیش رو دارید؟
               </p>
             </div>
           </div>
 
           <div className={styles.stepsContainer}>
-            {/* ===== گام اول ===== */}
-            <div className={styles.stepWrapper}>
-              <div className={styles.stepCard}>
-                <div className={styles.stepNumber}>۱</div>
-                <h3>ارزیابی اولیه</h3>
-                <p>
-                  تکمیل فرم‌ ارزیابی و ارائه اطلاعات اولیه درباره وضعیت خود به
-                  دکتر.
-                </p>
-                {/* <div className={styles.stepDetail}>
-                  <span>⏱️ ۳۰ دقیقه</span>
-                  <span>📍 آنلاین / حضوری</span>
-                </div> */}
+            {steps.map(([Icon, title, text], index) => (
+              <div className={styles.stepWrapper} key={title}>
+                <div className={styles.stepCard}>
+                  <div className={styles.stepNumber}>{(index + 1).toLocaleString("fa-IR")}</div>
+                  <div className={styles.stepIcon}><Icon aria-hidden="true" /></div>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
               </div>
-            </div>
-
-            {/* ===== گام دوم ===== */}
-            <div className={styles.stepWrapper}>
-              <div className={styles.stepCard}>
-                <div className={styles.stepNumber}>۲</div>
-                <h3>جلسات مشاوره</h3>
-                <p>
-                  {/* جلسات درمانی با توجه به نیاز شما و بر اساس طرح درمان تخصصی پیش
-                  می‌رود. در صورت نیاز پرسشنامه های مخصوص شما داده شده و تحلیل می گردند. */}
-                  {/* جلسات درمانی متناسب با نیاز شما و بر اساس طرح درمان تخصصی پیش
-                  می‌رود. */}
-                  طرح درمان تخصصی برای جلسات متناسب با نیاز شما
-                </p>
-                {/* <div className={styles.stepDetail}>
-                  <span>⏱️ ۶۰-۹۰ دقیقه</span>
-                  <span>📅 هفتگی / دو هفته‌ای</span>
-                </div> */}
-              </div>
-            </div>
-
-            {/* ===== گام سوم ===== */}
-            <div className={styles.stepWrapper}>
-              <div className={styles.stepCard}>
-                <div className={styles.stepNumber}>۳</div>
-                <h3>پرسشنامه</h3>
-                <p>
-                  {/* جلسات درمانی با توجه به نیاز شما و بر اساس طرح درمان تخصصی پیش
-                  می‌رود. در صورت نیاز پرسشنامه های مخصوص شما داده شده و تحلیل می گردند. */}
-                  {/* در طول مسیر، با توجه به نیاز شما پرسشنامه‌های تخصصی برای بررسی دقیق‌تر شرایط داده شده و  تحلیل می گردند.   */}
-                  در صورت نیاز، دادن پرسشنامه‌های تخصصی و تحلیل آنها
-                </p>
-                {/* <div className={styles.stepDetail}>
-                  <span>⏱️ ۶۰-۹۰ دقیقه</span>
-                  <span>📅 هفتگی / دو هفته‌ای</span>
-                </div> */}
-              </div>
-            </div>
-
-            {/* ===== گام چهارم ===== */}
-            <div className={styles.stepWrapper}>
-              <div className={styles.stepCard}>
-                <div className={styles.stepNumber}>۴</div>
-                <h3>پیگیری و تداوم</h3>
-                <p>برنامه‌های پیگیری و تمرینات عملی برای تثبیت تغییرات</p>
-                {/* <div className={styles.stepDetail}>
-                  <span>📊 ارزیابی پیشرفت</span>
-                  <span>💪 تمرینات عملی</span>
-                </div> */}
-              </div>
-            </div>
+            ))}
           </div>
 
-          {/* ===== CTA ===== */}
           <div className={styles.stepsCTA}>
-            <p>آماده شروع مسیر بهبودی هستید؟</p>
-            <Link to="/signup" className={styles.btnPrimary}>
-              شروع کنید
+            <p>آماده‌اید اولین قدم را بردارید؟</p>
+            <Link to={account ? dashboard : "/signup"} className={styles.btnPrimary}>
+              {account ? "ورود به پنل" : "شروع کنید"}
             </Link>
           </div>
         </div>
       </section>
-
-      {/* ======== HOW IT WORKS - مراحل درمان ======== */}
-
 
       {/* ======== THERAPY AREAS - حوزه‌های تخصصی ======== */}
       <section id="theapyArea" className={styles.therapyAreas}>
@@ -457,19 +435,13 @@ function Landing({ account, page = "home" }) {
           {/* ===== چرا تراپی؟ ===== */}
           <div className={styles.whyTherapy}>
             <div className={styles.whyTherapyContent}>
-              <div className={styles.whyIcon}>💚</div>
+              <div className={styles.whyIcon}><FiHeart aria-hidden="true" /></div>
               <h3>
                 چرا مسیر <span>درمان</span> را انتخاب کنیم؟
               </h3>
               <p>
-                اگر دوست دارید که خودتان را بیشتر دوست داشته باشید. یا برای
-                عزیزانتان فرد بهتری باشید این مسیری ست که میتوانید از آن کمک
-                بگیرید. خیلی وقتها ما فکر میکنیم که میتوانیم به تنهایی از پس
-                مشکلات بر بیاییم، اما وقتی داخل مشکل هستیم و مهارت های لازم را
-                نداریم اینکار تقریبا غیر ممکن بنظر میره. درمان روانشناسی، سفری
-                است برای کشف خود واقعی‌تان. این مسیر به شما کمک می‌کند تا از
-                الگوهای تکراری و ناسالم رها شوید، مهارت‌های جدید بیاموزید و
-                زندگی‌ای سرشار از آرامش، معنا و رضایت را تجربه کنید.
+                گاهی با وجود همهٔ تلاش‌هایمان، دوباره در یک رابطه یا موقعیت، همان حس آشنا را تجربه می‌کنیم.
+                در جلسات درمان فرصت دارید با کمک روان‌شناس این الگوها را بشناسید و راه‌های تازه‌ای برای روبه‌رو شدن با آن‌ها تمرین کنید.
               </p>
             </div>
           </div>
@@ -510,6 +482,7 @@ function Landing({ account, page = "home" }) {
                 className={`${styles.tabBtn} ${
                   activeTab === "upcoming" ? styles.active : ""
                 }`}
+                aria-pressed={activeTab === "upcoming"}
                 onClick={() => setActiveTab("upcoming")}
               >
                 کارگاه‌های پیش‌رو
@@ -518,6 +491,7 @@ function Landing({ account, page = "home" }) {
                 className={`${styles.tabBtn} ${
                   activeTab === "past" ? styles.active : ""
                 }`}
+                aria-pressed={activeTab === "past"}
                 onClick={() => setActiveTab("past")}
               >
                 کارگاه‌های گذشته
@@ -527,12 +501,12 @@ function Landing({ account, page = "home" }) {
 
           {home && <div className={styles.railTools}>
             <Link to="/workshops" className={styles.viewAll}>دیدن همه <FiArrowLeft /></Link>
-            {visibleWorkshops.length > 1 && <>
-              <button aria-label="کارگاه قبلی" onClick={() => move(1)}><FiArrowRight /></button>
-              <button aria-label="کارگاه بعدی" onClick={() => move(-1)}><FiArrowLeft /></button>
+            {!(edges.start && edges.end) && <>
+              <button disabled={edges.start} aria-label="کارگاه قبلی" onClick={() => move(1)}><FiArrowRight /></button>
+              <button disabled={edges.end} aria-label="کارگاه بعدی" onClick={() => move(-1)}><FiArrowLeft /></button>
             </>}
           </div>}
-          <div ref={rail} className={home ? styles.rail : styles.workshopGrid}>
+          <div key={activeTab} ref={rail} className={home ? styles.rail : styles.workshopGrid}>
             {visibleWorkshops.length === 0 && (
               <p>کارگاهی در این بخش وجود ندارد.</p>
             )}
@@ -566,9 +540,8 @@ function Landing({ account, page = "home" }) {
                     </div>
 
                     <div className={styles.workshopMeta}>
-                      <span>📅 {formatPersianDate(workshop.date)}</span>
-                      <span className={styles.metaDivider}>•</span>
-                      <span>⏰ {workshop.time || "زمان اعلام نشده"}</span>
+                      <span><FiCalendar aria-hidden="true" /> {formatPersianDate(workshop.date)}</span>
+                      {workshop.time && <span><FiClock aria-hidden="true" /> <bdi>{workshop.time}</bdi></span>}
                     </div>
 
                     <p className={styles.workshopDescription}>
@@ -583,7 +556,7 @@ function Landing({ account, page = "home" }) {
                       ))}
                     </div>
 
-                    {expanded === workshop.id && <div>
+                    {expanded === workshop.id && <div className={styles.syllabus}>
                       {Array.isArray(workshop.syllabus) && workshop.syllabus.length
                         ? <ul>{workshop.syllabus.map((topic, i) => <li key={i}>{topic}</li>)}</ul>
                         : <p>سرفصل‌ها هنوز منتشر نشده‌اند.</p>}
@@ -601,51 +574,16 @@ function Landing({ account, page = "home" }) {
                     <div className={styles.workshopFooter}>
                       <button className={styles.btnWorkshop} aria-expanded={expanded === workshop.id}
                         onClick={() => {setNotice(""); setExpanded(expanded === workshop.id ? null : workshop.id);}}>
-                        {workshop.isUpcoming ? (
-                          <>
-                            <span>اطلاعات ثبت‌نام</span>
-                            <svg
-                              width="18"
-                              height="18"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                            >
-                              <path
-                                d="M5 12H19M19 12L12 5M19 12L12 19"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </>
-                        ) : (
-                          <>
-                            <span>مشاهده سرفصل‌ها</span>
-                            <svg
-                              width="18"
-                              height="18"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                            >
-                              <path
-                                d="M5 12H19M19 12L12 5M19 12L12 19"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </>
-                        )}
+                        <span>{workshop.isUpcoming ? "اطلاعات ثبت‌نام" : "مشاهده سرفصل‌ها"}</span>
+                        <FiChevronDown aria-hidden="true" />
                       </button>
                       <div className={styles.priceSection}>
                         <span className={styles.workshopPrice}>
-                          {workshop.price}
+                          {workshop.price === 0 ? "رایگان" : workshop.price != null && <>{workshop.price.toLocaleString("fa-IR")} <small>تومان</small></>}
                         </span>
                         {workshop.capacity && (
                           <span className={styles.workshopCapacity}>
-                            ظرفیت: {workshop.capacity} نفر
+                            ظرفیت: {workshop.capacity.toLocaleString("fa-IR")} نفر
                           </span>
                         )}
                       </div>
@@ -665,18 +603,17 @@ function Landing({ account, page = "home" }) {
         <div className={styles.container}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>
-              پادکست‌های <span>روانشناسی</span>
+              پادکست‌های <span>روان‌شناسی</span>
             </h2>
           </div>
 
           {home && <div className={styles.podcastBelowHeader}>
             <p className={styles.podcastDescription}>
-              با گوش دادن به پادکست‌های روانشناسی، گام‌های مؤثری در مسیر رشد
-              فردی و سلامت روان بردارید.
+              چند دقیقه برای شنیدن از احساسات، رابطه‌ها و چالش‌های روزمره.
             </p>
 
             <Link to="/podcasts" className={styles.viewAll}>
-              مشاهده همه ←
+              مشاهده همه <FiArrowLeft />
             </Link>
           </div>}
 
@@ -707,7 +644,7 @@ function Landing({ account, page = "home" }) {
 
                 <span className={styles.podcastVisualLabel}>PODCAST</span>
 
-                <div className={styles.playButton}>
+                <button className={styles.playButton} aria-label={`شنیدن ${latestPodcast.title}`} onClick={() => play(latestPodcast)}>
                   <svg
                     width="24"
                     height="24"
@@ -717,14 +654,14 @@ function Landing({ account, page = "home" }) {
                   >
                     <path d="M8 5V19L19 12L8 5Z" fill="currentColor" />
                   </svg>
-                </div>
+                </button>
               </div>
 
               <div className={styles.podcastInfo}>
                 <div>
                   <div className={styles.podcastBadge}>
                     <span className={styles.badgePulse} />
-                    جدیدترین قسمت
+                    {query.trim() ? "نتیجهٔ جست‌وجو" : "جدیدترین قسمت"}
                   </div>
 
                   <div className={styles.podcastHeader}>
@@ -745,6 +682,7 @@ function Landing({ account, page = "home" }) {
                         >
                           <path d="M8 5V19L19 12L8 5Z" fill="currentColor" />
                         </svg>
+                        پخش قسمت
                       </button>
 
                       <button
@@ -843,23 +781,9 @@ function Landing({ account, page = "home" }) {
                       {latestPodcast.duration}
                     </span>
 
-                    <span>
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M20 12H4M12 4V20"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      {latestPodcast.episodes} قسمت
-                    </span>
+                    {latestPodcast.episodes != null && (
+                      <span><FiHeadphones aria-hidden="true" /> قسمت {latestPodcast.episodes.toLocaleString("fa-IR")}</span>
+                    )}
                   </div>
                 </div>
 
@@ -904,7 +828,7 @@ function Landing({ account, page = "home" }) {
                     {podcast.episodes !== null && (
                       <>
                         <span className={styles.metaDot}>•</span>
-                        <span>{podcast.episodes} قسمت</span>
+                        <span>قسمت {podcast.episodes?.toLocaleString("fa-IR")}</span>
                       </>
                     )}
                   </div>
@@ -954,52 +878,18 @@ function Landing({ account, page = "home" }) {
       )}
       <footer className={styles.footer}>
         <div className={styles.container}>
-          <div className={styles.socialHeader}>
-            <span className={styles.socialTitle}>ما را دنبال کنید</span>
-            <p className={styles.socialDesc}>
-              برای دریافت آخرین مطالب، کارگاه‌ها و پادکست‌ها
-            </p>
-          </div>
-
-          {/* ===== بخش میانی فوتر: لینک‌ها ===== */}
           <div className={styles.footerMiddle}>
             <div className={styles.footerSocial}>
-              <div className={styles.socialLinks}>
-                <a
-                  href={socialMedia.instagram}
-                  className={styles.socialLink}
-                  style={{ "--social-color": "#E4405F" }}
-                >
-                  <span className={styles.socialIcon}>📷</span>
-                  اینستاگرام
-                </a>
-                <a
-                  href={socialMedia.telegram}
-                  className={styles.socialLink}
-                  style={{ "--social-color": "#26A5E4" }}
-                >
-                  <span className={styles.socialIcon}>✈️</span>
-                  تلگرام
-                </a>
-                <a
-                  href={socialMedia.whatsapp}
-                  className={styles.socialLink}
-                  style={{ "--social-color": "#25D366" }}
-                >
-                  <span className={styles.socialIcon}>💬</span>
-                  واتس‌اپ
-                </a>
-                <a
-                  href={socialMedia.youtube}
-                  className={styles.socialLink}
-                  style={{ "--social-color": "#FF0000" }}
-                >
-                  <span className={styles.socialIcon}>▶️</span>
-                  بله
-                </a>
-              </div>
+              <Link to="/" aria-label="خانهٔ روان‌کوک"><img src={logo} alt="روان‌کوک" /></Link>
+              <p>کلینیک آنلاین روان‌کوک</p>
+              {socialLinks.length > 0 && <div className={styles.socialLinks}>
+                {socialLinks.map(([key, label, Icon]) => (
+                  <a key={key} href={socialMedia[key]} className={styles.socialLink}>
+                    <Icon aria-hidden="true" /> {label}
+                  </a>
+                ))}
+              </div>}
             </div>
-
             <div className={styles.footerLinks}>
               <div className={styles.linkGroup}>
                 <h4>دسترسی سریع</h4>
@@ -1013,12 +903,12 @@ function Landing({ account, page = "home" }) {
                 <Link to="/podcasts">پادکست‌ها</Link>
                 {doctors.length > 0 && <a href="/#doctors">روان‌شناسان</a>}
               </div>
-              <div className={styles.linkGroup}>
+              {(socialMedia.phone || socialMedia.email || clinics.length > 0) && <div className={styles.linkGroup}>
                 <h4>ارتباط</h4>
                 {socialMedia.phone && <a href={"tel:" + socialMedia.phone}>تماس با ما</a>}
                 {socialMedia.email && <a href={"mailto:" + socialMedia.email}>ایمیل</a>}
                 {clinics.length > 0 && <a href="/#clinics">کلینیک‌ها</a>}
-              </div>
+              </div>}
             </div>
           </div>
 
@@ -1026,11 +916,7 @@ function Landing({ account, page = "home" }) {
           <div className={styles.footerBottom}>
             <div className={styles.bottomContent}>
               <p>
-                © {new Date().getFullYear()} کلینیک روانشناسی. تمامی حقوق محفوظ
-                است.
-              </p>
-              <p className={styles.developer}>
-                طراحی و توسعه با <span>❤️</span> توسط تیم حرفه‌ای
+                © {new Date().toLocaleDateString("fa-IR", { year: "numeric" })} روان‌کوک. تمامی حقوق محفوظ است.
               </p>
             </div>
           </div>
