@@ -24,86 +24,75 @@
   color:var(--paper);
 }
 
+/* The square photos have extra wall and floor around the original subjects.
+   Size the room independently of the form, keeping the chair and vase at
+   half their previous width across the desktop, tablet and landscape crops. */
 .scene {
-  --photo:url("/images/SignUp_Login/loginback.png");
-  --focus:left 95%;
-  --photo-scale:0.85;
-  --fade-top:linear-gradient(to top,black 86%,transparent 99%);
-  --fade-right:linear-gradient(to right,black 86%,transparent 99%);
+  --photo:url("/images/SignUp_Login/loginback-wide.webp");
+  --size:max(120.3cqw,104.9cqh);
+  --anchor:76%;
+  --edge-fade:linear-gradient(to right,transparent 1%,black 14% 84%,transparent 99%);
   position:absolute;
   inset:0;
-  background:var(--photo) var(--focus) / cover no-repeat;
+  background:linear-gradient(125deg,#8e987c,#ebe0d1 70%,#a0a98b);
 }
 .scene::before {
   content:"";
   position:absolute;
-  bottom:0;
-  left:0;
-  width:calc(86% * var(--photo-scale));
-  height:100%;
-  background:var(--photo) var(--focus) / cover no-repeat;
-  mask-image:var(--fade-right);
-  mask-composite:intersect;
+  width:var(--size);
+  aspect-ratio:1;
+  top:var(--anchor);
+  left:44%;
+  transform:translate(-49%,-76%);
+  background:var(--photo) center/cover no-repeat;
 }
 .layout[data-signup=true] .scene {
-  --photo:url("/images/SignUp_Login/welcome_background3.png");
-  --focus:left center;
-  background:linear-gradient(125deg,#f5f0e9,#efe8df 38%,#faf6ee);
+  --photo:url("/images/SignUp_Login/welcome_background3-wide.webp");
+  --size:132.75cqh;
+  --anchor:78%;
+  background:linear-gradient(#f3e9e0 50%,#f0e4d6 var(--anchor),#e8d9c7 var(--anchor),#f4ece2);
 }
 .layout[data-signup=true] .scene::before {
-  width:calc(100% * var(--photo-scale));
-  height:calc(92% * var(--photo-scale));
-  mask-image:var(--fade-top),var(--fade-right);
+  transform:translate(-46%,-78%);
 }
 
-/* Limit the height as well as the width so cover cannot undo the zoom-out. */
-@container (aspect-ratio < 1.03) {
-  .layout[data-signup=false] .scene {
-    background:linear-gradient(130deg,#909977,#a4ab8e 24%,#e5dccd 42%,#efeadc 64%,#acb299 88%);
-  }
-  .layout[data-signup=false] .scene::before {
-    aspect-ratio:3/4;
-    height:auto;
-    min-height:calc(100% * var(--photo-scale));
-    max-height:100%;
-    background-position:left bottom;
-    mask-image:var(--fade-top),var(--fade-right);
-  }
-  .layout[data-signup=true] .scene::before {
-    width:100%;
-    mask-image:var(--fade-top);
-  }
-}
 @container (aspect-ratio < 0.845) {
+  .layout[data-signup=false] .scene {--size:max(139.9cqw,90.2cqh)}
+}
+@container (aspect-ratio < 0.72) {
   .layout[data-signup=false] .scene::before {
-    background-position:21% 89%;
-    width:calc(100% * var(--photo-scale));
-    height:calc(86% * var(--photo-scale));
-    min-height:0;
+    top:auto;
+    bottom:0;
+    transform:translateX(-49%);
+    mask-image:linear-gradient(transparent 1%,black 16%);
   }
 }
-@container (aspect-ratio < 0.548) {
-  .layout[data-signup=false] .scene::before {width:100%;mask-image:var(--fade-top)}
+@container (aspect-ratio > 1.34) {
+  .layout[data-signup=true] .scene::before {mask-image:var(--edge-fade)}
 }
 @container (aspect-ratio > 1.95) {
+  .layout[data-signup=false] .scene {--size:228cqh}
+  .layout[data-signup=true] .scene {--size:144.3cqh}
+}
+@container (aspect-ratio > 2.04) {
   .layout[data-signup=false] .scene {
-    background:linear-gradient(146deg,#eae4d9 6%,#faf4ea 38%,#e5dfce 66%,#bbc0a6 79%,#a6ad90);
+    background:linear-gradient(#eee4d5,#e5d8c5 79%,#d3c5ad 79%,#efeadc);
   }
-  .layout[data-signup=false] .scene::before {
-    width:calc(163cqh * var(--photo-scale));
-    background-position:left 96%;
-  }
-  .layout[data-signup=true] .scene::before {
-    width:calc(min(100%,228cqh) * var(--photo-scale));
-    height:calc(100% * var(--photo-scale));
-  }
+  .layout[data-signup=false] .scene::before {mask-image:var(--edge-fade)}
+}
+@media(max-width:760px) {
+  .scene {--anchor:69%}
+  .scene::before {left:50%}
+  .layout[data-signup=true] .scene {--anchor:59%}
 }
 @container (aspect-ratio > 3.5) {
-  .scene::before {bottom:min(15cqh,2.4cqw)}
-  .layout[data-signup=false] .scene::before {
-    width:calc(140cqh * var(--photo-scale));
-    background-position:left bottom;
+  .layout[data-signup=false] .scene {
+    --size:195.8cqh;
+    --anchor:59%;
+    background:linear-gradient(#eee4d5,#e5d8c5 67%,#d3c5ad 67%,#efeadc);
   }
+  .layout[data-signup=true] .scene {--anchor:51%}
+  .scene::before {left:36%}
 }
 .room::after {content:"";position:absolute;inset:0 0 0 auto;width:3px;background:currentColor}
 .edge {position:absolute;right:-1px;top:0;width:22%;height:100%}
@@ -179,7 +168,6 @@
   .layout {--header-height:64px;grid-template-columns:56% 44%}
   .panel {padding-inline:8% 5%}
   .heading h1 {font-size:29px}
-  .layout[data-signup=true] .scene {--focus:10% center}
 }
 @media(min-width:761px) and (max-height:800px) {
   .layout {--gap:20px}
@@ -197,7 +185,6 @@
   }
   .room {grid-area:1 / 1}
   .room::after {inset:auto 0 0;width:auto;height:3px}
-  .layout[data-signup=true] .scene {--focus:left 62%}
   .edge,.landscape {display:none}
   .mobileEdge {display:block;position:absolute;bottom:-1px;width:100%;height:clamp(32px,9vw,60px)}
   .panel {grid-area:2 / 1;align-items:start;padding:clamp(10px,2.5svh,34px) 6% 32px}
