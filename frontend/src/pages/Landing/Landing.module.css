@@ -736,6 +736,15 @@ html {
   transform: rotate(17deg);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .iconRing {
+    animation: rotateRing 20s linear infinite;
+  }
+}
+
+@keyframes rotateRing {
+  to { transform: rotate(377deg); }
+}
 
 /* ===== CONTENT ===== */
 .areaContent {
