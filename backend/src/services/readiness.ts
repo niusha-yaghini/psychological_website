@@ -6,6 +6,8 @@ export async function checkSchema(production = process.env.NODE_ENV === "product
     prisma.professionalApplication.findFirst({select:{revision:true}}),
     prisma.requestWindow.findFirst({ select: { expiresAt: true } }),
     prisma.checkout.findFirst({ select: { nextCheck: true } }),
+    prisma.workshopComment.findFirst({select:{body:true}}),
+    prisma.podcast.findFirst({select:{transcript:true}}),
     prisma.workshopRegistration.findFirst({ select: { workshopId: true } }),
     prisma.appointment.findFirst({ select: { linkNoticeSentAt: true, patientReminderAt: true } }),
     prisma.review.findFirst({ select: { moderatedAt: true } }),
