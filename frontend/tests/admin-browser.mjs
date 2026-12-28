@@ -6,13 +6,14 @@ import {preview} from "vite";
 import {inspect} from "./viewports.mjs";
 
 export async function adminBrowser(api,codes,admin,png,fixtures) {
+  const port=Number(process.env.RK_BROWSER_PORT||5173);
   const root=fileURLToPath(new URL("../",import.meta.url));
-  const site=await preview({root,preview:{host:"localhost",port:5173,strictPort:true,proxy:{"/api":api}}});
+  const site=await preview({root,preview:{host:"localhost",port,strictPort:true,proxy:{"/api":api}}});
   let browser;
   const faults=[];
   try {
     browser=await chromium.launch({channel:"chrome",headless:true});
-    const options={baseURL:"http://localhost:5173",viewport:{width:390,height:844},hasTouch:true,isMobile:true};
+    const options={baseURL:"http://localhost:"+port,viewport:{width:390,height:844},hasTouch:true,isMobile:true};
     const applicant=await browser.newPage(options);
     const manager=await browser.newPage(options);
     for(const page of [applicant,manager]){

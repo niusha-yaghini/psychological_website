@@ -8,12 +8,13 @@ import { preview } from "vite";
 import { chromium } from "playwright-core";
 
 export async function browserSuite(api, codes, doctorNumber) {
+  const port=Number(process.env.RK_BROWSER_PORT||5174);
   const root = fileURLToPath(new URL("../", import.meta.url));
-  const site = await preview({ root, preview: { host: "localhost", port: 5174, strictPort: true, proxy: { "/api": api } } });
+  const site = await preview({ root, preview: { host: "localhost", port, strictPort: true, proxy: { "/api": api } } });
   let browser;
   try {
     browser = await chromium.launch({ channel: "chrome", headless: true });
-    const page = await browser.newPage({ baseURL: "http://localhost:5174", viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ baseURL: "http://localhost:"+port, viewport: { width: 1440, height: 900 } });
     page.setDefaultTimeout(5500);
     const faults = [];
     const diagnostics = [];
@@ -181,7 +182,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     await cancellation.waitFor({state:"hidden"});
     assert.ok(await cancelButton.evaluate(node=>node===document.activeElement));
     await menu("خروج").click();
-    await page.waitForURL("http://localhost:5174/");
+    await page.waitForURL("http://localhost:"+port+"/");
     await page.goto("/login");
     await signIn(doctorNumber, false);
     await checkLayout("doctor");
@@ -205,7 +206,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     await button("ذخیره").click();
     await page.getByText("معرفی آزمایشی").waitFor();
     await menu("خروج").click();
-    await page.waitForURL("http://localhost:5174/");
+    await page.waitForURL("http://localhost:"+port+"/");
     console.info("Chrome diagnostic counts", JSON.stringify(Object.fromEntries([...new Set(diagnostics)].map(key => [key, diagnostics.filter(item => item === key).length]))));
     assert.deepEqual(faults, []);
     console.info("PASS Chrome: progress actions, patient profile persistence, audio playback and fallback, cancel dialog keys, free workshop, mobile menu, settings reload, progress, wrong role, Escape, landing retry, protected redirect, skip, OTP, reload, booking, dashboard sections, clinician bio, logout and overflow checks");

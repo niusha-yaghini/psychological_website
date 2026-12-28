@@ -14,7 +14,9 @@ try {
   await admin.query("CREATE DATABASE `" + name + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 } finally { await admin.end(); }
 url.pathname = "/" + name;
-const origin = process.argv.includes("--browser") ? "http://localhost:5174" : "http://localhost:5173";
+const testPort=Number(process.env.RK_BROWSER_PORT || (process.argv.includes("--browser") ? 5174 : 5173));
+assert.ok(Number.isInteger(testPort)&&testPort>=1024&&testPort<65536);
+const origin = "http://localhost:"+testPort;
 Object.assign(process.env, {
   NODE_ENV: "test", DATABASE_URL: url.href, SHADOW_DATABASE_URL: url.href + "_shadow",
   OTP_SECRET: randomBytes(32).toString("hex"), PAYMENT_PROVIDER: "sandbox", OTP_PROVIDER: "disabled",
