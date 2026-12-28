@@ -1,3 +1,4 @@
+import { inspect } from "./viewports.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
@@ -31,6 +32,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     const menu = name => page.locator("aside").getByRole("button", { name }).first();
     const widths = [1440, 1280, 768, 390];
     async function checkLayout(label) {
+      if(process.env.RK_MATRIX) return inspect(page,label,faults);
       for (const width of widths) {
         await page.setViewportSize({ width, height: 880 });
         await page.waitForTimeout(250);
@@ -67,6 +69,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.setViewportSize({ width: 390, height: 880 });
     await button("فهرست").click();
     await page.locator("#site-menu").waitFor();
+    if (process.env.RK_VISUAL_DIR) await page.screenshot({path:join(process.env.RK_VISUAL_DIR,"menu-390.png")});
     await page.keyboard.press("Escape");
     await page.locator("#site-menu").waitFor({ state: "hidden" });
     await page.setViewportSize({width:1440,height:900});
@@ -80,6 +83,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.getByRole("alert").waitFor();
     await button("رد کردن این سؤال").click();
     await page.getByRole("slider").waitFor();
+    if(process.env.RK_MATRIX) await checkLayout("question");
     await button("رد کردن همه سؤالات").click();
     await page.locator("#auth-username").fill("کاربر آزمایشی");
     async function signIn(phone, patient) {
@@ -163,6 +167,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     await cancelButton.click();
     const cancellation = page.getByRole("dialog",{name:"لغو نوبت"});
     await cancellation.waitFor();
+    if(process.env.RK_MATRIX) await checkLayout("cancel");
     await page.keyboard.press("Shift+Tab");
     assert.ok(await cancellation.evaluate(node => node.contains(document.activeElement)));
     await page.keyboard.press("Escape");
