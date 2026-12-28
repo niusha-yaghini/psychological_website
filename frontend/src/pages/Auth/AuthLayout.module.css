@@ -27,6 +27,9 @@
 .scene {
   --photo:url("/images/SignUp_Login/loginback.png");
   --focus:left 95%;
+  --photo-scale:0.85;
+  --fade-top:linear-gradient(to top,black 86%,transparent 99%);
+  --fade-right:linear-gradient(to right,black 86%,transparent 99%);
   position:absolute;
   inset:0;
   background:var(--photo) var(--focus) / cover no-repeat;
@@ -36,10 +39,11 @@
   position:absolute;
   bottom:0;
   left:0;
-  width:86%;
+  width:calc(86% * var(--photo-scale));
   height:100%;
   background:var(--photo) var(--focus) / cover no-repeat;
-  mask-image:linear-gradient(to right,black 80%,transparent);
+  mask-image:var(--fade-right);
+  mask-composite:intersect;
 }
 .layout[data-signup=true] .scene {
   --photo:url("/images/SignUp_Login/welcome_background3.png");
@@ -47,41 +51,57 @@
   background:linear-gradient(125deg,#f5f0e9,#efe8df 38%,#faf6ee);
 }
 .layout[data-signup=true] .scene::before {
-  width:100%;
-  height:92%;
-  mask-image:linear-gradient(to top,black 90%,transparent);
+  width:calc(100% * var(--photo-scale));
+  height:calc(92% * var(--photo-scale));
+  mask-image:var(--fade-top),var(--fade-right);
 }
 
-/* The room can be a tall tablet column or a shallow landscape banner. */
-@container (aspect-ratio < 0.845) {
+/* Limit the height as well as the width so cover cannot undo the zoom-out. */
+@container (aspect-ratio < 1.03) {
   .layout[data-signup=false] .scene {
-    background:linear-gradient(119deg,#959d7c,#aaa789 43%,#e7decd 71%) top/100% 26% no-repeat;
+    background:linear-gradient(130deg,#909977,#a4ab8e 24%,#e5dccd 42%,#efeadc 64%,#acb299 88%);
   }
   .layout[data-signup=false] .scene::before {
-    background-position:21% 89%;
-    width:100%;
-    height:86%;
-    mask-image:linear-gradient(to top,black 90%,transparent);
+    aspect-ratio:3/4;
+    height:auto;
+    min-height:calc(100% * var(--photo-scale));
+    max-height:100%;
+    background-position:left bottom;
+    mask-image:var(--fade-top),var(--fade-right);
   }
+  .layout[data-signup=true] .scene::before {
+    width:100%;
+    mask-image:var(--fade-top);
+  }
+}
+@container (aspect-ratio < 0.845) {
+  .layout[data-signup=false] .scene::before {
+    background-position:21% 89%;
+    width:calc(100% * var(--photo-scale));
+    height:calc(86% * var(--photo-scale));
+    min-height:0;
+  }
+}
+@container (aspect-ratio < 0.548) {
+  .layout[data-signup=false] .scene::before {width:100%;mask-image:var(--fade-top)}
 }
 @container (aspect-ratio > 1.95) {
   .layout[data-signup=false] .scene {
     background:linear-gradient(146deg,#eae4d9 6%,#faf4ea 38%,#e5dfce 66%,#bbc0a6 79%,#a6ad90);
   }
   .layout[data-signup=false] .scene::before {
-    width:163cqh;
+    width:calc(163cqh * var(--photo-scale));
     background-position:left 96%;
   }
   .layout[data-signup=true] .scene::before {
-    width:min(100%,228cqh);
-    height:100%;
-    mask-image:linear-gradient(to right,black 72%,transparent);
+    width:calc(min(100%,228cqh) * var(--photo-scale));
+    height:calc(100% * var(--photo-scale));
   }
 }
 @container (aspect-ratio > 3.5) {
   .scene::before {bottom:min(15cqh,2.4cqw)}
   .layout[data-signup=false] .scene::before {
-    width:140cqh;
+    width:calc(140cqh * var(--photo-scale));
     background-position:left bottom;
   }
 }
