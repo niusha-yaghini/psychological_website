@@ -297,6 +297,35 @@ aside.panel h2 {color:var(--forest)}
   .player[data-compact=true] .meta>span:nth-child(2) {display:none}
 }
 
+.doctorIntro {padding:16px 0 32px}
+.doctorIntro p {margin-top:8px}
+.doctor,.noDoctors {
+  background:white;border:1px solid var(--rule);border-radius:22px;
+  padding:clamp(20px,2vw,32px);display:flex;
+}
+.doctor {flex-direction:column;gap:16px;min-width:0}
+.doctor .intro p {font-size:15px;color:#267157;margin-top:4px}
+.doctor .meta {margin:0}
+.doctor .meta:empty {display:none}
+.doctor .cost {margin-top:auto;font-size:14px}
+.doctor summary {color:var(--forest);cursor:pointer}
+.doctor details p,.shortBio {font-size:15px;line-height:2;white-space:pre-line}
+.shortBio {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.portrait {display:grid;place-items:center;overflow:hidden;flex:none;border-radius:50%;width:74px;aspect-ratio:1;color:#185345;background:#e4f1e7;font-size:22px}
+.portrait img {width:100%;height:100%;object-fit:cover}
+.noDoctors {justify-content:center;align-items:center;gap:14px;text-align:center;color:#48665c;line-height:2}
+.noDoctors svg {color:#31705b;width:25px;height:25px}
+.noDoctors button {text-decoration:underline}
+@media(max-width:600px){
+  .noDoctors {flex-direction:column;gap:8px;font-size:14px}
+  .strip .heading {gap:8px}
+  .strip .heading a {padding:7px 9px;gap:4px;font-size:13px}
+}
+@media(hover:hover){
+  .doctor {transition:transform .55s cubic-bezier(.22,.7,.25,1),border-color .5s,box-shadow .5s}
+  .doctor:hover {transform:translateY(-3px);border-color:#d2e3da;box-shadow:0 8px 20px #2755410c}
+}
+
 @media(min-width:701px) and (max-width:1000px) {
   .courseHero,.radioHero {grid-template-columns:48% 52%}
   .lead {padding:24px}

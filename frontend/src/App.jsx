@@ -38,6 +38,7 @@ function App() {
   const renderRoutes = (workspace = {}) => (
     <Routes>
       <Route path="/" element={<Landing account={workspace.account} />} />
+      <Route path="/doctors" element={<Landing key="doctors" page="doctors" account={workspace.account} />} />
       <Route path="/workshops" element={<Landing key="workshops" page="workshops" account={workspace.account} />} />
       <Route path="/workshops/:id" element={<Landing key={location.pathname} page="workshops" account={workspace.account} />} />
       <Route path="/podcasts" element={<Landing key="podcasts" page="podcasts" account={workspace.account} />} />

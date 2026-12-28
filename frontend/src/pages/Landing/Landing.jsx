@@ -1,7 +1,8 @@
-import { FiArrowLeft, FiArrowUp, FiLogIn, FiUserPlus, FiHeadphones, FiCalendar, FiMenu, FiX,
+import { FiArrowLeft, FiArrowUp, FiMenu, FiX,
   FiEdit3, FiMessageCircle, FiClipboard, FiTrendingUp, FiInstagram, FiYoutube, FiSend } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
 import { useState, useEffect } from "react";
+import Doctors from "./Doctors";
 import Workshops from "./Workshops";
 import Podcasts from "./Podcasts";
 import PropTypes from "prop-types";
@@ -16,11 +17,44 @@ import individual_therapy from "../../../public/images/avatar/Individual_Therapy
 import couple_therapy from "../../../public/images/avatar/Couple_Therapy.png";
 import teenage_therapy from "../../../public/images/avatar/Teenage_Therapy.png";
 
+const specialties = [
+  {
+    title: "درمان فردی", image: individual_therapy,
+    description: "جلسات اختصاصی و عمیق برای کشف ریشه‌های چالش‌های زندگی، شکوفایی استعدادها و دستیابی به آرامش درونی.",
+    tags: ["اضطراب", "افسردگی", "استرس", "اعتماد به نفس"],
+  },
+  {
+    title: "زوج‌درمانی", image: couple_therapy,
+    description: "بازسازی اعتماد، بهبود ارتباط و افزایش صمیمیت برای ساختن رابطه‌ای مستحکم‌تر و پایدارتر در کنار هم.",
+    tags: ["ارتباط مؤثر", "حل تعارض", "صمیمیت", "اعتماد"],
+  },
+  {
+    title: "درمان نوجوانان", image: teenage_therapy,
+    description: "همراهی نوجوانان در مسیر شناخت هویت، گفت‌وگو دربارهٔ تغییرات دوران بلوغ و کنار آمدن با فشارهای تحصیلی.",
+    tags: ["اعتماد به نفس", "مشکلات تحصیلی", "هویت‌یابی"],
+  },
+  {
+    title: "مشاوره خانواده", image: "/images/avatar/family.svg",
+    description: "فرصتی برای شنیدن حرف‌های یکدیگر، شناخت الگوهای تکراری اختلاف و توافق دربارهٔ مرزها و مسئولیت‌ها در خانواده.",
+    tags: ["گفت‌وگو", "مرزبندی", "روابط خانوادگی"],
+  },
+  {
+    title: "روان‌شناسی کودک", image: "/images/avatar/child.svg",
+    description: "شناخت دنیای کودک از راه بازی و گفت‌وگو و همراهی والدین برای درک احساسات و نیازهای پشت رفتارهای او.",
+    tags: ["بازی", "تنظیم هیجان", "فرزندپروری"],
+  },
+  {
+    title: "مدیریت اضطراب", image: "/images/avatar/calm.svg",
+    description: "شناخت موقعیت‌هایی که نگرانی را بیشتر می‌کنند و تمرین راه‌هایی برای مواجهه با افکار مضطرب‌کننده در زندگی روزمره.",
+    tags: ["نگرانی", "تنش", "آرام‌سازی"],
+  },
+];
+
 const steps = [
-  [FiEdit3, "ارزیابی اولیه", "در فرم اولیه از دغدغه‌ها و انتظارتان از مشاوره می‌گویید."],
-  [FiMessageCircle, "جلسات مشاوره", "با روان‌شناس دربارهٔ هدف‌ها و مسیر درمان تصمیم می‌گیرید."],
-  [FiClipboard, "پرسشنامه", "در صورت نیاز، نتیجهٔ پرسشنامه را با روان‌شناس مرور می‌کنید."],
-  [FiTrendingUp, "پیگیری و تداوم", "بین جلسات تمرین می‌کنید و تغییرات را با هم می‌سنجید."],
+  [FiEdit3, "ارزیابی اولیه", "در فرم اولیه از دغدغه‌هایتان می‌گویید و مشخص می‌کنید از مشاوره چه انتظاری دارید."],
+  [FiMessageCircle, "جلسات مشاوره", "با روان‌شناس دربارهٔ آنچه تجربه می‌کنید حرف می‌زنید و برای جلسات بعد هدف می‌گذارید."],
+  [FiClipboard, "پرسشنامه", "اگر به ارزیابی بیشتری نیاز باشد، پرسشنامه را تکمیل می‌کنید و نتیجه را با هم مرور می‌کنید."],
+  [FiTrendingUp, "پیگیری و تداوم", "آنچه در جلسه آموخته‌اید در زندگی روزمره تمرین می‌کنید و از تجربه‌تان در جلسهٔ بعد می‌گویید."],
 ];
 
 const networks = [
@@ -126,18 +160,17 @@ function Landing({ account, page = "home" }) {
           </Link>
           <nav id="site-menu" className={styles.nav} data-open={menu} onClick={() => setMenu(false)}>
             <a aria-current={home ? "page" : undefined} href="/">خانه</a>
-            <a href="/#howItWorks">مسیر درمان</a>
-            <a href="/#theapyArea">خدمات</a>
-            <Link aria-current={isWorkshopPage ? "page" : undefined} to="/workshops"><FiCalendar aria-hidden="true" /> کارگاه‌ها</Link>
-            <Link aria-current={page === "podcasts" ? "page" : undefined} to="/podcasts"><FiHeadphones aria-hidden="true" /> پادکست‌ها</Link>
+            <Link aria-current={page === "doctors" ? "page" : undefined} to="/doctors">روان‌شناسان</Link>
+            <Link aria-current={isWorkshopPage ? "page" : undefined} to="/workshops">کارگاه‌ها</Link>
+            <Link aria-current={page === "podcasts" ? "page" : undefined} to="/podcasts">پادکست‌ها</Link>
           </nav>
           <div className={styles.auth}>
             {account ? <Link to={dashboard} className={styles.btnlogin}>پنل کاربری</Link> : <>
             <Link to="/login" className={styles.btnlogin}>
-              <FiLogIn aria-hidden="true" /> ورود
+              ورود
             </Link>
             <Link to="/signup" className={styles.btnlogin}>
-              <FiUserPlus aria-hidden="true" /> ثبت‌نام
+              ثبت‌نام
             </Link>
             </>}
           </div>
@@ -202,6 +235,20 @@ function Landing({ account, page = "home" }) {
             ))}
           </div>
 
+          {/* ===== چرا تراپی؟ ===== */}
+          <div className={styles.whyTherapy}>
+            <div className={styles.whyTherapyContent}>
+              <div>
+                <h3>چرا مسیر درمان را انتخاب کنیم؟</h3>
+                <p>
+                  شاید برایتان پیش آمده باشد که بخواهید از ناراحتی‌تان حرف بزنید، اما هر بار سکوت کنید یا گفت‌وگو به دلخوری بکشد.
+                  در جلسات درمان، همراه روان‌شناس به سراغ همین موقعیت‌ها می‌روید تا بهتر بفهمید چه احساسی دارید و چه چیزی برایتان مهم است.
+                  بعد می‌توانید راه‌های تازه‌ای برای بیان خواسته‌هایتان پیدا کنید و بین جلسات، آن‌ها را در زندگی روزمره تمرین کنید.
+                </p>
+              </div>
+              <Link to={account ? dashboard : "/signup"}>{account ? "ورود به پنل" : "شروع مشاوره"} <FiArrowLeft /></Link>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -220,149 +267,33 @@ function Landing({ account, page = "home" }) {
           </div>
 
           <div className={styles.areasGrid}>
-            {/* ===== درمان فردی ===== */}
-            <div className={styles.areaCard}>
-              <div className={styles.cardGlow}></div>
-              <div className={styles.areaCardHeader}>
-                <div className={styles.areaIconWrapper}>
-                  <div className={styles.areaIcon}>
-                    <img
-                      src={individual_therapy}
-                      alt="درمان فردی"
-                      className={styles.areaIconImage}
-                    />
+            {specialties.map(area => (
+              <article className={styles.areaCard} key={area.title}>
+                <div className={styles.areaCardHeader}>
+                  <div className={styles.areaIconWrapper}>
+                    <div className={styles.areaIcon}>
+                      <img src={area.image} alt="" className={styles.areaIconImage} />
+                    </div>
+                    <div className={styles.iconRing} />
                   </div>
-                  <div className={styles.iconRing}></div>
+                  <h3>{area.title}</h3>
                 </div>
-                <h3>درمان فردی</h3>
-              </div>
-
-              <div className={styles.areaContent}>
-                <p>
-                  جلسات اختصاصی و عمیق برای کشف ریشه‌های چالش‌های زندگی، شکوفایی
-                  استعدادها و دستیابی به آرامش درونی.
-                </p>
-                <div className={styles.areaTags}>
-                  {/* <span>🌱 اضطراب</span>
-                  <span>💭 افسردگی</span>
-                  <span>🌀 استرس</span>
-                  <span>✨ اعتماد به نفس</span> */}
-                  <span>اضطراب</span>
-                  <span>افسردگی</span>
-                  <span>استرس</span>
-                  <span>اعتماد به نفس</span>
-                </div>
-              </div>
-            </div>
-
-            {/* ===== زوج درمانی ===== */}
-            <div className={styles.areaCard}>
-              <div className={styles.cardGlow}></div>
-              <div className={styles.areaCardHeader}>
-                <div className={styles.areaIconWrapper}>
-                  <div className={styles.areaIcon}>
-                    <img
-                      src={couple_therapy}
-                      alt="زوج درمان"
-                      className={styles.areaIconImage}
-                    />
+                <div className={styles.areaContent}>
+                  <p>{area.description}</p>
+                  <div className={styles.areaTags}>
+                    {area.tags.map(tag => <span key={tag}>{tag}</span>)}
                   </div>
-                  <div className={styles.iconRing}></div>
                 </div>
-                <h3>زوج درمانی</h3>
-              </div>
-
-              <div className={styles.areaContent}>
-                <p>
-                  بازسازی اعتماد، بهبود ارتباط و افزایش صمیمیت برای ساختن
-                  رابطه‌ای مستحکم‌تر و پایدارتر در کنار هم.
-                </p>
-                <div className={styles.areaTags}>
-                  {/* <span>💬 ارتباط مؤثر</span>
-                  <span>🤝 حل تعارض</span>
-                  <span>❤️ صمیمیت</span>
-                  <span>🔐 اعتماد</span> */}
-                  <span>ارتباط مؤثر</span>
-                  <span>حل تعارض</span>
-                  <span>صمیمیت</span>
-                  <span>اعتماد</span>
-                </div>
-              </div>
-            </div>
-
-            {/* ===== درمان نوجوان ===== */}
-            <div className={styles.areaCard}>
-              <div className={styles.cardGlow}></div>
-              <div className={styles.areaCardHeader}>
-                <div className={styles.areaIconWrapper}>
-                  <div className={styles.areaIcon}>
-                    <img
-                      src={teenage_therapy}
-                      alt="درمان نوجوان"
-                      className={styles.areaIconImage}
-                    />
-                  </div>
-                  <div className={styles.iconRing}></div>
-                </div>
-                <h3>درمان نوجوانان</h3>
-              </div>
-
-              <div className={styles.areaContent}>
-                <p>
-                  همراهی تخصصی در مسیر رشد نوجوانان، مدیریت چالش‌های دوران حساس
-                  بلوغ و کشف هویت واقعی‌شان.
-                </p>
-                <div className={styles.areaTags}>
-                  <span>اعتماد به نفس</span>
-                  <span>مشکلات تحصیلی</span>
-                  <span>هویت‌یابی</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ===== چرا تراپی؟ ===== */}
-          <div className={styles.whyTherapy}>
-            <div className={styles.whyTherapyContent}>
-              <div>
-                <h3>چرا مسیر درمان را انتخاب کنیم؟</h3>
-                <p>
-                  شاید برایتان پیش آمده باشد که بخواهید از ناراحتی‌تان حرف بزنید، اما هر بار سکوت کنید یا گفت‌وگو به دلخوری بکشد.
-                  در جلسات درمان، همراه روان‌شناس به سراغ همین موقعیت‌ها می‌روید تا بهتر بفهمید چه احساسی دارید و چه چیزی برایتان مهم است.
-                  بعد می‌توانید راه‌های تازه‌ای برای بیان خواسته‌هایتان پیدا کنید و بین جلسات، آن‌ها را در زندگی روزمره تمرین کنید.
-                </p>
-              </div>
-              <Link to={account ? dashboard : "/signup"}>{account ? "ورود به پنل" : "شروع مشاوره"} <FiArrowLeft /></Link>
-            </div>
+              </article>
+            ))}
           </div>
         </div>
       </section>
-
-      {doctors.length > 0 && (
-        <section className={styles.workshops} id="doctors">
-          <div className={styles.container}>
-            <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionTitle}>روان‌شناسان کلینیک</h2>
-            </div>
-            <div className={styles.workshopGrid}>
-              {doctors.filter((doctor) => typeof doctor?.fullName === "string").map((doctor) => (
-                <article key={doctor.id} className={styles.workshopCard}>
-                  <div className={styles.workshopContent}>
-                    <h3>{doctor.fullName}</h3>
-                    <p>{typeof doctor.specialty === "string" ? doctor.specialty : ""}</p>
-                    {typeof doctor.bio === "string" && <p>{doctor.bio}</p>}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ======== WORKSHOPS ======== */}
       </>}
-      {page !== "podcasts" && <Workshops items={workshops} home={home} account={account} phone={socialMedia.phone} />}
-      {!isWorkshopPage && <Podcasts items={data.podcasts} home={home} />}
+
+      {(home || page === "doctors") && <Doctors items={doctors} home={home} />}
+      {(home || isWorkshopPage) && <Workshops items={workshops} home={home} account={account} phone={socialMedia.phone} />}
+      {(home || page === "podcasts") && <Podcasts items={data.podcasts} home={home} />}
 
       {home && clinics.length > 0 && (
         <section className={styles.workshops} id="clinics">
@@ -388,7 +319,7 @@ function Landing({ account, page = "home" }) {
         <div className={styles.container}>
           <div className={styles.footerMiddle}>
             <div className={styles.footerSocial}>
-              <Link to="/" aria-label="خانهٔ روان‌کوک"><img src={logo} alt="روان‌کوک" /></Link>
+              <Link to="/" className={styles.wordmark} aria-label="خانهٔ روان‌کوک">روان‌<b>کوک</b></Link>
               <p>کلینیک آنلاین روان‌شناسی</p>
               <span>فضایی برای شنیده شدن و شناخت بهتر خود</span>
               {socialLinks.length > 0 && <div className={styles.socialLinks}>
@@ -410,7 +341,7 @@ function Landing({ account, page = "home" }) {
                 <h4>یادگیری</h4>
                 <Link to="/workshops">کارگاه‌ها</Link>
                 <Link to="/podcasts">پادکست‌ها</Link>
-                {doctors.length > 0 && <a href="/#doctors">روان‌شناسان</a>}
+                <Link to="/doctors">روان‌شناسان</Link>
               </div>
               <div className={styles.linkGroup}>
                 <h4>حساب کاربری</h4>
@@ -426,7 +357,6 @@ function Landing({ account, page = "home" }) {
                 {clinics.length > 0 && <a href="/#clinics">کلینیک‌ها</a>}
               </div>}
             </div>
-            <div className={styles.footerArt} aria-hidden="true" />
           </div>
         </div>
         <div className={styles.footerBottom}>
@@ -446,5 +376,5 @@ function Landing({ account, page = "home" }) {
   );
 }
 
-Landing.propTypes = { page: PropTypes.oneOf(["home", "workshops", "podcasts"]), account: PropTypes.shape({ limited:PropTypes.bool, role: PropTypes.string, userId: PropTypes.number }) };
+Landing.propTypes = { page: PropTypes.oneOf(["home", "doctors", "workshops", "podcasts"]), account: PropTypes.shape({ limited:PropTypes.bool, role: PropTypes.string, userId: PropTypes.number }) };
 export default Landing;
