@@ -1,3 +1,5 @@
+import { toEnglishDigits, toPersianDigits } from "../../utils/digits";
+import SessionControls from "../../components/SessionControls";
 import { isBookingSlotOccupied } from "../../demo/bookingAvailability";
 import { canCancelAppointment, clinicWallTime, historicalDisposition } from "../../demo/appointmentLifecycle";
 // PatientDashboard.jsx
@@ -5,19 +7,19 @@ import PropTypes from "prop-types";
 import {
   appointmentShape, bookingSlotShape, doctorShape, exerciseShape, notificationShape, patientProfileShape,
 } from "../../demo/propTypes";
-import React, { useState, useRef, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { useState, useMemo } from "react";
+
 import styles from "./PatientDashboard.module.css";
 import {
-  FaHome,
+  FaChartLine, FaHome,
   FaCalendarAlt,
   FaVideo,
   FaCommentDots,
-  FaChartLine,
+
   FaFileAlt,
   FaUserCircle,
   FaCog,
-  FaBell,
+
 } from "react-icons/fa";
 
 
@@ -38,7 +40,7 @@ import AppointmentsManagement from "./components/Appointments/Appointments";
 import SessionsManagement from "./components/Sessions/Sessions";
 import PatientNotifications from "./components/Notifications/Notifications";
 import NotificationDropdown from "./components/NotificationDropdown/NotificationDropdown";
-// import ProgressView from "./components/ProgressView/ProgressView";
+import ProgressView from "./components/ProgressView/ProgressView";
 import ExerciseManagement from "./components/Exercises/Exercises";
 import PatientProfile from "./components/Profile/PatientProfile";
 import PatientSettings from "./components/Settings/PatientSettings";
@@ -62,29 +64,7 @@ const WEEK_DAYS_ORDER = {
 // توابع کمکی گلوبال (Global Helper Functions)
 // ============================================
 
-// ===== تبدیل اعداد فارسی به انگلیسی =====
-const toEnglishDigits = (str) => {
-  if (!str) return str;
-  const persianDigits = "۰۱۲۳۴۵۶۷۸۹";
-  const englishDigits = "0123456789";
-  return String(str).replace(
-    /[۰-۹]/g,
-    (d) => englishDigits[persianDigits.indexOf(d)],
-  );
-};
 
-// ===== تبدیل اعداد انگلیسی به فارسی =====
-const toPersianDigits = (str) => {
-  if (str === null || str === undefined) return str;
-
-  const persianDigits = "۰۱۲۳۴۵۶۷۸۹";
-  const englishDigits = "0123456789";
-
-  return String(str).replace(
-    /[0-9]/g,
-    (d) => persianDigits[englishDigits.indexOf(d)],
-  );
-};
 
 // ===== تبدیل ساعت به دقیقه (برای مقایسه) =====
 const timeToMinutes = (time) => {
@@ -95,12 +75,12 @@ const timeToMinutes = (time) => {
 
 // ===== تبدیل روز هفته به تاریخ شمسی (با پشتیبانی از هفته) =====
 const getDateFromWeekDay = (dayName, weekOffset = 0) => {
-  const todayJalali = moment().format("jYYYY/jMM/jDD");
+  const todayJalali = moment.utc(clinicWallTime()).format("jYYYY/jMM/jDD");
   const [todayYear, todayMonth, todayDay] = toEnglishDigits(todayJalali)
     .split("/")
     .map(Number);
 
-  const todayDate = moment(
+  const todayDate = moment.utc(
     `${todayYear}/${todayMonth}/${todayDay}`,
     "jYYYY/jMM/jDD",
   );
@@ -137,12 +117,12 @@ const getDayOfMonthFromWeekDay = (dayName, weekOffset = 0) => {
 
 // ===== چک کردن آیا روز گذشته است =====
 const isDayPast = (dayName, weekOffset = 0) => {
-  const todayJalali = moment().format("jYYYY/jMM/jDD");
+  const todayJalali = moment.utc(clinicWallTime()).format("jYYYY/jMM/jDD");
   const [todayYear, todayMonth, todayDay] = toEnglishDigits(todayJalali)
     .split("/")
     .map(Number);
 
-  const todayDate = moment(
+  const todayDate = moment.utc(
     `${todayYear}/${todayMonth}/${todayDay}`,
     "jYYYY/jMM/jDD",
   );
@@ -165,14 +145,14 @@ const isTimeSelectable = (timeString, dayName, weekOffset = 0) => {
   const timeStart = toEnglishDigits(timeString);
   const [hours, minutes] = timeStart.split(":").map(Number);
 
-  const now = moment();
+  const now = moment.utc(clinicWallTime());
   const targetDate = getDateFromWeekDay(dayName, weekOffset);
 
   const [targetYear, targetMonth, targetDay] = toEnglishDigits(targetDate)
     .split("/")
     .map(Number);
 
-  const appointmentDateTime = moment(
+  const appointmentDateTime = moment.utc(
     `${targetYear}/${targetMonth}/${targetDay} ${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`,
     "jYYYY/jMM/jDD HH:mm",
   );
@@ -208,52 +188,12 @@ const formatPrice = (price) => {
 };
 
 // ===== ساخت moment از تاریخ و ساعت نوبت =====
-const getAppointmentMoment = (appointment) => {
-  const { date, time, startTime } = appointment;
-  const start =
-    typeof time === "string" && time.trim()
-      ? time.split(" - ")[0]
-      : startTime;
-  const dateParts = /^([0-9]{4})\/([0-9]{1,2})\/([0-9]{1,2})$/.exec(
-    typeof date === "string" ? toEnglishDigits(date.trim()) : "",
-  );
-  const timeParts = /^([0-9]{1,2}):([0-9]{1,2})$/.exec(
-    typeof start === "string" ? toEnglishDigits(start.trim()) : "",
-  );
-
-  if (!dateParts || !timeParts) return moment.invalid();
-
-  const [, year, month, day] = dateParts;
-  const [, hours, minutes] = timeParts;
-
-  return moment(
-    `${year}/${month.padStart(2, "0")}/${day.padStart(2, "0")} ${hours.padStart(2, "0")}:${minutes.padStart(2, "0")}`,
-    "jYYYY/jMM/jDD HH:mm",
-    true,
-  );
-};
+const getAppointmentMoment = appointment => moment.utc(appointment.clinicStartMs);
 
 // ===== تعیین وضعیت نمایشی نوبت =====
-const getDisplayStatus = (appointment, now = moment()) => {
-  if (appointment.status === "completed" || appointment.status === "no-show") return appointment.status;
+const getDisplayStatus = (appointment, now = moment.utc(clinicWallTime())) => {
   if (appointment.status === "cancelled") return historicalDisposition(appointment) ?? "cancelled";
-
-  const appointmentMoment = getAppointmentMoment(appointment);
-  if (!appointmentMoment.isValid()) return appointment.status;
-
-  const isPast = appointmentMoment.isBefore(now);
-  const isEnded = clinicWallTime(now.toDate()) >= appointment.clinicEndMs;
-
-  // ===== اگه جلسه در حال برگزاریه =====
-  if (isPast && !isEnded && appointment.status === "confirmed") {
-    return "confirmed"; // ← هنوز confirmed بمونه (ongoing جدا مدیریت میشه)
-  }
-
-  // ===== اگه جلسه کامل تموم شده =====
-  if (isEnded) {
-    if (appointment.status === "confirmed") return "awaiting-confirmation";
-  }
-
+  if (appointment.status === "confirmed" && now.valueOf() >= appointment.clinicEndMs) return "awaiting-confirmation";
   return appointment.status;
 };
 
@@ -264,7 +204,7 @@ const isCancelDisabled = (appointment) => appointment.status === "confirmed" && 
 const isAppointmentPast = (appointment) => {
   const appointmentMoment = getAppointmentMoment(appointment);
   if (!appointmentMoment.isValid()) return false;
-  return appointmentMoment.isBefore(moment());
+  return appointmentMoment.valueOf() < clinicWallTime();
 };
 
 // ===== چک کردن اینکه ساعت‌ها پشت سر هم هستن =====
@@ -289,7 +229,7 @@ const areTimesConsecutive = (times) => {
 };
 
 // ===== چک کردن اینکه ساعت جدید با ساعت‌های انتخاب‌شده پشت سر هم است =====
-const canAddTime = (newTime, selectedTimes, availableTimes) => {
+const canAddTime = (newTime, selectedTimes) => {
   // اگه به سقف ۳ ساعت رسیده باشه
   if (selectedTimes.length >= 3) return false;
 
@@ -323,7 +263,7 @@ const isNotCompleted = (appointment) => {
 };
 
 // ===== چک کردن آیا جلسه در حال برگزاری است =====
-const isSessionOngoing = (appointment, now = moment()) => {
+const isSessionOngoing = (appointment, now = moment.utc(clinicWallTime())) => {
   const startMoment = getAppointmentMoment(appointment);
   if (!startMoment.isValid()) return false;
 
@@ -371,23 +311,25 @@ function PatientDashboard({
   profile,
   saveProfile,
   doctors,
+  payments,
   bookingSlots,
   loadBookingSlots,
   bookingError,
   clearBookingError,
   preferences,
   updatePreference,
-  onLogout,
+  onLogout, userId,
 }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
   const { notificationSettings, displaySettings } = preferences;
+  const visibleNotices = displaySettings.showReadNotifications ? patientNotifications : patientNotifications.filter(n => !n.isRead);
   const setNotificationSettings = (update) => updatePreference("notificationSettings", update);
   const setDisplaySettings = (update) => updatePreference("displaySettings", update);
 
   const formatNotificationTime = (notification) =>
     notification.createdAt
-      ? toPersianDigits(moment(notification.createdAt).format("jYYYY/jMM/jDD - HH:mm"))
+      ? toPersianDigits(moment.utc(clinicWallTime(new Date(notification.createdAt))).format("jYYYY/jMM/jDD - HH:mm"))
       : notification.time;
 
   // ===== محاسبه تعداد جلسات پیش‌رو =====
@@ -448,12 +390,7 @@ function PatientDashboard({
       path: "/messages",
       badge: unreadMessagesCount > 0 ? unreadMessagesCount : undefined,
     },
-    // {
-    //   id: "progress",
-    //   label: "پیشرفت من",
-    //   icon: <FaChartLine />,
-    //   path: "/progress",
-    // },
+    { id: "progress", label: "پیشرفت من", icon: <FaChartLine />, path: "/progress" },
     {
       id: "exercise",
       label: "تمارین",
@@ -483,13 +420,14 @@ function PatientDashboard({
       case "dashboard":
         return (
           <DashboardOverview
+            profile={profile} notifications={visibleNotices} setActiveTab={setActiveTab}
             appointments={patientAppointments}
             getDisplayStatus={getDisplayStatus}
           />
         );
       case "appointments":
         return (
-          <AppointmentsManagement
+          <AppointmentsManagement payments={payments}
             appointments={patientAppointments}
             setAppointments={setPatientAppointments}
             changeAppointmentStatus={changeAppointmentStatus}
@@ -517,16 +455,17 @@ function PatientDashboard({
       case "messages":
         return (
           <PatientNotifications
-            notifications={patientNotifications}
+            notifications={visibleNotices}
             setNotifications={setPatientNotifications}
             formatNotificationTime={formatNotificationTime}
           />
         );
-      // case "progress":
-      //   return <ProgressView />;
+      case "progress":
+        return <ProgressView appointments={patientAppointments} groups={patientExercises} upcoming={upcomingAppointmentsCount} />;
       case "exercise":
         return (
           <ExerciseManagement
+            onReport={() => setActiveTab("progress")}
             appointments={patientAppointments}
             exerciseGroups={patientExercises}
             setExercises={setPatientExercises}
@@ -552,6 +491,7 @@ function PatientDashboard({
       default:
         return (
           <DashboardOverview
+            profile={profile} notifications={visibleNotices} setActiveTab={setActiveTab}
             appointments={patientAppointments}
             getDisplayStatus={getDisplayStatus}
           />
@@ -560,7 +500,7 @@ function PatientDashboard({
   };
 
   return (
-    <div className={styles.dashboardContainer}>
+    <div className={styles.dashboardContainer} data-night={displaySettings.darkMode}>
       {/* ===== SIDEBAR ===== */}
       <Sidebar
         logo={logo}
@@ -585,8 +525,9 @@ function PatientDashboard({
           </div>
 
           <div className={styles.headerRight}>
+            {userId && <a href="/#workshops">کارگاه‌ها</a>}
             <NotificationDropdown
-              notifications={patientNotifications}
+              notifications={visibleNotices}
               onMarkAsRead={markAsRead}
               onMarkAllAsRead={markAllAsRead}
               formatNotificationTime={formatNotificationTime}
@@ -595,7 +536,7 @@ function PatientDashboard({
         </header>
 
         {/* محتوای اصلی */}
-        <div className={styles.contentArea}>{renderContent()}</div>
+        <div className={styles.contentArea}>{renderContent()}{userId && activeTab === "settings" && <SessionControls userId={userId} />}</div>
       </main>
     </div>
   );
@@ -616,6 +557,7 @@ PatientDashboard.propTypes = {
   profile: patientProfileShape.isRequired,
   saveProfile: PropTypes.func.isRequired,
   doctors: PropTypes.arrayOf(doctorShape).isRequired,
+  payments: PropTypes.array,
   bookingSlots: PropTypes.arrayOf(bookingSlotShape).isRequired,
   loadBookingSlots: PropTypes.func.isRequired,
   bookingError: PropTypes.string.isRequired,
@@ -633,6 +575,7 @@ PatientDashboard.propTypes = {
     }).isRequired,
   }).isRequired,
   updatePreference: PropTypes.func.isRequired,
+  userId: PropTypes.number,
   onLogout: PropTypes.func.isRequired,
 };
 

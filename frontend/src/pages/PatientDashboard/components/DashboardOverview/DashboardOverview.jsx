@@ -1,10 +1,16 @@
-import React from "react";
+import { appointmentShape, notificationShape, patientProfileShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import moment from "moment-jalaali";
 import styles from "./DashboardOverview.module.css";
 
 // ============================================
 // COMPONENT: Dashboard Overview
 // ============================================
-function DashboardOverview({ appointments, getDisplayStatus }) {
+function DashboardOverview({ appointments, getDisplayStatus, notifications, profile, setActiveTab }) {
+  const next = appointments.filter(a => ["confirmed", "ongoing"].includes(getDisplayStatus(a)))
+    .sort((a,b) => a.clinicStartMs - b.clinicStartMs)[0];
+  const date = next && moment.utc(next.clinicStartMs);
+  const { completedExercises, totalExercises } = profile.userStats;
   // ===== آمار بر اساس داده‌های واقعی =====
   const stats = [
     {
@@ -18,8 +24,8 @@ function DashboardOverview({ appointments, getDisplayStatus }) {
         return displayStatus === "confirmed";
       }).length,
     },
-    { label: "پیشرفت کلی", value: "۶۵٪" },
-    { label: "یادداشت‌ها", value: 12 },
+    { label: "تمارین انجام‌شده", value: completedExercises + " از " + totalExercises },
+    { label: "پیام‌های خوانده‌نشده", value: notifications.filter(n => !n.isRead).length },
   ];
 
   return (
@@ -28,7 +34,7 @@ function DashboardOverview({ appointments, getDisplayStatus }) {
       <div className={styles.mainColumn}>
         <div className={styles.welcomeBanner}>
           <div className={styles.welcomeText}>
-            <h2>سلام</h2>
+            <h2>سلام {profile.formData.firstName}</h2>
             <p>خوش برگشتی! امروز چطور می‌تونیم بهت کمک کنیم؟</p>
           </div>
         </div>
@@ -49,21 +55,21 @@ function DashboardOverview({ appointments, getDisplayStatus }) {
         <div className={styles.sideColumn}>
           <div className={styles.sectionCard}>
             <h3>جلسه بعدی شما</h3>
-            <div className={styles.nextSession}>
+            {!next ? <p>نوبت پیش‌رو ندارید.</p> : <div className={styles.nextSession}>
               <div className={styles.sessionDate}>
-                <span className={styles.dateDay}>جمعه</span>
-                <span className={styles.dateNumber}>۲۵</span>
-                <span className={styles.dateMonth}>آذر</span>
+                <span className={styles.dateDay}>{date.format("dddd")}</span>
+                <span className={styles.dateNumber}>{date.format("jD")}</span>
+                <span className={styles.dateMonth}>{date.format("jMMMM")}</span>
               </div>
 
               <div className={styles.sessionInfo}>
-                <h4>جلسه مشاوره فردی</h4>
-                <p>۱۶:۰۰ - ۱۷:۰۰</p>
-                <p>دکتر محمد رضایی</p>
+                <h4>{next.type}</h4>
+                <p>{next.time}</p>
+                <p>{next.doctor}</p>
               </div>
 
-              <button className={styles.sessionBtn}>ورود به جلسه</button>
-            </div>
+              <button className={styles.sessionBtn} onClick={() => setActiveTab("sessions")}>مشاهده جلسه</button>
+            </div>}
           </div>
         </div>
       </div>
@@ -73,33 +79,25 @@ function DashboardOverview({ appointments, getDisplayStatus }) {
         <h3>فعالیت‌های اخیر</h3>
 
         <div className={styles.activityList}>
-          <div className={styles.activityItem}>
-            <span className={styles.activityIcon}>📝</span>
-            <div className={styles.activityInfo}>
-              <p>یادداشت جدید ثبت شد</p>
-              <span>۲ ساعت پیش</span>
+          {!notifications.length && <p>هنوز فعالیتی ثبت نشده است.</p>}
+          {notifications.slice(0, 3).map(item => (
+            <div className={styles.activityItem} key={item.id}>
+              <span className={styles.activityIcon}>📅</span>
+              <div className={styles.activityInfo}><p>{item.title}</p><span>{item.time}</span></div>
             </div>
-          </div>
-
-          <div className={styles.activityItem}>
-            <span className={styles.activityIcon}>📅</span>
-            <div className={styles.activityInfo}>
-              <p>جلسه با دکتر رضایی</p>
-              <span>۳ روز پیش</span>
-            </div>
-          </div>
-
-          <div className={styles.activityItem}>
-            <span className={styles.activityIcon}>📚</span>
-            <div className={styles.activityInfo}>
-              <p>مطالعه مقاله "مدیریت استرس"</p>
-              <span>۵ روز پیش</span>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
     </div>
   );
 }
+
+DashboardOverview.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  notifications: PropTypes.arrayOf(notificationShape).isRequired,
+  profile: patientProfileShape.isRequired,
+  setActiveTab: PropTypes.func.isRequired,
+};
 
 export default DashboardOverview;

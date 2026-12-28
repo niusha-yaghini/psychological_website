@@ -1,12 +1,42 @@
 # Project Overview
 
-Ravan Kook is a Persian-language psychology clinic application. MySQL is the application data source. Landing and onboarding use public APIs. Development patient and clinician dashboards use a scoped database API. Real identity and production clinical access remain T05 and later work.
+Ravan Kook is a Persian-language psychology clinic application. MySQL is the application data source. Landing and onboarding use public APIs. Development patient and clinician dashboards use a scoped database API. The 2026-12-28 ZIP update adds an OTP and cookie identity flow, verified workspace and checkout adapters tested with synthetic data. Production use remains blocked.
 
 # Technology Stack
 
-- Frontend: React 18, JavaScript/JSX, Vite 4 with the React plugin, React Router, CSS Modules, React Icons, Shabnam fonts and `moment-jalaali`. Doctor views use `react-multi-date-picker`, `react-date-object` and Recharts from the root manifest.
-- Backend: Node.js, Express 5, TypeScript in strict NodeNext/ESM mode, `tsx` for development, dotenv, Helmet and CORS. Zod is declared without current application usage.
+- Frontend: React 18, JavaScript/JSX, Vite 7 with the React plugin, React Router, CSS Modules, React Icons, Shabnam fonts and `moment-jalaali`. Doctor views use `react-multi-date-picker`, `react-date-object` and Recharts from the frontend manifest.
+- Backend: Node.js, Express 5, TypeScript in strict NodeNext/ESM mode, `tsx` for development, dotenv, Helmet and CORS. Zod validates authentication, checkout and scoped command inputs.
 - Data: MySQL via Prisma 7, `@prisma/adapter-mariadb` and the MariaDB driver. The Prisma provider is MySQL.
+
+# Current integration guide • 2026-12-28
+
+Verified checkout records a patient payment notice in the transaction that changes PENDING to PAID, FAILED or REVIEW. Late payments and reused provider references require review. Resolve by checkout ID with the provider before taking action.
+
+Use [README](README.md), [progress](IMPLEMENTATION_PROGRESS.md), [test results](TEST_REPORT.md) and [release blockers](RELEASE_READINESS.md) as the current source of commands and statuses. They supersede conflicting historical descriptions below. Keep the safety rules for the original database and backups. This is a ZIP with no history.
+
+- Frontend and backend now install independently. Vite strict 5173, backend 5000. Set FRONTEND_ORIGIN and VITE_API_BASE_URL. Production uses same-origin /api exclusively. Do not use VITE_DEMO for verified login.
+- Eleven migrations. Migrations 6 through 8 add challenge/session/checkout tables, response version, holds, reconciliation, role binding and medication completion. Never run old destructive steps on existing data without separate review. Set both Prisma URLs and TEST_DATABASE_URL for the isolated suite. Follow README for tests, independent app builds and operator provisioning.
+- The workspace shell retains its historical demo path. Verified routes use services/workspace/{contract,read,commands}.ts, booking.service.ts and checkout.service.ts. The old demo service handles selector lookup and compatibility exports. Production strips the selector branch. /api/auth provides OTP, verify, session, logout, workspace, availability and checkout. Identity comes from the session, with an X-Account consistency check. Separate local demo mode has no verified routes. No client-paid state authorizes a verified booking. Production requires HTTPS providers and refuses dev flags.
+- Preserve RTL, optional onboarding, appointment ownership, Tehran wall-time and independent payment state. Stop before exposing real clinical data. No real gateway, recovery process, clinical policy, secure deployment or original primary verified here.
+
+## Roadmap continuation, 2026-12-28
+
+- SMS and bank connectivity are intentionally deferred by the owner. Keep simulated settlement, test OTP capture and all release guards in place. Never deploy this candidate with real data.
+- Migrations 9 and 10 add calendar closures, missing-link notices, private workshop registrations, questionnaire storage timestamps, scheduled patient notices and review moderation metadata. No existing schema was changed on this computer. Server startup checks required columns. Review all pending scripts by checksum.
+- Nonempty signup answers require storeAnswers=true. A cleared choice sends no answers. Keep patient-only detail and clinician notes separate. Existing appointments govern access. Medication completion and stopping can be recorded once by the prescribing clinician.
+- The follow-up worker creates durable in-app reminders under appointment locks. Read state is stored in Notification. It checks pending patient reminders before start and missing online links less than an hour before start. Avoid adding client-generated duplicates. Confirmed, held and closed intervals block selection in verified mode.
+- Use npm.cmd run verify in backend after both clean installs with a dedicated TEST_DATABASE_URL. Run npm.cmd run test:rehearsal after backend build on a Docker host for an independent synthetic restore and local HTTPS checks. See README for contracts and operator responsibilities.
+
+## Final review, 2026-12-28
+
+- Read [final findings](FINAL_PROJECT_AUDIT.md), [architecture](ARCHITECTURE.md), [security](SECURITY_AUDIT.md) and [measurements](SCALABILITY_PLAN.md). Local evidence only. NOT READY FOR PRODUCTION RELEASE.
+- Migration 11 adds RequestWindow plus a checkout history index. Keep OTP_SECRET stable across API processes. The accepted request budget is shared in MySQL. Authenticated logout now needs X-Account. Development records are rejected during production startup. The loopback listener requires a controlled local proxy. Use /ready for DB schema availability, /health for liveness.
+- Do not hydrate clinical records on public routes or send a clinical report when the exercise user asks about progress visibility. Do not use historical fields as a blanket JSON response. Keep clinician tools free for eligible psychologists and enforce all record-level permissions before any future entitlements.
+- From the project root, node backend/tests/source-review.mjs --matrix regenerates the inventory on stdout. Never include synthetic screenshots, secrets, logs, test containers or generated clients in a transfer.
+
+# Archived baseline and project conventions
+
+The following is historical context from the original archive. Existing constraints and workflow rules still apply where consistent with the current integration guide.
 
 # Repository Structure
 

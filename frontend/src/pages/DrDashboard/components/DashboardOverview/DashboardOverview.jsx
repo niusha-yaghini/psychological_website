@@ -1,4 +1,6 @@
-import React, { useMemo } from "react";
+import { appointmentShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useMemo } from "react";
 import styles from "./DashboardOverview.module.css";
 
 // ============================================
@@ -9,7 +11,7 @@ function DashboardOverview({
   toPersianDigits,
   getAppointmentMoment,
   isAppointmentToday,
-  getStatusInfo,
+  getStatusInfo, getDisplayStatus, setActiveTab,
   activePatientsCount,
   exercisesSentCount,
 }) {
@@ -22,12 +24,12 @@ function DashboardOverview({
         const momentB = getAppointmentMoment(b);
         return momentA - momentB;
       });
-  }, [appointments]);
+  }, [appointments, getAppointmentMoment]);
 
   // ===== جلسات امروز (از بین تأییدشده‌ها) =====
   const todaySessions = useMemo(() => {
     return confirmedSessions.filter((s) => isAppointmentToday(s));
-  }, [confirmedSessions]);
+  }, [confirmedSessions, isAppointmentToday]);
 
   const stats = useMemo(() => {
     return [
@@ -111,9 +113,13 @@ function DashboardOverview({
                   <span
                     className={`${styles.sessionStatus} ${styles[session.status]}`}
                   >
-                    {getStatusInfo(session.status).label}
+                    {getStatusInfo(getDisplayStatus(session)).label}
                   </span>
-                  <button className={styles.sessionAction}>ورود به جلسه</button>
+                  {getDisplayStatus(session) === "ongoing" && session.isOnline && /^https:\/\//i.test(session.meetingLink ?? "") ?
+                    <a className={styles.sessionAction} href={session.meetingLink} target="_blank" rel="noopener noreferrer">ورود به جلسه</a> :
+                    <button className={styles.sessionAction} onClick={() => setActiveTab(
+                      getDisplayStatus(session) === "awaiting-confirmation" || !session.isOnline ? "appointments" : "sessions"
+                    )}>{getDisplayStatus(session) === "awaiting-confirmation" ? "ثبت نتیجه" : "مدیریت جلسه"}</button>}
                 </div>
               ))
             ) : (
@@ -128,5 +134,17 @@ function DashboardOverview({
     </div>
   );
 }
+
+DashboardOverview.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  isAppointmentToday: PropTypes.func.isRequired,
+    getStatusInfo: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  setActiveTab: PropTypes.func.isRequired,
+  activePatientsCount: PropTypes.number.isRequired,
+  exercisesSentCount: PropTypes.number.isRequired,
+};
 
 export default DashboardOverview;

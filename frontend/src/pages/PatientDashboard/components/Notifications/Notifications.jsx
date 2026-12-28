@@ -1,3 +1,5 @@
+import { notificationShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
 import { useState } from "react";
 import styles from "./Notifications.module.css";
 
@@ -27,10 +29,6 @@ function PatientNotifications({
     );
   };
 
-  // ===== حذف اعلان =====
-  const deleteNotification = (id) => {
-    setNotifications((prev) => prev.filter((notif) => notif.id !== id));
-  };
 
   // ===== فیلتر کردن =====
   const getFilteredNotifications = () => {
@@ -45,24 +43,6 @@ function PatientNotifications({
 
   const filteredNotifications = getFilteredNotifications();
   const unreadCount = notifications.filter((n) => !n.isRead).length;
-
-  // ===== دریافت استایل بر اساس نوع =====
-  const getTypeStyle = (type) => {
-    const styles = {
-      reminder: { bg: "#e3f2fd", border: "#0d47a1", icon: "⏰" },
-      confirmed: { bg: "#e8f5e9", border: "#2e7d32", icon: "✅" },
-      cancelled: { bg: "#fbe9e7", border: "#c62828", icon: "❌" },
-      note: { bg: "#fff3e0", border: "#e65100", icon: "📝" },
-      booking: { bg: "#e8eaf6", border: "#283593", icon: "📅" },
-      weekly: { bg: "#f3e5f5", border: "#6a1b9a", icon: "🔄" },
-    };
-    return styles[type] || styles.reminder;
-  };
-
-  // ===== دریافت متن زمان =====
-  // const getTimeAgo = (time) => {
-  //   return time;
-  // };
 
   return (
     <div className={styles.pageContent}>
@@ -121,13 +101,15 @@ function PatientNotifications({
       <div className={styles.notificationsList}>
         {filteredNotifications.length > 0 ? (
           filteredNotifications.map((notification) => {
-            const typeStyle = getTypeStyle(notification.type);
+
             return (
               <div
                 key={notification.id}
                 className={`${styles.notificationCard} ${
                   !notification.isRead ? styles.unread : ""
                 }`}
+                role="button" tabIndex={0}
+                onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); markAsRead(notification.id); } }}
                 onClick={() => markAsRead(notification.id)}
               >
                 {/* محتوای اصلی */}
@@ -170,5 +152,11 @@ function PatientNotifications({
     </div>
   );
 }
+
+PatientNotifications.propTypes = {
+  notifications: PropTypes.arrayOf(notificationShape).isRequired,
+  setNotifications: PropTypes.func.isRequired,
+  formatNotificationTime: PropTypes.func.isRequired,
+};
 
 export default PatientNotifications;

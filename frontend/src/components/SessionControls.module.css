@@ -1,0 +1,3 @@
+.box { padding: 1.25rem; margin-block: 1rem; background: var(--white, #fff); color: var(--text-dark,#183849); border: 1px solid #739d963b; border-radius: 16px; line-height: 2; }
+.box button { cursor:pointer; background:#216559; color:#fff; border:0; border-radius:10px; padding:.6rem 1rem; font:inherit; }
+.box button:disabled { opacity: .65; }

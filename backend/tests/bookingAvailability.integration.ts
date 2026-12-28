@@ -3,8 +3,9 @@ import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 
 const target = new URL(process.env.DATABASE_URL ?? "");
-assert.equal(target.hostname, "127.0.0.1");
-assert.equal(target.port, "33419");
+const isolated = new URL(process.env.TEST_DATABASE_URL ?? "");
+assert.ok(["localhost", "127.0.0.1"].includes(isolated.hostname) && isolated.pathname.endsWith("_test"));
+assert.equal(target.host, isolated.host);
 assert.match(target.pathname, /^\/ravan_data01_demo_[0-9a-f]+$/);
 process.env.NODE_ENV = "development";
 process.env.ENABLE_DEMO_API = "true";

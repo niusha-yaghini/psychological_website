@@ -1,6 +1,6 @@
 import { prisma } from "../config/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
-import { clinicNow } from "../utils/clinicDates.js";
+import { clinicNow, formatClinicDate, formatClinicTime } from "../utils/clinicDates.js";
 import { notifyAppointment } from "./appointmentNotifications.service.js";
 
 export const gracePeriodMs = 3_600_000;
@@ -22,7 +22,30 @@ export async function applyAppointmentFollowups(
       patient: { select: { userId: true, fullName: true } },
     },
   });
-  if (!appointment || appointment.status !== "CONFIRMED" || appointment.endAt > now) return false;
+  if (!appointment || appointment.status !== "CONFIRMED") return false;
+  if (appointment.endAt > now) {
+    const remaining = +appointment.startAt - +now;
+    if (remaining > 0 && appointment.patientReminderAt && appointment.patientReminderAt <= now && !appointment.patientRemindedAt) {
+      await tx.notification.create({ data: {
+        appointmentId: id, userId: appointment.patient.userId, type: "REMINDER",
+        createdAt: eventAt, title: "یادآوری نوبت",
+        message: "نوبت شما در تاریخ " + formatClinicDate(appointment.startAt) + " ساعت " +
+          formatClinicTime(appointment.startAt) + " به وقت تهران است.",
+      } });
+      await tx.appointment.update({ where: { id }, data: { patientRemindedAt: eventAt, patientReminderAt: null } });
+    }
+    if (remaining > 0 && remaining < gracePeriodMs && appointment.isOnline &&
+        !appointment.meetingLink && !appointment.linkNoticeSentAt) {
+      await tx.notification.create({ data: {
+        appointmentId: id, userId: appointment.doctor.userId, type: "REMINDER",
+        createdAt: eventAt, title: "یادآوری لینک جلسه",
+        message: "هنگام بررسی، لینک جلسه آنلاین " + formatClinicDate(appointment.startAt)
+          + " ساعت " + formatClinicTime(appointment.startAt) + " ثبت نشده بود. لطفاً لینک را بررسی کنید.",
+      } });
+      await tx.appointment.update({ where: { id }, data: { linkNoticeSentAt: eventAt } });
+    }
+    return false;
+  }
 
   if (!appointment.endNoticeSentAt) {
     await notifyAppointment(tx, appointment, { kind: "end", resolving, createdAt: eventAt });
@@ -44,6 +67,9 @@ function logFollowupFailure(error: unknown) {
 export async function processAppointmentFollowups(now = clinicNow(), clock = () => new Date()) {
   const due = await prisma.appointment.findMany({
     where: { status: "CONFIRMED", OR: [
+      { patientReminderAt: { lte: now }, startAt: { gt: now }, patientRemindedAt: null },
+      { isOnline: true, linkNoticeSentAt: null, OR: [{ meetingLink: null }, { meetingLink: "" }],
+        startAt: { gt: now, lt: new Date(+now + gracePeriodMs) } },
       { endAt: { lte: now }, endNoticeSentAt: null },
       { endAt: { lte: new Date(now.getTime() - gracePeriodMs) } },
     ] },
@@ -68,25 +94,27 @@ export async function processAppointmentFollowups(now = clinicNow(), clock = () 
 
 export function startAppointmentFollowups(intervalMs = 30_000, wallClock = clinicNow) {
   let stopped = false;
+  let running: Promise<void> | undefined;
+  function schedule() { running = poll(); }
   let timer: ReturnType<typeof setTimeout> | undefined;
   async function poll() {
     try {
       const result = await processAppointmentFollowups(wallClock());
       if (!stopped) {
-        timer = setTimeout(poll, result.scanned === batchSize && !result.failures ? 0 : intervalMs);
+        timer = setTimeout(schedule, result.scanned === batchSize && !result.failures ? 0 : intervalMs);
         timer.unref();
       }
     } catch (error) {
       logFollowupFailure(error);
       if (!stopped) {
-        timer = setTimeout(poll, intervalMs);
+        timer = setTimeout(schedule, intervalMs);
         timer.unref();
       }
     }
   }
-  if (intervalMs > 0) void poll();
+  if (intervalMs > 0) schedule();
   return () => {
     stopped = true;
-    clearTimeout(timer);
+    clearTimeout(timer); return running;
   };
 }

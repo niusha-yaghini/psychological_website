@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./Signup.module.css";
@@ -32,6 +33,8 @@ function toQuestion(record) {
 }
 
 function Signup({ onComplete }) {
+  const [validationError, setValidationError] = useState("");
+  const [version, setVersion] = useState();
   const [questions, setQuestions] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -44,9 +47,9 @@ function Signup({ onComplete }) {
 
   useEffect(() => {
     let active = true;
-    apiRequest("/onboarding").then(({ data }) => {
+    apiRequest("/onboarding").then(({ data, version }) => {
       if (!Array.isArray(data)) throw new Error("Invalid questionnaire");
-      if (active) setQuestions(data.map(toQuestion));
+      if (active) { setVersion(version); setQuestions(data.map(toQuestion)); }
     }).catch(() => {
       if (active) setLoadError(true);
     });
@@ -57,20 +60,23 @@ function Signup({ onComplete }) {
   const isLast = currentStep === (questions?.length ?? 0) - 1;
 
   const finishOnboarding = (finalAnswers) => {
-    onComplete(finalAnswers);
+    onComplete({ answers: finalAnswers, version });
     navigate("/signup/details");
   };
 
   const moveToNextQuestion = (updatedAnswers) => {
+    setValidationError("");
     setAnswers(updatedAnswers);
     if (isLast) {
       finishOnboarding(updatedAnswers);
       return;
     }
     setCurrentStep((step) => step + 1);
-    setSelectedOption(null);
-    setSelectedMulti([]);
-    setSliderValue(5);
+    const next = questions[currentStep + 1];
+    const saved = updatedAnswers[next.id];
+    setSelectedOption(next.type === "single" ? saved ?? null : null);
+    setSelectedMulti(next.type === "multi" ? saved ?? [] : []);
+    setSliderValue(next.type === "slider" ? saved ?? next.max : 5);
   };
 
   const handleSkipQuestion = () => {
@@ -113,10 +119,8 @@ function Signup({ onComplete }) {
             <h1>قبل از شروع، چند کلمه با شما</h1>
           </div>
           <p>
-            برای اینکه بتوانیم تجربه‌ای دقیق‌تر و شخصی‌سازی‌شده‌تر برای شما
-            ایجاد کنیم، چند سوال کوتاه از شما می‌پرسیم. پاسخ‌های شما کمک می‌کند
-            مسیر مناسب‌تری برای شما پیشنهاد دهیم. نگران نباشید هر زمان که
-            بخواهید می‌توانید به سوالات پاسخ دهید.
+            پاسخ به پرسش‌ها اختیاری است. می‌توانید هر سؤال یا همه را رد کنید.
+            در مرحله ساخت حساب، درباره ذخیره پاسخ‌های خود تصمیم می‌گیرید.
           </p>
 
           <div className={styles.features}>
@@ -131,8 +135,8 @@ function Signup({ onComplete }) {
             <div className={styles.feature}>
               <div>
                 <img src={lock} className={styles.featureimg} alt="" />
-                <strong>کاملاً محرمانه</strong>
-                <small>اطلاعات شما محفوظ است</small>
+                <strong>انتخاب با شماست</strong>
+                <small>ذخیره پاسخ‌ها اختیاری است</small>
               </div>
             </div>
 
@@ -174,7 +178,7 @@ function Signup({ onComplete }) {
     if (currentQuestion.type === "slider") answer = sliderValue;
 
     if (answer === null || (Array.isArray(answer) && answer.length === 0)) {
-      alert(
+      setValidationError(
         "لطفاً یک گزینه انتخاب کنید یا از گزینه «رد کردن سؤال» استفاده کنید.",
       );
       return;
@@ -184,6 +188,7 @@ function Signup({ onComplete }) {
   };
 
   const handlePrev = () => {
+    setValidationError("");
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1);
       const prevAnswer = answers[questions[currentStep - 1].id];
@@ -306,7 +311,7 @@ function Signup({ onComplete }) {
 
               <div className={styles.sliderTrackWrapper}>
                 <input
-                  type="range"
+                  aria-label={currentQuestion.title} type="range"
                   min={currentQuestion.min}
                   max={currentQuestion.max}
                   value={sliderValue}
@@ -332,6 +337,7 @@ function Signup({ onComplete }) {
           )}
         </div>
 
+        {validationError && <p role="alert">{validationError}</p>}
         {/* Navigation Buttons */}
         <div className={styles.navigationButtons}>
           <button
@@ -386,5 +392,9 @@ function Signup({ onComplete }) {
     </div>
   );
 }
+
+Signup.propTypes = {
+  onComplete: PropTypes.func.isRequired,
+};
 
 export default Signup;

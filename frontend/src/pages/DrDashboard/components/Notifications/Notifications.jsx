@@ -1,4 +1,6 @@
-import React, { useState, useMemo } from "react";
+import { notificationShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useState, useMemo } from "react";
 import styles from "./Notifications.module.css";
 
 // ============================================
@@ -135,5 +137,12 @@ function DoctorNotifications({
     </div>
   );
 }
+
+DoctorNotifications.propTypes = {
+  notifications: PropTypes.arrayOf(notificationShape).isRequired,
+  onMarkAsRead: PropTypes.func.isRequired,
+  onMarkAllAsRead: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+};
 
 export default DoctorNotifications;

@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { protectedRequest } from "../../services/auth.service";
+import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import styles from "./Landing.module.css";
 
@@ -10,12 +12,6 @@ import individual_therapy from "../../../public/images/avatar/Individual_Therapy
 import couple_therapy from "../../../public/images/avatar/Couple_Therapy.png";
 import teenage_therapy from "../../../public/images/avatar/Teenage_Therapy.png";
 
-// const formatPersianDate = (dateStr) => {
-//   if (!dateStr) return "";
-//   const parts = dateStr.split("/");
-//   return `${parts[2]}/${parts[1]}/${parts[0]}`;
-// };
-
 const formatPersianDate = (dateStr) => {
   if (!dateStr) return "";
 
@@ -24,18 +20,49 @@ const formatPersianDate = (dateStr) => {
   if (Number.isNaN(date.getTime())) return "";
 
   return new Intl.DateTimeFormat("fa-IR", {
-    year: "numeric",
+    timeZone: "UTC", year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(date);
 };
 
-function Landing() {
+function Landing({ account }) {
+  const [menu, setMenu] = useState(false);
+  const [registrations, setRegistrations] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const patientId = account?.role === "PATIENT" ? account.userId : null;
+  useEffect(() => {
+    let live = true;
+    if (patientId) protectedRequest(patientId, "workshops").then(({ data }) => {
+      if (live) setRegistrations(data);
+    }).catch(() => { if (live) setNotice("دریافت ثبت‌نام‌های شما انجام نشد. صفحه را دوباره بارگذاری کنید."); });
+    return () => { live = false; };
+  }, [patientId]);
+
+  async function reserve(workshopId, register) {
+    if (busy || (!register && !window.confirm("ثبت‌نام این کارگاه لغو شود؟"))) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const { data } = await protectedRequest(patientId, "workshops", {
+        method: "POST", body: JSON.stringify({ workshopId, register }),
+      });
+      setRegistrations(prev => [...prev.filter(id => id !== workshopId), ...(data.enrolled ? [workshopId] : [])]);
+      setData(prev => ({ ...prev, workshops: prev.workshops.map(item => item.id === workshopId
+        ? { ...item, registered: data.registered } : item) }));
+      setNotice(data.enrolled ? "ثبت‌نام شما انجام شد." : "ثبت‌نام شما لغو شد.");
+    } catch (error) { setNotice(error.message || "تغییر ثبت‌نام انجام نشد."); }
+    finally { setBusy(false); }
+  }
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [requestAttempt, setRequestAttempt] = useState(0);
 
   const [activeTab, setActiveTab] = useState("upcoming");
+  const [expanded, setExpanded] = useState(null);
+  const [playing, setPlaying] = useState(null);
+  const [feedback, setFeedback] = useState("");
   const [imageErrors, setImageErrors] = useState({});
 
   useEffect(() => {
@@ -65,6 +92,10 @@ function Landing() {
       isMounted = false;
     };
   }, [requestAttempt]);
+
+  useEffect(() => {
+    if (!loading && window.location.hash === "#workshops") document.getElementById("workshops")?.scrollIntoView();
+  }, [loading]);
 
   if (loading) {
     return (
@@ -100,8 +131,30 @@ function Landing() {
   const visibleWorkshops = workshops.filter((workshop) =>
     activeTab === "upcoming" ? workshop.isUpcoming : !workshop.isUpcoming,
   );
-  const latestPodcast = podcasts.find((p) => p.isLatest);
-  const otherPodcasts = podcasts.filter((p) => !p.isLatest);
+  const latestPodcast = podcasts.find(p => p.isLatest) ?? podcasts[0];
+  const otherPodcasts = podcasts.filter(p => p.id !== latestPodcast?.id);
+  const play = podcast => {
+    setPlaying(null);
+    setFeedback("");
+    if (!/^(?:\/(?!\/)|https:\/\/)/.test(podcast.audioUrl ?? "")) {
+      setFeedback("فایل این قسمت در دسترس نیست.");
+      return;
+    }
+    setPlaying(podcast);
+    window.location.hash = "podcasts";
+  };
+  const share = async () => {
+    const url = new URL("#podcasts", window.location.href).href;
+    try {
+      if (navigator.share) await navigator.share({ title: latestPodcast.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setFeedback("پیوند بخش پادکست‌ها کپی شد.");
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") setFeedback("کپی پیوند امکان‌پذیر نیست.");
+    }
+  };
 
   const handleImageError = (workshopId) => {
     setImageErrors((prev) => ({ ...prev, [workshopId]: true }));
@@ -115,7 +168,7 @@ function Landing() {
           <div className={styles.logo}>
             <img src={logo} alt="لوگو" className={styles.logoImage} />
           </div>
-          <nav className={styles.nav}>
+          <nav id="site-menu" className={styles.nav} data-open={menu} onClick={() => setMenu(false)}>
             <a href="#">خانه</a>
             <a href="#howItWorks">مسیر درمان</a>
             <a href="#theapyArea">خدمات</a>
@@ -123,14 +176,17 @@ function Landing() {
             <a href="#podcasts">پادکست‌ها</a>
           </nav>
           <div className={styles.auth}>
+            {account ? <Link to={account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard"} className={styles.btnlogin}>پنل کاربری</Link> : <>
             <Link to="/login" className={styles.btnlogin}>
               ورود
             </Link>
             <Link to="/signup" className={styles.btnlogin}>
               ثبت‌نام
             </Link>
+            </>}
           </div>
-          <button className={styles.menuToggle}>☰</button>
+          <button className={styles.menuToggle} aria-label="فهرست" aria-expanded={menu} aria-controls="site-menu"
+            onClick={() => setMenu(!menu)} onKeyDown={e => { if (e.key === "Escape") setMenu(false); }}>☰</button>
         </div>
       </header>
 
@@ -551,7 +607,7 @@ function Landing() {
                     <div className={styles.workshopMeta}>
                       <span>📅 {formatPersianDate(workshop.date)}</span>
                       <span className={styles.metaDivider}>•</span>
-                      <span>⏰ {workshop.time || "۱۰:۰۰ - ۱۳:۰۰"}</span>
+                      <span>⏰ {workshop.time || "زمان اعلام نشده"}</span>
                     </div>
 
                     <p className={styles.workshopDescription}>
@@ -566,11 +622,27 @@ function Landing() {
                       ))}
                     </div>
 
+                    {expanded === workshop.id && <div>
+                      {Array.isArray(workshop.syllabus) && workshop.syllabus.length
+                        ? <ul>{workshop.syllabus.map((topic, i) => <li key={i}>{topic}</li>)}</ul>
+                        : <p>سرفصل‌ها هنوز منتشر نشده‌اند.</p>}
+                      {registrations?.includes(workshop.id) ?
+                        <button className={styles.btnWorkshop} disabled={busy} onClick={() => reserve(workshop.id, false)}>لغو ثبت‌نام من</button>
+                        : workshop.registrationOpen ? <>
+                          <p>رایگان · ظرفیت باقی‌مانده {Math.max(0, workshop.capacity - workshop.registered).toLocaleString("fa-IR")} نفر</p>
+                          {!account ? <Link to="/login" state={{ workshops: true }}>ورود برای ثبت‌نام</Link>
+                            : patientId ? <button disabled={!registrations || busy || workshop.registered >= workshop.capacity}
+                                className={styles.btnWorkshop} onClick={() => reserve(workshop.id, true)}>ثبت‌نام رایگان</button>
+                              : <p>ثبت‌نام ویژه حساب مراجع است.</p>}
+                        </> : workshop.isUpcoming && <p>برای ثبت‌نام با کلینیک تماس بگیرید. {socialMedia.phone}</p>}
+                      <p role="status">{notice}</p>
+                    </div>}
                     <div className={styles.workshopFooter}>
-                      <button className={styles.btnWorkshop}>
+                      <button className={styles.btnWorkshop} aria-expanded={expanded === workshop.id}
+                        onClick={() => {setNotice(""); setExpanded(expanded === workshop.id ? null : workshop.id);}}>
                         {workshop.isUpcoming ? (
                           <>
-                            <span>ثبت‌نام</span>
+                            <span>اطلاعات ثبت‌نام</span>
                             <svg
                               width="18"
                               height="18"
@@ -626,212 +698,12 @@ function Landing() {
       </section>
 
       {/* ======== PODCASTS ======== */}
-      {/* <section id="podcasts" className={styles.podcasts}>
-        <div className={styles.container}>
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>
-              پادکست‌های <span>روانشناسی</span>
-            </h2>
-          </div>
 
-          <div className={styles.podcastBelowHeader}>
-            <p className={styles.podcastDescription}>
-              با گوش دادن به پادکست‌های روانشناسی، گام‌های مؤثری در مسیر رشد
-              فردی و سلامت روان بردارید.
-            </p>
-            <Link to="/podcasts" className={styles.viewAll}>
-              مشاهده همه ←
-            </Link>
-          </div>
-
-          {latestPodcast && (
-            <div className={styles.podcastFeatured}>
-              <div className={styles.podcastImageWrapper}>
-                <div className={styles.podcastImage}>
-                  {!imageErrors[latestPodcast.id] ? (
-                    <img
-                      src={latestPodcast.image}
-                      alt={latestPodcast.title}
-                      className={styles.podcastImageCustom}
-                      onError={() => handleImageError(latestPodcast.id)}
-                    />
-                  ) : (
-                    <div className={styles.podcastPlaceholder}>🎙️</div>
-                  )}
-                  <div className={styles.playButton}>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                      <path d="M8 5V19L19 12L8 5Z" fill="currentColor" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
-
-              <div className={styles.podcastInfo}>
-                <div>
-                  <div className={styles.podcastHeader}>
-                    <h3>{latestPodcast.title}</h3>
-                    <div className={styles.podcastActions}>
-                      <button className={styles.btnPodcast}>
-                        <svg
-                          width="20"
-                          height="20"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                        >
-                          <path d="M8 5V19L19 12L8 5Z" fill="currentColor" />
-                        </svg>
-                      </button>
-                      <button className={styles.btnShare}>
-                        <svg
-                          width="20"
-                          height="20"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                        >
-                          <circle
-                            cx="18"
-                            cy="5"
-                            r="3"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                          />
-                          <circle
-                            cx="6"
-                            cy="12"
-                            r="3"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                          />
-                          <circle
-                            cx="18"
-                            cy="19"
-                            r="3"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                          />
-                          <path
-                            d="M8.59 13.51L15.42 17.49M15.41 6.51L8.59 10.49"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                  <div className={styles.podcastMeta}>
-                    <span>
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                      >
-                        <path
-                          d="M3 9H21M7 3V5M17 3V5M6 12H8M11 12H13M16 12H18M6 16H8M11 16H13M16 16H18"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                        <rect
-                          x="3"
-                          y="6"
-                          width="18"
-                          height="15"
-                          rx="2"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        />
-                      </svg>
-                      {formatPersianDate(latestPodcast.date)}
-                    </span>
-                    <span>
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                      >
-                        <circle
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        />
-                        <path
-                          d="M12 6V12L16 14"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      {latestPodcast.duration}
-                    </span>
-                    <span>
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                      >
-                        <path
-                          d="M20 12H4M12 4V20"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      {latestPodcast.episodes} قسمت
-                    </span>
-                  </div>
-                </div>
-                <p className={styles.podcastDescription}>
-                  {latestPodcast.description}
-                </p>
-              </div>
-            </div>
-          )}
-
-          <div className={styles.podcastList}>
-            {otherPodcasts.map((podcast, index) => (
-              <div key={podcast.id} className={styles.podcastItem}>
-                <div className={styles.podcastItemNumber}>
-                  #{String(index + 1).padStart(2, "0")}
-                </div>
-                <div className={styles.podcastItemIcon}>
-                  {!imageErrors[podcast.id] ? (
-                    <img
-                      src={podcast.image}
-                      alt={podcast.title}
-                      className={styles.podcastItemImage}
-                      onError={() => handleImageError(podcast.id)}
-                    />
-                  ) : (
-                    <span>🎙️</span>
-                  )}
-                </div>
-                <div className={styles.podcastItemInfo}>
-                  <h4>{podcast.title}</h4>
-                  <div className={styles.podcastItemMeta}>
-                    <span>{formatPersianDate(podcast.date)}</span>
-                    <span className={styles.metaDot}>•</span>
-                    <span>{podcast.duration}</span>
-                    <span className={styles.metaDot}>•</span>
-                    <span>{podcast.episodes} قسمت</span>
-                  </div>
-                </div>
-                <button className={styles.btnListen}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <path d="M8 5V19L19 12L8 5Z" fill="currentColor" />
-                  </svg>
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section> */}
 
       <section id="podcasts" className={styles.podcasts}>
+        {feedback && <p role="status">{feedback}</p>}
+        {playing && <audio key={playing.id} controls autoPlay aria-label={playing.title}
+          src={playing.audioUrl} onError={() => { setPlaying(null); setFeedback("فایل این قسمت در دسترس نیست."); }} />}
         <div className={styles.container}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>
@@ -904,7 +776,7 @@ function Landing() {
                       <button
                         type="button"
                         className={styles.btnPodcast}
-                        aria-label="پخش پادکست"
+                        onClick={() => play(latestPodcast)} aria-label="پخش پادکست"
                       >
                         <svg
                           width="20"
@@ -920,7 +792,7 @@ function Landing() {
                       <button
                         type="button"
                         className={styles.btnShare}
-                        aria-label="اشتراک‌گذاری پادکست"
+                        onClick={share} aria-label="اشتراک‌گذاری پادکست"
                       >
                         <svg
                           width="20"
@@ -1083,7 +955,7 @@ function Landing() {
                 <button
                   type="button"
                   className={styles.btnListen}
-                  aria-label={`شنیدن ${podcast.title}`}
+                  onClick={() => play(podcast)} aria-label={`شنیدن ${podcast.title}`}
                 >
                   <svg
                     width="16"
@@ -1182,13 +1054,13 @@ function Landing() {
                 <h4>آموزشی</h4>
                 <a href="#workshops">کارگاه‌ها</a>
                 <a href="#podcasts">پادکست‌ها</a>
-                <a href="#">مقالات</a>
+                <a href="#doctors">روان‌شناسان</a>
               </div>
               <div className={styles.linkGroup}>
                 <h4>ارتباط</h4>
-                <a href="#">تماس با ما</a>
-                <a href="#">درباره ما</a>
-                <a href="#">سوالات متداول</a>
+                {socialMedia.phone && <a href={"tel:" + socialMedia.phone}>تماس با ما</a>}
+                {socialMedia.email && <a href={"mailto:" + socialMedia.email}>ایمیل</a>}
+                {clinics.length > 0 && <a href="#clinics">کلینیک‌ها</a>}
               </div>
             </div>
           </div>
@@ -1211,4 +1083,5 @@ function Landing() {
   );
 }
 
+Landing.propTypes = { account: PropTypes.shape({ role: PropTypes.string, userId: PropTypes.number }) };
 export default Landing;

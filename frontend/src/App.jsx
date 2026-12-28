@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from "react";
+import { Component, lazy, Suspense, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import PropTypes from "prop-types";
 import Landing from "./pages/Landing/Landing";
 import Login from "./pages/Auth/Login/Login";
 import Signup from "./pages/Auth/Signup/Signup";
@@ -7,28 +8,42 @@ import PhoneVerification from "./pages/Auth/PhoneVerification/PhoneVerification"
 
 import "./App.css";
 
-const DemoWorkspace = import.meta.env.DEV
-  ? lazy(() => import("./demo/DemoWorkspace"))
-  : null;
+const DemoWorkspace = lazy(() => import("./demo/DemoWorkspace"));
+
+class ScreenBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed ? (
+      <main role="alert">
+        <p>نمایش این صفحه امکان‌پذیر نیست.</p>
+        <button onClick={() => window.location.reload()}>بارگذاری دوباره</button>
+        <a href="/">بازگشت به خانه</a>
+      </main>
+    ) : this.props.children;
+  }
+}
+
+ScreenBoundary.propTypes = { children: PropTypes.node.isRequired };
 
 function App() {
   const [onboardingAnswers, setOnboardingAnswers] = useState(null);
 
   const renderRoutes = (workspace = {}) => (
     <Routes>
-      <Route path="/" element={<Landing />} />
+      <Route path="/" element={<Landing account={workspace.account} />} />
       <Route path="/login" element={workspace.login ?? <Login />} />
       <Route
         path="/signup"
-        element={<Signup onComplete={setOnboardingAnswers} />}
+        element={workspace.destination ? <Navigate to={workspace.destination} replace /> : <Signup onComplete={setOnboardingAnswers} />}
       />
       <Route
         path="/signup/details"
         element={
-          onboardingAnswers === null ? (
+          workspace.destination ? <Navigate to={workspace.destination} replace /> : onboardingAnswers === null ? (
             <Navigate to="/signup" replace />
           ) : (
-            <PhoneVerification mode="signup" answers={onboardingAnswers} />
+            <PhoneVerification mode="signup" {...workspace.signup} {...onboardingAnswers} />
           )
         }
       />
@@ -45,16 +60,14 @@ function App() {
   );
 
   return (
-    <div className="app">
-      {DemoWorkspace ? (
+    <ScreenBoundary><div className="app">
         <Suspense fallback={<div className="loading-container"><div className="spinner" /></div>}>
           <DemoWorkspace
             renderRoutes={renderRoutes}
             clearOnboarding={() => setOnboardingAnswers(null)}
           />
         </Suspense>
-      ) : renderRoutes()}
-    </div>
+    </div></ScreenBoundary>
   );
 }
 

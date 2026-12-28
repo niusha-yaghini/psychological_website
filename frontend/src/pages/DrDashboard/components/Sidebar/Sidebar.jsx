@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { FaChevronLeft, FaChevronRight, FaSignOutAlt } from "react-icons/fa";
 
 import styles from "./Sidebar.module.css";
@@ -21,7 +22,7 @@ function Sidebar({
           <img src={logo} alt="روان کوک" className={styles.logoImage} />
         </div>
 
-        <button className={styles.collapseBtn} onClick={onToggle}>
+        <button className={styles.collapseBtn} aria-label={isCollapsed ? "باز کردن منو" : "جمع کردن منو"} aria-expanded={!isCollapsed} onClick={onToggle}>
           {isCollapsed ? <FaChevronRight /> : <FaChevronLeft />}
         </button>
       </div>
@@ -34,7 +35,7 @@ function Sidebar({
                 className={`${styles.navItem} ${
                   activeTab === item.id ? styles.active : ""
                 }`}
-                onClick={() => setActiveTab(item.id)}
+                aria-label={item.label} title={item.label} onClick={() => setActiveTab(item.id)}
               >
                 <span className={styles.navIcon}>{item.icon}</span>
 
@@ -65,7 +66,7 @@ function Sidebar({
                 className={`${styles.navItem} ${
                   activeTab === item.id ? styles.active : ""
                 }`}
-                onClick={() => setActiveTab(item.id)}
+                aria-label={item.label} title={item.label} onClick={() => setActiveTab(item.id)}
               >
                 <span className={styles.navIcon}>{item.icon}</span>
 
@@ -77,7 +78,7 @@ function Sidebar({
           ))}
 
           <li>
-            <button className={styles.navItem} onClick={onLogout}>
+            <button className={styles.navItem} aria-label="خروج" title="خروج" onClick={onLogout}>
               <span className={styles.navIcon}>
                 <FaSignOutAlt />
               </span>
@@ -90,5 +91,16 @@ function Sidebar({
     </aside>
   );
 }
+
+Sidebar.propTypes = {
+  logo: PropTypes.string.isRequired,
+  isCollapsed: PropTypes.bool.isRequired,
+  onToggle: PropTypes.func.isRequired,
+  activeTab: PropTypes.string.isRequired,
+  setActiveTab: PropTypes.func.isRequired,
+  menuItems: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string, label: PropTypes.string, icon: PropTypes.node, badge: PropTypes.node })).isRequired,
+  bottomMenuItems: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string, label: PropTypes.string, icon: PropTypes.node, badge: PropTypes.node })).isRequired,
+  onLogout: PropTypes.func.isRequired,
+};
 
 export default Sidebar;

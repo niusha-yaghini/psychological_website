@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import { notificationShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { FaBell } from "react-icons/fa";
 import styles from "./NotificationDropdown.module.css";
 
@@ -138,5 +140,13 @@ function NotificationDropdown({
     </div>
   );
 }
+
+NotificationDropdown.propTypes = {
+  notifications: PropTypes.arrayOf(notificationShape).isRequired,
+  onMarkAsRead: PropTypes.func.isRequired,
+  onMarkAllAsRead: PropTypes.func.isRequired,
+  onViewAll: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+};
 
 export default NotificationDropdown;

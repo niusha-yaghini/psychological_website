@@ -18,17 +18,18 @@ function PhoneVerification(props) {
     initialPhone = "",
     onRequestCode,
     onVerified,
-    answers,
+    answers, version,
   } = props;
   const demoLogin = import.meta.env.DEV && props.onDemoLogin;
   const isSignup = mode === "signup";
   const [phone, setPhone] = useState(normalizeDigits(initialPhone).replace(/\D/g, ""));
   const [username, setUsername] = useState("");
   const [step, setStep] = useState("phone");
-  const [code, setCode] = useState(["", "", "", ""]);
+  const [code, setCode] = useState(Array(6).fill(""));
   const [timer, setTimer] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [storeAnswers, setStoreAnswers] = useState(false);
   const canVerify = Boolean(onRequestCode && onVerified);
   const inputRefs = useRef([]);
 
@@ -68,6 +69,7 @@ function PhoneVerification(props) {
   };
 
   const requestCode = async () => {
+    if (isLoading) return;
     setError("");
     if (!validateForm()) return;
     if (import.meta.env.DEV && demoLogin) {
@@ -97,11 +99,11 @@ function PhoneVerification(props) {
         return;
       }
       setStep("code");
-      setCode(["", "", "", ""]);
+      setCode(Array(6).fill(""));
       setTimer(90);
       window.setTimeout(() => inputRefs.current[0]?.focus(), 0);
-    } catch {
-      setError("در حال حاضر امکان ارسال کد وجود ندارد.");
+    } catch (error) {
+      setError(error.message || "در حال حاضر امکان ارسال کد وجود ندارد.");
     } finally {
       setIsLoading(false);
     }
@@ -117,23 +119,24 @@ function PhoneVerification(props) {
     }
 
     if (digits.length > 1) {
-      const pasted = digits.slice(0, 4).split("");
+      const pasted = digits.slice(0, 6).split("");
       setCode((current) => current.map((digit, i) => pasted[i] ?? digit));
-      inputRefs.current[Math.min(pasted.length - 1, 3)]?.focus();
+      inputRefs.current[Math.min(pasted.length - 1, 5)]?.focus();
       return;
     }
 
     setCode((current) =>
       current.map((digit, i) => (i === index ? digits : digit)),
     );
-    if (index < 3) inputRefs.current[index + 1]?.focus();
+    if (index < 5) inputRefs.current[index + 1]?.focus();
   };
 
   const handleKeyDown = (index, event) => {
+    if (event.key === "Enter" && isCodeComplete && !isLoading) { event.preventDefault(); void verifyCode(); return; }
     if (event.key === "Backspace" && !code[index] && index > 0) {
       inputRefs.current[index - 1]?.focus();
     }
-    if (event.key === "ArrowLeft" && index < 3) {
+    if (event.key === "ArrowLeft" && index < 5) {
       event.preventDefault();
       inputRefs.current[index + 1]?.focus();
     }
@@ -147,16 +150,17 @@ function PhoneVerification(props) {
     event.preventDefault();
     const pasted = normalizeDigits(event.clipboardData.getData("text"))
       .replace(/\D/g, "")
-      .slice(0, 4);
+      .slice(0, 6);
     if (!pasted) return;
-    setCode(pasted.split("").concat(["", "", "", ""]).slice(0, 4));
-    inputRefs.current[Math.min(pasted.length - 1, 3)]?.focus();
+    setCode(pasted.split("").concat(Array(6).fill("")).slice(0, 6));
+    inputRefs.current[Math.min(pasted.length - 1, 5)]?.focus();
   };
 
   const verifyCode = async () => {
+    if (isLoading) return;
     setError("");
     if (!isCodeComplete) {
-      setError("لطفاً کد ۴ رقمی را کامل وارد کنید.");
+      setError("لطفاً کد ۶ رقمی را کامل وارد کنید.");
       return;
     }
     if (!canVerify) return;
@@ -166,10 +170,10 @@ function PhoneVerification(props) {
       await onVerified({
         phone: cleanPhone,
         code: code.join(""),
-        ...(isSignup && { username: username.trim(), answers }),
+        ...(isSignup && { username: username.trim(), ...(storeAnswers && { answers, version, storeAnswers: true }) }),
       });
-    } catch {
-      setError("تأیید شماره با خطا مواجه شد.");
+    } catch (error) {
+      setError(error.message || "تأیید شماره با خطا مواجه شد.");
     } finally {
       setIsLoading(false);
     }
@@ -215,6 +219,11 @@ function PhoneVerification(props) {
                   </p>
                 </div>
 
+                {isSignup && Object.keys(answers ?? {}).length > 0 &&
+                  <label className={styles.answerChoice}>
+                    <input type="checkbox" checked={storeAnswers} onChange={e => setStoreAnswers(e.target.checked)}/>
+                    می‌خواهم پاسخ‌های پرسش‌نامه در حسابم ذخیره شود. در صورت انتخاب نکردن، حساب بدون ارسال پاسخ‌ها ساخته می‌شود.
+                  </label>}
                 {isSignup && (
                   <div className={styles.inputGroup}>
                     <label className={styles.inputLabel} htmlFor="auth-username">
@@ -228,7 +237,7 @@ function PhoneVerification(props) {
                         placeholder="نام کاربری خود را وارد کنید"
                         value={username}
                         onChange={(event) => setUsername(event.target.value)}
-                        autoComplete="username"
+                        autoComplete="username" maxLength={75}
                         dir="rtl"
                         aria-required="true"
                       />
@@ -254,10 +263,10 @@ function PhoneVerification(props) {
                       value={formatPhoneNumber(phone)}
                       onChange={(event) =>
                         setPhone(
-                          normalizeDigits(event.target.value).replace(/\D/g, "").slice(0, 10),
+                          normalizeDigits(event.target.value).replace(/\D/g, "").replace(/^(?:0098|98|0)(?=9)/, "").slice(0, 10),
                         )
                       }
-                      maxLength={12}
+                      maxLength={18}
                       autoComplete="tel-national"
                       dir="ltr"
                     />
@@ -305,7 +314,7 @@ function PhoneVerification(props) {
                 <div className={styles.formHeader}>
                   <h2 className={styles.formTitle}>کد تأیید</h2>
                   <p className={styles.formSubtitle}>
-                    کد ۴ رقمی ارسال‌شده به{" "}
+                    کد ۶ رقمی ارسال‌شده به{" "}
                     <strong className={styles.phoneHighlight}>
                       ۰{cleanPhone}
                     </strong>{" "}
@@ -317,7 +326,7 @@ function PhoneVerification(props) {
                   <label className={styles.inputLabel}>کد تأیید</label>
                   <div className={styles.codeContainer}>
                     <div className={styles.codeInputs}>
-                      {[0, 1, 2, 3].map((index) => (
+                      {[0, 1, 2, 3, 4, 5].map((index) => (
                         <input
                           key={index}
                           ref={(element) =>
@@ -327,7 +336,8 @@ function PhoneVerification(props) {
                           inputMode="numeric"
                           autoComplete={index === 0 ? "one-time-code" : "off"}
                           className={styles.codeBox}
-                          maxLength={1}
+                          aria-label={`رقم ${index + 1} کد تأیید`}
+                          maxLength={index === 0 ? 6 : 1}
                           value={code[index]}
                           onChange={(event) =>
                             handleCodeChange(index, event.target.value)
@@ -339,7 +349,7 @@ function PhoneVerification(props) {
                       ))}
                     </div>
                     {error && (
-                      <div className={styles.errorMessage}>
+                      <div className={styles.errorMessage} role="alert">
                         <span className={styles.errorIcon}>⚠️</span>
                         {error}
                       </div>
@@ -387,7 +397,7 @@ function PhoneVerification(props) {
                     className={styles.btnBack}
                     onClick={() => {
                       setStep("phone");
-                      setCode(["", "", "", ""]);
+                      setCode(Array(6).fill(""));
                       setError("");
                     }}
                   >
@@ -419,6 +429,7 @@ if (import.meta.env.DEV) {
     initialPhone: PropTypes.string,
     onRequestCode: PropTypes.func,
     onVerified: PropTypes.func,
+    version: PropTypes.number,
     answers: PropTypes.objectOf(
       PropTypes.oneOfType([PropTypes.string, PropTypes.number, PropTypes.arrayOf(PropTypes.string)]),
     ),

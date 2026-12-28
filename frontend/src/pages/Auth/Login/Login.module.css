@@ -963,3 +963,8 @@
     text-align: center;
   }
 }
+
+.codeInputs .codeBox { width: clamp(28px, 10vw, 48px); min-width: 0; }
+
+.answerChoice { display:block; text-align:right; font-size: .9rem; line-height:1.8; margin-block:1rem; }
+.answerChoice input { width:1.15rem; height:1.15rem; vertical-align:middle; margin-left:.55rem; }

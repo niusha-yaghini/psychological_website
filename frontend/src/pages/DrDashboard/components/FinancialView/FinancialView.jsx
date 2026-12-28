@@ -1,4 +1,7 @@
-import React, { useState, useMemo } from "react";
+import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
+import { appointmentShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useState, useMemo, useCallback } from "react";
 import styles from "./FinancialView.module.css";
 
 import {
@@ -32,21 +35,21 @@ function FinancialView({
   // DATE HELPERS
   // ============================================
   // ساخت ابتدای یک ماه شمسی
-  const getJalaliMonthStart = (year, month) => {
+  const getJalaliMonthStart = useCallback((year, month) => {
     const absoluteMonth = year * 12 + (month - 1);
 
     const targetYear = Math.floor(absoluteMonth / 12);
     const targetMonth = (absoluteMonth % 12) + 1;
 
-    return moment(
+    return moment.utc(
       `${targetYear}/${String(targetMonth).padStart(2, "0")}/01`,
       "jYYYY/jMM/jDD",
     ).startOf("day");
-  };
+  }, [moment]);
 
   // محاسبه بازه انتخاب‌شده
   const periodBounds = useMemo(() => {
-    const now = moment();
+    const now = moment.utc(clinicWallTime());
 
     switch (dateRange) {
       case "thisWeek": {
@@ -80,11 +83,11 @@ function FinancialView({
       case "thisYear": {
         const targetYear = now.jYear() + periodOffset;
 
-        const start = moment(`${targetYear}/01/01`, "jYYYY/jMM/jDD").startOf(
+        const start = moment.utc(`${targetYear}/01/01`, "jYYYY/jMM/jDD").startOf(
           "day",
         );
 
-        const end = moment(`${targetYear + 1}/01/01`, "jYYYY/jMM/jDD").startOf(
+        const end = moment.utc(`${targetYear + 1}/01/01`, "jYYYY/jMM/jDD").startOf(
           "day",
         );
 
@@ -98,7 +101,7 @@ function FinancialView({
       default:
         return null;
     }
-  }, [dateRange, periodOffset, moment]);
+  }, [dateRange, periodOffset, moment, getJalaliMonthStart]);
 
   // عنوان بازه انتخاب‌شده
   const periodTitle = useMemo(() => {
@@ -152,7 +155,7 @@ function FinancialView({
   // MONTHLY / WEEKLY / DAILY REVENUE CHART
   // ============================================
   const monthlyRevenue = useMemo(() => {
-    const appointmentsWithDates = completedAppointments
+    const appointmentsWithDates = completedAppointments.filter(item => item.isPaid)
       .map((appointment) => ({
         appointment,
         date: getAppointmentMoment(appointment),
@@ -168,7 +171,7 @@ function FinancialView({
 
         if (!isInRange) return sum;
 
-        return sum + (Number(item.appointment.price) || 0);
+        return sum + (Number(item.appointment.paidAmount ?? item.appointment.price) || 0);
       }, 0);
     };
 
@@ -254,7 +257,7 @@ function FinancialView({
         });
       }
 
-      monthlyData.get(key).revenue += Number(appointment.price) || 0;
+      monthlyData.get(key).revenue += Number(appointment.paidAmount ?? appointment.price) || 0;
     });
 
     return Array.from(monthlyData.values()).sort(
@@ -262,6 +265,7 @@ function FinancialView({
     );
   }, [
     completedAppointments,
+    getJalaliMonthStart,
     dateRange,
     periodBounds,
     getAppointmentMoment,
@@ -352,8 +356,8 @@ function FinancialView({
       );
     }).length;
 
-    const totalRevenue = completedAppointments.reduce(
-      (sum, appointment) => sum + (Number(appointment.price) || 0),
+    const totalRevenue = completedAppointments.filter(item => item.isPaid).reduce(
+      (sum, appointment) => sum + (Number(appointment.paidAmount ?? appointment.price) || 0),
       0,
     );
 
@@ -396,7 +400,7 @@ function FinancialView({
               ...item,
               isPaid: !item.isPaid,
               paidAt: !item.isPaid
-                ? toPersianDigits(moment().format("jYYYY/jMM/jDD"))
+                ? toPersianDigits(moment.utc(clinicWallTime()).format("jYYYY/jMM/jDD"))
                 : null,
             }
           : item,
@@ -903,7 +907,7 @@ function FinancialView({
 
                 <div className={styles.finTransAmount}>
                   {toPersianDigits(
-                    (Number(appointment.price) || 0).toLocaleString("en-US"),
+                    (Number(appointment.paidAmount ?? appointment.price) || 0).toLocaleString("en-US"),
                   )}
 
                   <span className={styles.finTransAmountUnit}>تومان</span>
@@ -921,7 +925,7 @@ function FinancialView({
                     disabled={appointment.paymentLocked}
                     onClick={() => handleTogglePaid(appointment)}
                     title={
-                      appointment.paymentLocked ? "پرداخت ثبت‌شده هنگام رزرو" :
+                      appointment.paymentLocked ? "وضعیت پرداخت توسط سامانه تعیین می‌شود" :
                         appointment.isPaid ? "لغو تایید پرداخت" : "تایید پرداخت"
                     }
                   >
@@ -941,5 +945,14 @@ function FinancialView({
     </div>
   );
 }
+
+FinancialView.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  moment: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+};
 
 export default FinancialView;

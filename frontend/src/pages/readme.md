@@ -1,5 +1,7 @@
 # Appointment UI notes
 
+December 2026 update. Verified users call /api/auth/checkout. Temporary checkout holds block competing submissions for ten minutes. The verified wizard blocks confirmed intervals, temporary holds and individual closed dates. The API returns confirmed, held and closed intervals. The doctor lock serializes schedule changes against active holds. Closure edits never cancel existing appointments. The server rechecks each submission. Patient reminders and missing online link reminders persist in the notification inbox. The selector demo keeps confirmed-only availability. In verified mode patient meeting links are absent until the scheduled window. Clinician edits change future availability and preserve existing bookings. See [release gates](../../../RELEASE_READINESS.md).
+
 [AGENTS.md](../../../AGENTS.md#appointment-and-payment-rules) defines the shared lifecycle, payment and authority rules. [T09 and T10 in the roadmap](../../../DEVELOPMENT_ROADMAP.md#6-prioritized-task-backlog) track the production contract.
 
 - The patient wizard shows available slots using working hours and occupied confirmed intervals. It permits one to three consecutive hours and a minimum one-hour lead time. The backend revalidates on submission.

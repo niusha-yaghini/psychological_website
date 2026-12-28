@@ -1,0 +1,279 @@
+import { z } from "zod";
+import { prisma } from "../../config/prisma.js";
+import { Prisma } from "../../generated/prisma/client.js";
+import { applyAppointmentFollowups, lockAppointment } from "../appointmentFollowups.service.js";
+import { notifyAppointment } from "../appointmentNotifications.service.js";
+import { canClinicianCompleteAt, canPatientCancelAt, clinicNow, formatClinicDate as date, normalizeExerciseType, normalizePriority, toEnglishDigits } from "../../utils/clinicDates.js";
+import { book } from "../booking.service.js";
+import { getWorkspace } from "./read.js";
+import { type Actor, type Transaction, type Payload, DemoRequestError, object, notificationSettings, displaySettings,
+  owner, relatedPatient, str, required, optional, bool, id, deny, parseDate, safeMeetingLink } from "./contract.js";
+
+
+async function notification(tx: Transaction, appointmentId: number, userId: number, type: "EXERCISE" | "NOTE", title: string) {
+  await tx.notification.create({ data: { appointmentId, userId, type, title, message: title } });
+}
+
+async function change(tx: Transaction, actor: Actor, kind: string, row: Payload, clock: () => Date) {
+  const doctor = actor.role === "DOCTOR";
+  if (kind === "booking") return book(tx, actor, row);
+
+  if (kind === "notifications-read") {
+    await tx.notification.updateMany({ where: { userId: actor.userId, readAt: null, id: { lte: id(row.through) } }, data: { readAt: new Date() } });
+    return;
+  }
+
+  if (kind === "notification") {
+    const updated = await tx.notification.updateMany({
+      where: { id: id(row.id), userId: actor.userId },
+      data: { readAt: bool(row.isRead) ? new Date() : null },
+    });
+    if (actor.verified && !updated.count) return deny();
+    return;
+  }
+
+  if (kind === "preference") {
+    const key = row.key;
+    let data: Prisma.UserSettingsUpdateInput;
+    if (doctor && (key === "notificationsEnabled" || key === "darkMode")) data = { [key]: bool(row.value) };
+    else if (!doctor && (key === "notificationSettings" || key === "displaySettings")
+        && row.value && typeof row.value === "object" && !Array.isArray(row.value)) {
+      if (actor.verified) (key === "notificationSettings" ? notificationSettings : displaySettings).parse(row.value);
+      data = { [key]: row.value as Prisma.InputJsonObject };
+    } else return deny();
+    if (actor.verified && !doctor && key === "notificationSettings") {
+      const { sessionReminder } = notificationSettings.parse(row.value);
+      const now = clinicNow();
+      const hours = sessionReminder.enabled ? sessionReminder.timing : 0;
+      await tx.$executeRaw`UPDATE Appointment SET patientReminderAt =
+        IF(${hours} = 0, NULL, DATE_SUB(startAt, INTERVAL ${hours} HOUR))
+        WHERE patientId = ${actor.profileId} AND status = 'CONFIRMED' AND startAt > ${now} AND patientRemindedAt IS NULL`;
+    }
+    await tx.userSettings.upsert({ where: { userId: actor.userId }, update: data, create: { ...data as Prisma.UserSettingsCreateManyInput, userId: actor.userId } });
+    return;
+  }
+
+  if (kind === "schedule" && doctor) {
+    const days = z.array(z.enum(["شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه"])).max(7).parse(row.availableDays);
+    const hours = z.array(z.string().transform(toEnglishDigits).pipe(z.string().regex(/^(?:0[89]|1[0-9]|2[01]):00$/))).max(14).parse(row.availableTimes);
+    if (new Set(days).size !== days.length || new Set(hours).size !== hours.length ||
+        Boolean(days.length) !== Boolean(hours.length)) return deny();
+    await tx.$queryRaw`SELECT id FROM Doctor WHERE id = ${actor.profileId} FOR UPDATE`;
+    if (await tx.checkout.findFirst({ where: { doctorId: actor.profileId, status: "PENDING", holdUntil: { gt: new Date() } } })) {
+      throw new DemoRequestError("پس از تعیین وضعیت پرداخت در حال انجام دوباره تلاش کنید.");
+    }
+    const availableTimes = hours.sort().map(hour => hour.replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[Number(n)]));
+    const closedDates = row.closedDates === undefined ? undefined :
+      z.array(z.string()).max(90).parse(row.closedDates).map(raw => {
+        const parsed = parseDate(raw);
+        if (!parsed) return deny();
+        return toEnglishDigits(date(parsed));
+      });
+    await tx.doctor.update({ where: { id: actor.profileId }, data: {
+      availableDays: days, availableTimes, ...(closedDates && { closedDates: [...new Set(closedDates)].sort() }),
+    } });
+    return;
+  }
+
+  if (kind === "doctor-profile" && doctor) {
+    const info = z.strictObject({ bio: z.string().trim().max(3000) }).parse(row);
+    await tx.doctor.update({ where: { id: actor.profileId }, data: info });
+    return;
+  }
+  if (kind === "profile" && !doctor) {
+    if (actor.verified) {
+      z.strictObject({
+        firstName: z.string(), lastName: z.string().optional(), email: z.string().optional(), phone: z.string().optional(),
+        gender: z.string().optional(), birthDate: z.string().optional(), address: z.string().optional(),
+        emergencyContact: z.string().optional(), emergencyRelation: z.string().optional(),
+        occupation: z.string().optional(), education: z.string().optional(),
+      }).parse(row);
+    }
+    if (row.email) z.email().max(191).parse(row.email);
+    if (row.phone) z.string().regex(/^[+0-9۰-۹٠-٩ -]{7,20}$/).parse(row.phone);
+    const patient = await tx.patient.findUniqueOrThrow({ where: { id: actor.profileId } });
+    const lastName = row.lastName === undefined ? patient.fullName.split(" ").slice(1).join(" ") : optional(row.lastName, 74);
+    const fullName = required(required(row.firstName, 75) + " " + lastName, 150);
+    const prior = object(patient.profileDetails);
+    const birthDate = row.birthDate === undefined ? patient.birthDate : parseDate(row.birthDate);
+    if (birthDate && birthDate > clinicNow()) throw new DemoRequestError("تاریخ تولد نمی‌تواند در آینده باشد.");
+    await tx.patient.update({ where: { id: actor.profileId }, data: {
+      fullName, email: optional(row.email ?? patient.email, 191), gender: optional(row.gender ?? patient.gender, 30),
+      birthDate, address: optional(row.address ?? patient.address, 10000), emergencyContact: optional(row.emergencyContact ?? patient.emergencyContact, 20),
+      emergencyRelation: optional(row.emergencyRelation ?? patient.emergencyRelation, 100),
+      profileDetails: { ...prior, ...(row.phone !== undefined && { contact: optional(row.phone, 20) }),
+        ...(row.occupation !== undefined && { occupation: optional(row.occupation) }),
+        ...(row.education !== undefined && { education: optional(row.education) }) },
+    } });
+    return;
+  }
+
+  if (kind === "medication-status" && doctor) {
+    const input = z.strictObject({ id: z.number().int().positive().max(2147483647), patientId: z.number().int().positive().max(2147483647),
+      status: z.enum(["completed", "stopped"]) }).parse(row);
+    const item = await tx.medication.findFirst({ where: { id: input.id, patientId: input.patientId,
+      doctorId: actor.profileId, patient: relatedPatient(actor.profileId), isActive: true } });
+    if (!item) return deny();
+    const today = clinicNow();
+    if (today < item.startDate) throw new DemoRequestError("تاریخ شروع دارو هنوز نرسیده است.");
+    const result = await tx.medication.updateMany({ where: { id: item.id, isActive: true },
+      data: { isActive: false, courseCompleted: input.status === "completed",
+        endDate: item.endDate && item.endDate < today ? item.endDate : today } });
+    if (!result.count) return deny();
+    return;
+  }
+  if ((kind === "patient-note" || kind === "medication") && doctor) {
+    const patient = await tx.patient.findFirst({ where: { id: id(row.patientId), ...relatedPatient(actor.profileId) } });
+    if (!patient) return deny();
+    if (kind === "patient-note") {
+      const details = object(patient.profileDetails);
+      await tx.patient.update({ where: { id: patient.id }, data: {
+        profileDetails: { ...details, clinicianNotes: {
+          ...object(details.clinicianNotes),
+          [String(actor.profileId)]: {
+            doctorNotes: optional(row.content, 10_000),
+            doctorNotesUpdatedAt: date(new Date()),
+          },
+        } },
+      } });
+      return;
+    }
+    const startDate = parseDate(row.startDate);
+    const endDate = parseDate(row.endDate);
+    if ((actor.verified && (!startDate || !["active", "stopped", "completed"].includes(String(row.status)))) ||
+        (startDate && endDate && endDate < startDate)) return deny();
+    await tx.medication.create({ data: {
+      doctorId: actor.profileId, patientId: patient.id, name: required(row.name, 150),
+      dosage: required(row.dosage, 100), frequency: required(row.frequency, 150),
+      startDate: startDate ?? new Date(), endDate,
+      notes: optional(row.notes, 10_000), isActive: row.status === "active", courseCompleted: row.status === "completed",
+    } });
+    return;
+  }
+
+  const appointmentId = id(row.appointmentId);
+  const resolveNoShow = kind === "resolve-no-show";
+  if (kind === "status" || resolveNoShow) await lockAppointment(tx, appointmentId);
+  const appointment = await tx.appointment.findFirst({
+    where: { id: appointmentId, ...owner(actor) }, include: { patient: true, doctor: true },
+  });
+  if (!appointment) return deny();
+
+  if (kind === "status" || resolveNoShow) {
+    const { status } = appointment;
+    if (resolveNoShow ? !doctor || status !== "NO_SHOW" : status !== "CONFIRMED") return deny();
+    const actedAt = clock();
+    const now = clinicNow(actedAt);
+
+    const complete = row.status === "completed" && doctor &&
+      (status === "NO_SHOW" || canClinicianCompleteAt(appointment.endAt, now));
+    const cancel = row.status === "cancelled" && (status === "NO_SHOW" ? doctor :
+      doctor ? appointment.startAt > now : canPatientCancelAt(appointment.startAt, now));
+    if (!complete && !cancel) return deny();
+
+    // An overdue clinician completion records the missed follow-ups before resolving the no-show.
+    const becameNoShow = complete && status === "CONFIRMED" &&
+      await applyAppointmentFollowups(tx, appointment.id, now, { eventAt: actedAt, resolving: true });
+    const currentStatus = becameNoShow ? "NO_SHOW" : status;
+    const resolution = currentStatus === "NO_SHOW"
+      ? { resolvedAt: appointment.noShowAt && appointment.noShowAt > actedAt ? appointment.noShowAt : actedAt,
+        resolvedByDoctorId: actor.profileId }
+      : {};
+    const reason = cancel ? optional(row.cancelReason, 2000) || null : null;
+    const changed = await tx.appointment.updateMany({
+      where: { id: appointment.id, status: currentStatus, ...owner(actor) },
+      data: complete ? { status: "COMPLETED", ...resolution } : {
+        status: "CANCELLED", cancelledBy: doctor ? "doctor" : "user", cancelledAt: actedAt,
+        cancelReason: reason, ...resolution,
+      },
+    });
+    if (changed.count !== 1) return deny();
+    await notifyAppointment(tx, appointment, cancel
+      ? { kind: "cancellation", byDoctor: doctor, reason }
+      : { kind: "completion" });
+    return;
+  }
+  if (kind === "link" && doctor) {
+    if (actor.verified && (appointment.status !== "CONFIRMED" || appointment.endAt <= clinicNow())) return deny();
+    const meetingLink = required(row.meetingLink);
+    if (actor.verified && (!appointment.isOnline || !safeMeetingLink(meetingLink))) return deny();
+    if (!/^https?:\/\/[^\s]+$/i.test(meetingLink)) return deny();
+    await tx.appointment.update({ where: { id: appointment.id }, data: { meetingLink } });
+    return;
+  }
+  if (kind === "note" && doctor) {
+    const content = required(row.content, 10_000);
+    const existing = await tx.sessionNote.findUnique({ where: { appointmentId: appointment.id } });
+    if (existing && existing.doctorId !== actor.profileId) return deny();
+    await tx.sessionNote.upsert({
+      where: { appointmentId: appointment.id }, update: { content },
+      create: { appointmentId: appointment.id, doctorId: actor.profileId, content },
+    });
+    if (!existing) await notification(tx, appointment.id, actor.userId, "NOTE", "یادداشت جلسه ثبت شد");
+    return;
+  }
+  if (kind === "payment" && !actor.verified && doctor && appointment.status === "COMPLETED") {
+    const paid = bool(row.paid);
+    const last = await tx.transaction.findFirst({ where: { appointmentId: appointment.id }, orderBy: { id: "desc" } });
+    if (last && (last.bookingKey || !["PENDING", "PAID"].includes(last.status))) return deny();
+    const patch = { status: paid ? "PAID" as const : "PENDING" as const, paidAt: paid ? new Date() : null };
+    if (last) await tx.transaction.update({ where: { id: last.id }, data: patch });
+    else await tx.transaction.create({ data: { appointmentId: appointment.id, amount: appointment.price, ...patch } });
+    return;
+  }
+  if (kind === "review" && !doctor && appointment.status === "COMPLETED") {
+    const rating = id(row.rating);
+    if (rating > 5 || await tx.review.findUnique({ where: { appointmentId: appointment.id } })) return deny();
+    const comment = optional(row.comment, 500);
+    await tx.review.create({ data: { appointmentId: appointment.id, rating, comment: comment || null, commentStatus: comment ? "PENDING" : "NOT_SUBMITTED" } });
+    return;
+  }
+  if (kind === "exercise-progress" && !doctor && appointment.status === "COMPLETED") {
+    const completed = bool(row.completed);
+    const updated = await tx.exercise.updateMany({ where: { id: id(row.id), appointmentId: appointment.id }, data: {
+      completed, progress: completed ? 100 : 0, completedAt: completed ? new Date() : null,
+    } });
+    if (!updated.count) return deny();
+    return;
+  }
+  if (kind === "exercise-delete" && doctor) {
+    const removed = await tx.exercise.deleteMany({ where: { id: id(row.id), appointmentId: appointment.id, assignedById: actor.profileId } });
+    if (!removed.count) return deny();
+    return;
+  }
+  if (kind === "exercise" && doctor && appointment.status === "COMPLETED") {
+    if (actor.verified) {
+      z.enum(["daily", "weekly", "one-time", "one_time"]).parse(row.type);
+      z.enum(["low", "medium", "high"]).parse(row.priority);
+    }
+    const fields = {
+      title: required(row.title, 200), description: optional(row.description, 10_000),
+      type: normalizeExerciseType(required(row.type, 20)), category: optional(row.category, 100),
+      icon: optional(row.icon, 30), priority: normalizePriority(required(row.priority, 20)), dueDate: parseDate(row.dueDate),
+      instructions: Array.isArray(row.instructions) ? row.instructions.slice(0, 100).map((value) => str(value, 1000)) : [],
+    };
+    if (row.id != null) {
+      const updated = await tx.exercise.updateMany({ where: { id: id(row.id), appointmentId: appointment.id, assignedById: actor.profileId }, data: fields });
+      if (!updated.count) return deny();
+    } else {
+      await tx.exercise.create({ data: { ...fields, appointmentId: appointment.id, assignedById: actor.profileId } });
+      await notification(tx, appointment.id, appointment.patient.userId, "EXERCISE", "تمرین جدید");
+    }
+    return;
+  }
+  return deny();
+}
+
+export async function updateWorkspace(actor: Actor, commands: { kind: string; row: Payload }[], clock = () => new Date(), verified = false) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await prisma.$transaction(async (tx) => {
+        for (const { kind, row } of commands) await change(tx, actor, kind, row, clock);
+      }, { isolationLevel: "Serializable" });
+      break;
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2034" || attempt >= 2) throw error;
+    }
+  }
+  return getWorkspace(actor, verified);
+}

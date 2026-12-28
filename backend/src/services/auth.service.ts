@@ -1,0 +1,114 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+import { prisma } from "../config/prisma.js";
+import { Failure } from "../middleware/errors.js";
+import { toEnglishDigits } from "../utils/clinicDates.js";
+import { digest, hash, newCode, delivery } from "../utils/otp.js";
+import type { Prisma } from "../generated/prisma/client.js";
+
+const phone = z.string().max(32).transform(v => toEnglishDigits(v).replace(/[\s-]/g, "")
+  .replace(/^(?:\+98|0098|0)(?=9\d{9}$)/, "")).pipe(z.string().regex(/^9\d{9}$/));
+const challenge = z.strictObject({ phone, purpose: z.enum(["login", "signup"]) });
+const proof = challenge.extend({
+  code: z.string().regex(/^\d{6}$/),
+  username: z.string().trim().min(1).max(75).optional(),
+  version: z.number().int().positive().optional(),
+  storeAnswers: z.boolean().optional(),
+  answers: z.record(z.string().regex(/^[1-9]\d{0,8}$/), z.union([
+    z.string().max(100), z.array(z.string().max(100)).min(1).max(100), z.number().int(),
+  ])).optional(),
+});
+type Proof = z.infer<typeof proof>;
+const invalid = () => new Failure(401, "INVALID_CODE", "کد نامعتبر یا منقضی شده است.");
+export const limited = () => new Failure(429, "LIMIT", "کمی صبر کنید و دوباره تلاش کنید.");
+export const lifetime = 8 * 3600_000;
+
+export async function issue(input: unknown) {
+  const { phone, purpose } = challenge.parse(input);
+  const code = newCode();
+  const issuedAt = new Date();
+  const data = { phone, purpose, digest: digest(phone, purpose, code), issuedAt,
+    expiresAt: new Date(+issuedAt + 180000), attempts: 0 };
+  await prisma.$transaction(async tx => {
+    // Lock a new key as well as existing challenges before checking the resend interval.
+    await tx.$executeRaw`INSERT INTO OtpChallenge (phone, purpose, digest, issuedAt, expiresAt, attempts)
+      VALUES (${phone}, ${purpose}, ${data.digest}, ${new Date(0)}, ${new Date(0)}, 5)
+      ON DUPLICATE KEY UPDATE phone = phone`;
+    const previous = await tx.otpChallenge.findUnique({ where: { phone } });
+    if (previous && +issuedAt - +previous.issuedAt < 90000) throw limited();
+    await tx.otpChallenge.update({ where: { phone }, data });
+  });
+  try { await delivery.send(phone, code); }
+  catch (error) {
+    await prisma.otpChallenge.deleteMany({ where: { phone, digest: data.digest, issuedAt } });
+    throw error;
+  }
+}
+
+async function onboarding(tx: Prisma.TransactionClient, patientId: number, input: Proof) {
+  const entries = Object.entries(input.answers ?? {});
+  if (!entries.length) return;
+  if (!input.storeAnswers) throw new Failure(400, "ANSWERS", "برای ذخیره پاسخ‌ها تأیید شما لازم است.");
+  const form = await tx.questionnaire.findUnique({ where: { id: 1 }, include: { questions: true } });
+  const stale = () => new Failure(409, "FORM_CHANGED", "پرسش‌نامه یا پاسخ‌ها معتبر نیستند. دوباره بررسی کنید.");
+  if (!form?.isActive || form.version !== input.version) throw stale();
+  const answers = entries.map(([key, value]) => {
+    const q = form.questions.find(item => item.id === Number(key));
+    if (!q) throw stale();
+    if (q.type === "SCALE") {
+      if (typeof value !== "number" || q.minValue == null || q.maxValue == null ||
+          value < q.minValue || value > q.maxValue) throw stale();
+    } else {
+      const options = z.array(z.object({ id: z.string() })).parse(q.options);
+      const ids = q.type === "MULTIPLE" ? z.array(z.string()).parse(value) : [z.string().parse(value)];
+      if (new Set(ids).size !== ids.length || ids.some(id => !options.some(o => o.id === id))) throw stale();
+    }
+    return { questionId: q.id, value };
+  });
+  await tx.questionnaireResponse.create({ data: { patientId, questionnaireId: form.id,
+    submittedVersion: form.version, storageAgreedAt: new Date(), answers: { create: answers } } });
+}
+
+const include = { patient: { select: { id: true } }, doctor: { select: { id: true } },
+  demoIdentity: { select: { userId: true } } } as const;
+function actor(user: Prisma.UserGetPayload<{ include: typeof include }>): import("./workspace/contract.js").Actor | null {
+  if (!user.isActive || !user.isVerified || user.demoIdentity) return null;
+  const role = user.role;
+  if (role !== "PATIENT" && role !== "DOCTOR") return null;
+  const profileId = role === "PATIENT" ? user.patient?.id : user.doctor?.id;
+  return profileId ? { userId: user.id, role, profileId, verified: true } : null;
+}
+export async function authenticate(token: string) {
+  const session = await prisma.authSession.findUnique({ where: { digest: hash(token) }, include: { user: { include } } });
+  return session && session.issuedRole === session.user.role && session.expiresAt > new Date() ? actor(session.user) : null;
+}
+
+export async function verify(input: unknown, previous?: string) {
+  const data = proof.parse(input);
+  const { phone, purpose, code, username } = data;
+  const token = randomBytes(32).toString("hex");
+  const account = await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT phone FROM OtpChallenge WHERE phone = ${phone} FOR UPDATE`;
+    const current = await tx.otpChallenge.findUnique({ where: { phone } });
+    if (!current || current.expiresAt <= new Date() || current.attempts >= 5 || current.purpose !== purpose) return null;
+    if (!timingSafeEqual(Buffer.from(current.digest), Buffer.from(digest(phone, purpose, code)))) {
+      await tx.otpChallenge.update({ where: { phone }, data: { attempts: { increment: 1 } } });
+      return null;
+    }
+    await tx.otpChallenge.update({ where: { phone }, data: { attempts: 5 } });
+    let user = await tx.user.findUnique({ where: { phone }, include });
+    if (purpose === "signup") {
+      if (user || !username) return null;
+      user = await tx.user.create({ data: { phone, role: "PATIENT", isVerified: true,
+        patient: { create: { fullName: username } }, settings: { create: {} } }, include });
+      await onboarding(tx, user.patient!.id, data);
+    }
+    const account = user && actor(user);
+    if (!account) return null;
+    if (previous) await tx.authSession.deleteMany({ where: { digest: hash(previous) } });
+    await tx.authSession.create({ data: { userId: account.userId, issuedRole: account.role, digest: hash(token), expiresAt: new Date(Date.now() + lifetime) } });
+    return account;
+  });
+  if (!account) throw invalid();
+  return { account, token };
+}

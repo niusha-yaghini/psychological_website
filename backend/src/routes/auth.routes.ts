@@ -1,0 +1,75 @@
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../config/prisma.js";
+import { cookie, options, token, throttle, requireAccount } from "../middleware/auth.middleware.js";
+import { Failure } from "../middleware/errors.js";
+import { issue, lifetime, verify } from "../services/auth.service.js";
+import { getBookingSlots, getWorkspace } from "../services/workspace/read.js";
+import { updateWorkspace } from "../services/workspace/commands.js";
+import { hash } from "../utils/otp.js";
+import { registerWorkshop } from "../services/workshop.service.js";
+import { checkout } from "../services/checkout.service.js";
+
+export const authRoutes = Router();
+const forbidden = () => new Failure(403, "FORBIDDEN", "دسترسی مجاز نیست.");
+authRoutes.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  if (!["GET", "HEAD"].includes(req.method) && (!req.is("application/json") ||
+      req.get("Origin") !== (process.env.FRONTEND_ORIGIN || "http://localhost:5173"))) throw forbidden();
+  next();
+});
+authRoutes.post("/otp", throttle, async (req, res) => {
+  await issue(req.body);
+  res.status(202).json({ success: true });
+});
+authRoutes.post("/verify", throttle, async (req, res) => {
+  const result = await verify(req.body, token(req));
+  res.cookie(cookie, result.token, { ...options, maxAge: lifetime }).json({ success: true, data: result.account });
+});
+authRoutes.post("/logout", requireAccount, async (req, res) => {
+  const value = token(req);
+  if (value) await prisma.authSession.deleteMany({ where: { digest: hash(value) } });
+  res.clearCookie(cookie, options).json({ success: true });
+});
+authRoutes.use(requireAccount);
+authRoutes.get("/session", (_req, res) => { res.json({ success: true, data: res.locals.actor }); });
+authRoutes.get("/sessions", async (req, res) => {
+  const current = hash(token(req)!);
+  const rows = await prisma.authSession.findMany({ where: { userId: res.locals.actor.userId, expiresAt: { gt: new Date() } },
+    select: { digest: true, expiresAt: true } });
+  res.json({ success: true, data: { expiresAt: rows.find(row => row.digest === current)?.expiresAt, others: rows.filter(row => row.digest !== current).length } });
+});
+authRoutes.post("/sessions/revoke-others", async (req, res) => {
+  const { count } = await prisma.authSession.deleteMany({ where: { userId: res.locals.actor.userId, digest: { not: hash(token(req)!) } } });
+  res.json({ success: true, data: { count } });
+});
+authRoutes.get("/workshops", async (_req, res) => {
+  const actor = res.locals.actor;
+  if (actor.role !== "PATIENT") throw forbidden();
+  const items = await prisma.workshopRegistration.findMany({ where: { patientId: actor.profileId, cancelledAt: null },
+    select: { workshopId: true } });
+  res.json({ success: true, data: items.map(item => item.workshopId) });
+});
+authRoutes.post("/workshops", throttle, async (req, res) => {
+  res.json({ success: true, data: await registerWorkshop(res.locals.actor, req.body) });
+});
+authRoutes.get("/availability", async (_req, res) => {
+  const actor = res.locals.actor;
+  if (actor.role !== "PATIENT") throw forbidden();
+  res.json({ success: true, data: await getBookingSlots(actor.profileId, true) });
+});
+authRoutes.get("/workspace", async (_req, res) => {
+  res.json({ success: true, data: await getWorkspace(res.locals.actor, true) });
+});
+authRoutes.patch("/workspace", async (req, res) => {
+  const commands = z.array(z.strictObject({ kind: z.string().max(30), row: z.record(z.string(), z.unknown()) })).min(1).max(100).parse(req.body);
+  for (const { kind, row } of commands) {
+    if (["booking", "payment"].includes(kind)) throw forbidden();
+    if (row.meetingLink !== undefined) z.url({ protocol: /^https$/ }).parse(row.meetingLink);
+  }
+  res.json({ success: true, data: await updateWorkspace(res.locals.actor, commands, undefined, true) });
+});
+authRoutes.post("/checkout", throttle, async (req, res) => {
+  if (res.locals.actor.role !== "PATIENT") throw forbidden();
+  res.json({ success: true, data: await checkout(res.locals.actor, req.body) });
+});

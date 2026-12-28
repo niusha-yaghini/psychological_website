@@ -1,3 +1,7 @@
+import { notify } from "../../../../components/notify";
+import { toEnglishDigits } from "../../../../utils/digits";
+import { appointmentShape, exerciseShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
 import { useState } from "react";
 import styles from "./Exercises.module.css";
 
@@ -9,6 +13,7 @@ function ExerciseManagement({
   appointments = [],
   exerciseGroups = [],
   setExercises,
+  onReport,
 }) {
   const [selectedExercise, setSelectedExercise] = useState(null);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState(null);
@@ -19,15 +24,9 @@ function ExerciseManagement({
   // Helper Functions
   // ==========================================
 
-  // تبدیل ارقام فارسی و عربی به انگلیسی برای مرتب‌سازی تاریخ
-  const normalizeDigits = (value = "") =>
-    String(value)
-      .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
-      .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
-
   // تبدیل تاریخ به مقدار قابل مرتب‌سازی
   const getDateSortValue = (date = "") => {
-    const normalizedDate = normalizeDigits(date);
+    const normalizedDate = toEnglishDigits(date ?? "");
     const parts = normalizedDate.split("/").map(Number);
 
     if (parts.length !== 3 || parts.some(Number.isNaN)) {
@@ -128,12 +127,6 @@ function ExerciseManagement({
   const overallProgress =
     totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
-  // آمار جلسه انتخاب‌شده
-  const sessionCompletedCount = appointmentExercises.filter(
-    (exercise) => exercise.completed,
-  ).length;
-
-  const sessionTotalCount = appointmentExercises.length;
 
   // ==========================================
   // Toggle Exercise Completion
@@ -549,16 +542,24 @@ function ExerciseManagement({
       ====================================== */}
 
       <div className={styles.exerciseActions}>
-        <button type="button" className={styles.btnReportProgress}>
+        <button type="button" className={styles.btnReportProgress} onClick={onReport}>
           گزارش پیشرفت تمرین‌ها
         </button>
 
-        <button type="button" className={styles.btnShareProgress}>
+        <button type="button" className={styles.btnShareProgress}
+          onClick={() => notify("روان‌شناس وضعیت تمرین‌هایی را که برای شما تعیین کرده در پنل خود می‌بیند. گزارش جداگانه‌ای ارسال نشد.")}>
           اشتراک‌گذاری با روانشناس
         </button>
       </div>
     </div>
   );
 }
+
+ExerciseManagement.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  exerciseGroups: PropTypes.arrayOf(PropTypes.shape({ appointmentId: PropTypes.number, exercises: PropTypes.arrayOf(exerciseShape) })).isRequired,
+  setExercises: PropTypes.func.isRequired,
+  onReport: PropTypes.func.isRequired,
+};
 
 export default ExerciseManagement;

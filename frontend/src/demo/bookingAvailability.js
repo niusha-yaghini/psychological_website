@@ -1,12 +1,12 @@
 export function slotsForClinician(slots, doctorId) {
-  return slots.filter(slot => slot.doctorId === doctorId && slot.status === "confirmed");
+  return slots.filter(slot => slot.doctorId === doctorId && ["confirmed", "held", "closed"].includes(slot.status));
 }
 
 export function isBookingSlotOccupied(slots, day, start, toEnglishDigits, timeToMinutes) {
   const normalizedDay = toEnglishDigits(day);
   const slotStart = timeToMinutes(start);
   return slots.some(row => {
-    if (row.status !== "confirmed" || toEnglishDigits(row.date) !== normalizedDay) return false;
+    if (!["confirmed", "held", "closed"].includes(row.status) || toEnglishDigits(row.date) !== normalizedDay) return false;
     const [startAt, endAt] = row.time.split(" - ").map(timeToMinutes);
     return slotStart < endAt && slotStart + 60 > startAt;
   });

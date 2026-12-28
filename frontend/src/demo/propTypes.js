@@ -10,6 +10,7 @@ export const doctorShape = PropTypes.shape({
   id: PropTypes.number.isRequired,
   name: PropTypes.string.isRequired,
   pricePerHour: PropTypes.number.isRequired,
+  closedDates: PropTypes.arrayOf(PropTypes.string),
   availableDays: PropTypes.arrayOf(PropTypes.string).isRequired,
   availableTimes: PropTypes.arrayOf(PropTypes.string).isRequired,
 });
@@ -59,5 +60,6 @@ export const patientProfileShape = PropTypes.shape({
     phone: PropTypes.string,
   }).isRequired,
   userStats: PropTypes.shape({ joinDate: PropTypes.string }).isRequired,
+  medicationHistory: PropTypes.arrayOf(PropTypes.object),
   medicalInfo: PropTypes.shape({ doctors: PropTypes.string, medications: PropTypes.string }).isRequired,
 });

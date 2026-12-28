@@ -1,4 +1,8 @@
-import React, { useState, useMemo } from "react";
+import DialogOverlay from "../../../../components/DialogOverlay";
+import { notify } from "../../../../components/notify";
+import { appointmentShape, exerciseShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useState, useMemo } from "react";
 
 import styles from "./Exercises.module.css";
 
@@ -278,6 +282,13 @@ function ExercisesManagement({
         </div>
 
         <div className={styles.exerciseFilterGroup}>
+          <label htmlFor="exercise-status">وضعیت</label>
+          <select id="exercise-status" className={styles.formSelect} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+            <option value="all">همه</option>
+            <option value="pending">در انتظار</option>
+            <option value="completed">انجام‌شده</option>
+            <option value="overdue">عقب‌افتاده</option>
+          </select>
           <label>نوع:</label>
           <select
             className={styles.formSelect}
@@ -601,7 +612,6 @@ function ExercisesManagement({
 // COMPONENT: Patient Appointment Select Modal
 // ============================================
 function PatientAppointmentSelectModal({
-  patients,
   appointments,
   onClose,
   onSelect,
@@ -653,7 +663,7 @@ function PatientAppointmentSelectModal({
   }, [groupedByPatient, searchQuery]);
 
   return (
-    <div className={styles.modalOverlay}>
+    <DialogOverlay label="انتخاب جلسه" className={styles.modalOverlay}>
       <div className={styles.patientSelectModal}>
         <div className={styles.modalHeader}>
           <h3>انتخاب بیمار و جلسه</h3>
@@ -758,7 +768,7 @@ function PatientAppointmentSelectModal({
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   );
 }
 
@@ -770,7 +780,6 @@ function ExerciseDesignModal({
   appointmentInfo,
   existingExercise,
   appointmentId,
-  appointments,
   setAppointments,
   onClose,
   doctorName,
@@ -834,26 +843,12 @@ function ExerciseDesignModal({
   const handleSave = async () => {
     // ===== اعتبارسنجی =====
     if (!form.title.trim()) {
-      alert("لطفاً عنوان تمرین را وارد کنید.");
+      notify("لطفاً عنوان تمرین را وارد کنید.");
       return;
     }
-    // if (!form.description.trim()) {
-    //   alert("لطفاً توضیحات تمرین را وارد کنید.");
-    //   return;
-    // }
-    // if (!form.dueDate) {
-    //   alert("لطفاً مهلت انجام را انتخاب کنید.");
-    //   return;
-    // }
-
     const cleanInstructions = form.instructions
       .map((i) => i.trim())
       .filter((i) => i.length > 0);
-
-    // if (cleanInstructions.length === 0) {
-    //   alert("لطفاً حداقل یک مرحله دستورالعمل وارد کنید.");
-    //   return;
-    // }
 
     const dueDateStr = form.dueDate || existingExercise?.dueDate || "";
 
@@ -901,7 +896,7 @@ function ExerciseDesignModal({
       }),
     ) === false) return;
 
-    alert(
+    notify(
       mode === "edit"
         ? "تمرین با موفقیت ویرایش شد."
         : "تمرین با موفقیت طراحی شد.",
@@ -910,7 +905,7 @@ function ExerciseDesignModal({
   };
 
   return (
-    <div className={styles.modalOverlay}>
+    <DialogOverlay label="طراحی تمرین" className={styles.modalOverlay}>
       <div className={styles.exerciseDesignModal}>
         <div className={styles.modalHeader}>
           <h3>{mode === "edit" ? " ویرایش تمرین" : "طراحی تمرین جدید"}</h3>
@@ -1065,8 +1060,40 @@ function ExerciseDesignModal({
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   );
 }
+
+ExercisesManagement.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  moment: PropTypes.func.isRequired,
+  toEnglishDigits: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  doctorName: PropTypes.string,
+};
+
+PatientAppointmentSelectModal.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  onClose: PropTypes.func.isRequired,
+  onSelect: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+};
+
+ExerciseDesignModal.propTypes = {
+  mode: PropTypes.string.isRequired,
+  appointmentInfo: PropTypes.shape({ patientName: PropTypes.string, appointmentDate: PropTypes.string, appointmentTime: PropTypes.string, appointmentType: PropTypes.string }),
+  existingExercise: exerciseShape,
+  appointmentId: PropTypes.number,
+  setAppointments: PropTypes.func.isRequired,
+  onClose: PropTypes.func.isRequired,
+  doctorName: PropTypes.string,
+  moment: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+};
 
 export default ExercisesManagement;

@@ -45,6 +45,7 @@
 /* ===== Main Content ===== */
 
 .mainContent {
+  min-width: 0;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -112,3 +113,17 @@
     padding: 16px;
   }
 }
+
+.dashboardContainer[data-night="true"] {
+  color-scheme: dark;
+  --white: #192e40;
+  --gray-light: #355066;
+  --text-dark: #f3f6fa;
+  --text-secondary: #bfd6e6;
+  --text-muted: #b2c7d7;
+  --primary-lightest: #27425a;
+  --primary: #94c9ef;
+  background: #122331;
+  color: var(--text-dark);
+}
+.dashboardContainer[data-night="true"] .mainContent { background: #122331; }

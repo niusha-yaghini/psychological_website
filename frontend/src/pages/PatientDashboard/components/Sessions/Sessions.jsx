@@ -1,3 +1,7 @@
+import DialogOverlay from "../../../../components/DialogOverlay";
+import { notify } from "../../../../components/notify";
+import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
+import { appointmentShape } from "../../../../demo/propTypes";
 import PropTypes from "prop-types";
 import { canCancelAppointment } from "../../../../demo/appointmentLifecycle";
 import { useState, useEffect } from "react";
@@ -52,7 +56,7 @@ function SessionsManagement({
   // ===== ثبت نظر =====
   const handleSubmitReview = async () => {
     if (!rating) {
-      alert("لطفاً امتیاز خود را انتخاب کنید.");
+      notify("لطفاً امتیاز خود را انتخاب کنید.");
       return;
     }
 
@@ -69,7 +73,7 @@ function SessionsManagement({
                   id: Date.now(),
                   rating: rating,
                   comment: comment.trim() || "", // ← خالی قبول میشه
-                  date: toPersianDigits(moment().format("jYYYY/jMM/jDD")),
+                  date: toPersianDigits(moment.utc(clinicWallTime()).format("jYYYY/jMM/jDD")),
                   doctorId: item.doctorId,
                   doctorName: item.doctor,
                   isApproved: false,
@@ -79,7 +83,7 @@ function SessionsManagement({
         ),
       ) === false) return;
 
-      alert("نظر شما با موفقیت ثبت شد و پس از تأیید نمایش داده می‌شود.");
+      notify("نظر شما ثبت شد.");
       handleCloseReviewModal();
     } finally {
       setIsSubmitting(false);
@@ -87,7 +91,7 @@ function SessionsManagement({
   };
 
   const [, setClockTick] = useState(0);
-  const now = moment();
+  const now = moment.utc(clinicWallTime());
 
   const upcomingSessions = appointments
     .filter((appointment) => getDisplayStatus(appointment, now) === "confirmed")
@@ -159,7 +163,7 @@ function SessionsManagement({
       setShowCancelModal(false);
       setSelectedAppointmentId(null);
       setCancelReason("");
-      alert("لغو این جلسه دیگر امکان‌پذیر نیست. زمان و وضعیت نوبت را بررسی کنید.");
+      notify("لغو این جلسه دیگر امکان‌پذیر نیست. زمان و وضعیت نوبت را بررسی کنید.");
       return;
     }
 
@@ -170,7 +174,7 @@ function SessionsManagement({
     setShowCancelModal(false);
     setSelectedAppointmentId(null);
     setCancelReason("");
-    alert("جلسه با موفقیت لغو شد.");
+    notify("جلسه با موفقیت لغو شد.");
   };
 
   // ============================================
@@ -375,7 +379,7 @@ function SessionsManagement({
             <div className={styles.emptyState}>
               <span className={styles.emptyIcon}>🎥</span>
               <h3>هیچ جلسه پیش‌رویی ندارید</h3>
-              <p>برای رزرو جلسه، به بخش "نوبت‌های من" بروید.</p>
+              <p>برای رزرو جلسه، به بخش «نوبت‌های من» بروید.</p>
             </div>
           ))}
 
@@ -423,14 +427,13 @@ function SessionsManagement({
 
                 {/* دکمه‌های اکشن */}
                 <div className={styles.sessionActions}>
-                  <button className={styles.btnViewRecord}>
-                    📹 مشاهده ضبط جلسه
-                  </button>
+                  <span>ضبط جلسه در دسترس نیست.</span>
 
                   {/* ===== دکمه ثبت نظر ===== */}
                   {session.hasReview ? (
                     <span className={styles.reviewSubmitted}>
-                      نظر شما ثبت شد.
+                      {{ PENDING: "نظر شما در انتظار بررسی است.", APPROVED: "نظر شما تأیید شد.",
+                        REJECTED: "نظر شما تأیید نشد." }[session.reviewStatus] || "امتیاز شما ثبت شد."}
                     </span>
                   ) : (
                     <button
@@ -454,7 +457,7 @@ function SessionsManagement({
 
       {/* ===== مودال لغو ===== */}
       {showCancelModal && (
-        <div className={styles.modalOverlay}>
+        <DialogOverlay label="لغو نوبت" className={styles.modalOverlay}>
           <div className={styles.cancelModal}>
             <div className={styles.modalHeader}>
               <h3>لغو نوبت</h3>
@@ -497,12 +500,12 @@ function SessionsManagement({
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
 
       {/* ===== مودال ثبت نظر ===== */}
       {showReviewModal && selectedSession && (
-        <div className={styles.modalOverlay}>
+        <DialogOverlay label="ثبت نظر" className={styles.modalOverlay}>
           <div className={styles.reviewModal}>
             {/* هدر */}
             <div className={styles.modalHeader}>
@@ -574,7 +577,7 @@ function SessionsManagement({
 
               {/* یادداشت */}
               <p className={styles.reviewNote}>
-                نظر شما پس از تأیید در صفحه اصلی سایت نمایش داده می‌شود.
+                متن نظر برای بررسی ثبت می‌شود و در صفحه عمومی نمایش داده نمی‌شود.
               </p>
             </div>
 
@@ -605,12 +608,18 @@ function SessionsManagement({
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
     </div>
   );
 }
 
-SessionsManagement.propTypes = { changeAppointmentStatus: PropTypes.func.isRequired };
+SessionsManagement.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  isSessionOngoing: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired, changeAppointmentStatus: PropTypes.func.isRequired };
 
 export default SessionsManagement;

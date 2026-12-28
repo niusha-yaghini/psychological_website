@@ -6,7 +6,8 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import mariadb from "mariadb";
 
-const existing = new URL(process.env.DATABASE_URL ?? "");
+const existing = new URL(process.env.TEST_DATABASE_URL ?? "");
+assert.ok(existing.pathname.endsWith("_test"), "Use a dedicated TEST_DATABASE_URL ending in _test");
 if (!["localhost", "127.0.0.1", "[::1]"].includes(existing.hostname)) {
   throw new Error("DATA-01 integration requires a local MySQL server.");
 }
@@ -49,6 +50,12 @@ try {
     WHERE REFERENCED_TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = 'DemoPatientAssignment'`)).length, 0);
   await admin.query(migration("20261120020000_remove_demo_roster"));
   await admin.query(migration("20261120030000_appointment_followups"));
+  await admin.query(migration("20261228000000_identity_checkout"));
+  await admin.query(migration("20261228010000_checkout_holds"));
+  await admin.query(migration("20261228020000_role_and_medication"));
+  await admin.query(migration("20261228030000_clinic_workflows"));
+  await admin.query(migration("20261228040000_reminders_and_decisions"));
+  await admin.query(migration("20261228050000_request_windows"));
   const retained = await admin.query("SELECT id, status, legacyStatus FROM Appointment ORDER BY id");
   assert.deepEqual(retained.map((row: { id: number; status: string; legacyStatus: string | null }) =>
     [row.id, row.status, row.legacyStatus]), [[1, "CANCELLED", "PENDING"], [2, "CANCELLED", "NO_SHOW"], [3, "COMPLETED", null]]);
@@ -82,7 +89,7 @@ function run(script: string[]) {
   assert.equal(result.status, 0, script.join(" "));
 }
 
-function probeProductionRoutes(expectedDoctors: number) {
+function probeProductionRoutes(expectedDoctors: number, seeded = false) {
   const probe = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", `
     import assert from "node:assert/strict";
     import { once } from "node:events";
@@ -98,7 +105,12 @@ function probeProductionRoutes(expectedDoctors: number) {
       assert.equal(response.status, 200);
       const { data } = await response.json();
       assert.equal(data.doctors.length, ${expectedDoctors});
-      if (${expectedDoctors} === 0) {
+      if (${seeded}) {
+        const { checkSchema } = await import("./src/services/readiness.ts");
+        await assert.rejects(checkSchema(true), /Development records/);
+        assert.ok(data.doctors.every(item => item.fullName.startsWith("Verified fixture ") && !("userId" in item)));
+        assert.ok(data.workshops.length > 0 && data.clinics.length > 0);
+      } else {
         assert.deepEqual(data.workshops, []);
         assert.deepEqual(data.podcasts, []);
         assert.deepEqual(data.clinics, []);
@@ -112,8 +124,8 @@ function probeProductionRoutes(expectedDoctors: number) {
 }
 
 function seedScript(name: "db:seed" | "db:seed:demo") {
-  const result = spawnSync(process.platform === "win32" ? "npm.cmd" : "npm", ["run", name], {
-    stdio: "inherit", shell: process.platform === "win32",
+  const result = spawnSync(process.execPath, [process.env.npm_execpath!, "run", name], {
+    stdio: "inherit",
   });
   assert.equal(result.status, 0);
 }
@@ -126,7 +138,8 @@ assert.equal(await prisma.demoIdentity.count(), 0);
 assert.equal(await prisma.patient.count(), 0);
 assert.equal(await prisma.appointment.count(), 0);
 seedScript("db:seed:demo");
-probeProductionRoutes(4);
+assert.equal(await prisma.doctor.count(), 4);
+probeProductionRoutes(0, true);
 const occupiedReset = spawnSync(process.execPath,
   ["--import", "tsx", "prisma/fresh-demo.ts", "--confirm"], { encoding: "utf8" });
 assert.equal(occupiedReset.status, 1);
@@ -594,9 +607,18 @@ try {
   assert.equal((await state(restart.id)).status, "CONFIRMED");
   runFreshWorkerProcess(grace, 2);
   assert.equal((await state(restart.id)).status, "NO_SHOW");
+  const { provisionClinician } = await import("../src/services/provision.service.js");
+  for (let i = 0; i < 4; i++) {
+    await provisionClinician({ phone: "900666123" + i, fullName:"Verified fixture " + i,
+      specialty:"fixture", pricePerHour:1000 });
+  }
+  probeProductionRoutes(4, true);
+  console.info("PASS production filters all seeded accounts, lists exactly four verified clinicians");
   console.info("PASS DATA-02 lifecycle boundaries, persistent catch-up, races, rollback and payment preservation.");
   console.info("PASS isolated MySQL migrations, public/demo seed, repeat/version/ownership/retired checks, and scoped HTTP workflows.");
 } finally {
   server.close();
   await prisma.$disconnect();
 }
+
+run(["--import", "tsx", "tests/bookingAvailability.integration.ts"]);

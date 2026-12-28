@@ -1,3 +1,4 @@
+import { notify } from "../../../../components/notify";
 import { canCancelAppointment, canCompleteAppointment, historicalDisposition, historicalLabels } from "../../../../demo/appointmentLifecycle";
 import PropTypes from "prop-types";
 import { useState, useMemo } from "react";
@@ -36,7 +37,7 @@ function AppointmentsManagement({
   const handleComplete = async (app) => {
     if (window.confirm(`آیا جلسه ${app.patient} برگزار شده است؟`)) {
       if (!await changeAppointmentStatus(app.id, app.status, "completed")) return;
-      alert(`جلسه ${app.patient} به عنوان برگزار شده ثبت شد.`);
+      notify(`جلسه ${app.patient} به عنوان برگزار شده ثبت شد.`);
     }
   };
 
@@ -48,7 +49,7 @@ function AppointmentsManagement({
       )
     ) {
       if (!await changeAppointmentStatus(app.id, app.status, "cancelled")) return;
-      alert(`جلسه ${app.patient} با موفقیت لغو شد.`);
+      notify(`جلسه ${app.patient} با موفقیت لغو شد.`);
     }
   };
 

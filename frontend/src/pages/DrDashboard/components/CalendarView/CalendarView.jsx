@@ -1,4 +1,8 @@
-import React, { useState, useMemo } from "react";
+import DialogOverlay from "../../../../components/DialogOverlay";
+import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
+import { appointmentShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useState, useMemo } from "react";
 import styles from "./CalendarView.module.css";
 
 // ============================================
@@ -27,11 +31,11 @@ function CalendarView({
   }, []);
 
   // ===== روزهای هفته =====
+  const todayJalali = moment.utc(clinicWallTime()).format("jYYYY/jMM/jDD");
   const weekDays = useMemo(() => {
-    const todayJalali = moment().format("jYYYY/jMM/jDD");
     const [y, m, d] = toEnglishDigits(todayJalali).split("/").map(Number);
 
-    const todayDate = moment(`${y}/${m}/${d}`, "jYYYY/jMM/jDD");
+    const todayDate = moment.utc(`${y}/${m}/${d}`, "jYYYY/jMM/jDD");
 
     // ===== تبدیل روز هفته میلادی به ترتیب ایرانی =====
     const gregorianDayOfWeek = todayDate.day();
@@ -70,7 +74,7 @@ function CalendarView({
     }
 
     return days;
-  }, [weekOffset]);
+  }, [weekOffset, moment, toEnglishDigits, toPersianDigits, todayJalali]);
 
   // ===== بازه‌ی نمایش هفته =====
   const weekRangeLabel = useMemo(() => {
@@ -90,7 +94,7 @@ function CalendarView({
     });
 
     return map;
-  }, [appointments, weekDays]);
+  }, [appointments, weekDays, toPersianDigits]);
 
   // ===== گرفتن رنگ بر اساس وضعیت =====
   const getStatusColorClass = (appointment) => {
@@ -223,7 +227,7 @@ function CalendarView({
       </div>
 
       {/* ===== گرید تقویم ===== */}
-      <div className={styles.calendarWrapper}>
+      <div className={styles.calendarWrapper} role="region" aria-label="تقویم هفتگی" tabIndex={0}>
         <div className={styles.calendarGrid}>
           {/* ===== ردیف هدر (روزها) ===== */}
           <div className={styles.calendarHeaderRow}>
@@ -328,7 +332,7 @@ function CalendarAppointmentModal({
   const statusInfo = getDisplayStatusInfo(displayStatus);
 
   return (
-    <div className={styles.modalOverlay} onClick={onClose}>
+    <DialogOverlay label="جزئیات جلسه" className={styles.modalOverlay} onClick={onClose}>
       <div
         className={styles.calendarAppointmentModal}
         onClick={(e) => e.stopPropagation()}
@@ -406,8 +410,25 @@ function CalendarAppointmentModal({
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   );
 }
+
+CalendarView.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  moment: PropTypes.func.isRequired,
+  toEnglishDigits: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getDisplayStatusInfo: PropTypes.func.isRequired,
+};
+
+CalendarAppointmentModal.propTypes = {
+  appointment: appointmentShape.isRequired,
+  onClose: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getDisplayStatusInfo: PropTypes.func.isRequired,
+};
 
 export default CalendarView;

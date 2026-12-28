@@ -1,3 +1,9 @@
+# Ravankook frontend
+
+Use [the project setup](../README.md). Vite 7 and React 18, strict port 5173. Run npm.cmd ci, npm.cmd run lint, npm.cmd test, then npm.cmd run build here. For the real-browser suite build with VITE_API_BASE_URL=/api and run npm.cmd run test:browser from backend with isolated MySQL. The selector branch requires Vite DEV and VITE_DEMO=true. No provider secrets belong in this application.
+
+## Original template notes
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

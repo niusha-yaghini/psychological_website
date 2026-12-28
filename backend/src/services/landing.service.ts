@@ -1,5 +1,8 @@
 import { prisma } from "../config/prisma.js";
 
+import { clinicNow } from "../utils/clinicDates.js";
+import { workshopStart } from "./workshop.service.js";
+
 function formatDuration(seconds: number | null): string {
   if (seconds === null) return "";
 
@@ -12,9 +15,11 @@ function formatDuration(seconds: number | null): string {
 }
 
 export async function getLandingData() {
+  const now = clinicNow();
   const [doctors, workshops, podcasts, clinics, siteSettings] =
     await Promise.all([
       prisma.doctor.findMany({
+        ...(process.env.NODE_ENV === "production" && { where: { user: { role: "DOCTOR" as const, isActive: true, isVerified: true, demoIdentity: null } } }),
         select: {
           id: true,
           fullName: true,
@@ -39,12 +44,14 @@ export async function getLandingData() {
       }),
 
       prisma.podcast.findMany({
+        where: { publishedAt: { lte: now } },
         orderBy: {
           publishedAt: "desc",
         },
       }),
 
       prisma.clinic.findMany({
+        select: { id: true, name: true, address: true, phone: true, phone2: true, workingHours: true, additionalHours: true, mapLink: true },
         orderBy: {
           id: "asc",
         },
@@ -57,12 +64,7 @@ export async function getLandingData() {
       }),
     ]);
 
-  // Doctor 4 is Dr. Leila in the current initial seed.
-  // const featuredDoctor =
-  //   doctors.find((doctor) => doctor.id === 4) ?? doctors[0] ?? null;
-
   return {
-    // doctor: featuredDoctor,
     doctors,
 
     workshops: workshops.map((workshop) => ({
@@ -78,19 +80,20 @@ export async function getLandingData() {
       image: workshop.image,
       tags: Array.isArray(workshop.tags) ? workshop.tags : [],
       syllabus: workshop.syllabus,
-      isUpcoming: workshop.isUpcoming,
+      isUpcoming: workshop.isUpcoming && (workshopStart(workshop) ?? workshop.scheduledAt) > now,
+      registrationOpen: workshop.registrationOpen && workshop.isUpcoming && workshop.price === 0 &&
+        (workshop.capacity ?? 0) > 0 && (workshopStart(workshop)?.valueOf() ?? 0) > +now,
     })),
 
-    podcasts: podcasts.map((podcast) => ({
+    podcasts: podcasts.map((podcast, index) => ({
       id: podcast.id,
       title: podcast.title,
       description: podcast.description,
       date: podcast.publishedAt.toISOString(),
       duration: formatDuration(podcast.durationSeconds),
-      // image: podcast.coverImage,
       audioUrl: podcast.audioUrl,
       episodes: podcast.episodeNumber,
-      isLatest: podcast.isLatest,
+      isLatest: index === 0,
     })),
 
     clinics,

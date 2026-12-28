@@ -1,10 +1,13 @@
+import Feedback from "../components/Feedback";
+import { demo, session, logoutAccount, requestCode, verifyCode } from "../services/auth.service";
 import { bookingFailureMessage } from "./bookingAvailability";
 import PropTypes from "prop-types";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import Login from "../pages/Auth/Login/Login";
-import PatientDashboard from "../pages/PatientDashboard/PatientDashboard";
-import DoctorDashboard from "../pages/DrDashboard/DrDashboard";
+import { lazy } from "react";
+const PatientDashboard = lazy(() => import("../pages/PatientDashboard/PatientDashboard"));
+const DoctorDashboard = lazy(() => import("../pages/DrDashboard/DrDashboard"));
 import { fetchBookingSlots, fetchWorkspace, loginDemo } from "./workspace.service";
 import { clearDemoSelection, readDemoSelection, saveDemoSelection } from "./demoSession";
 import { appointmentCommands, notificationCommands, patientCommands, preferenceCommands, progressCommands, submitAppointmentStatus } from "./workspaceCommands";
@@ -17,17 +20,21 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
   const [bookingError, setBookingError] = useState("");
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [viewPreferences, setViewPreferences] = useState({});
+  const [stale, setStale] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const logout = () => {
-    clearDemoSelection(sessionStorage);
+  const logout = async () => {
+    if (demo) clearDemoSelection(sessionStorage);
+    else {
+      try { await logoutAccount(account?.userId); }
+      catch { setError("خروج انجام نشد. دوباره تلاش کنید."); return; }
+    }
     active.current = null;
     setAccount(null);
     setData(null);
     setError("");
     setBookingError("");
-    setViewPreferences({});
     clearOnboarding();
     window.location.replace("/");
   };
@@ -48,34 +55,33 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     return queue.current;
   };
 
-  const login = async (phone) => {
-    const match = await loginDemo(phone);
-    saveDemoSelection(sessionStorage, phone);
+  const enter = (match, phone) => {
+    if (demo) saveDemoSelection(sessionStorage, phone);
     const selection = { phone, data: null };
+    setError("");
+    setStale(false);
     active.current = selection;
     clearOnboarding();
     setData(null);
-    setViewPreferences({});
     setAccount(match);
-    navigate(match.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard", { replace: true });
-    void refresh(selection);
+    navigate(match.role === "PATIENT" ? (location.state?.workshops ? "/#workshops" : "/patient-dashboard") : "/doctor-dashboard", { replace: true });
     return true;
   };
 
   useEffect(() => {
     let cancelled = false;
     async function restore() {
-      const phone = readDemoSelection(sessionStorage);
+      let phone = demo ? readDemoSelection(sessionStorage) : null;
       try {
-        if (!phone) return;
-        const match = await loginDemo(phone);
-        const snapshot = await fetchWorkspace(phone);
+        if (demo && !phone) return;
+        const match = demo ? await loginDemo(phone) : await session();
+        if (!demo) phone = match.userId;
         if (cancelled) return;
-        active.current = { phone, data: snapshot };
-        setData(snapshot);
+        active.current = { phone, data: null };
         setAccount(match);
-      } catch {
-        if (!cancelled) clearDemoSelection(sessionStorage);
+      } catch (error) {
+        if (!cancelled && demo) clearDemoSelection(sessionStorage);
+        if (!cancelled && !demo && error.status !== 401) setError(error.message);
       } finally {
         if (!cancelled) setRestoring(false);
       }
@@ -99,7 +105,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
         snapshot = await fetchWorkspace(selection.phone, commands);
       } catch (error) {
         if (!booking) throw error;
-        if (active.current === selection) setBookingError(bookingFailureMessage(error.code));
+        if (active.current === selection) setBookingError(demo || error.code?.endsWith("OVERLAP") ? bookingFailureMessage(error.code) : error.message);
         return false;
       }
       if (selection !== active.current) return false;
@@ -107,8 +113,8 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
       setData(snapshot);
       setError("");
       return true;
-    }).catch(() => {
-      if (selection === active.current) setError("ذخیره تغییرات امکان‌پذیر نیست. دوباره تلاش کنید.");
+    }).catch(error => {
+      if (selection === active.current) setError(error.status ? error.message : "ذخیره تغییرات امکان‌پذیر نیست. دوباره تلاش کنید.");
       return false;
     });
     return queue.current;
@@ -139,12 +145,18 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     return queue.current;
   };
 
+  const dashboardActive = ["/patient-dashboard", "/doctor-dashboard"].includes(location.pathname.replace(/\/+$/, "").toLowerCase());
   useEffect(() => {
-    if (!account) return;
+    if (!account || !dashboardActive) return;
     const selection = active.current;
     let stopped = false;
     let timer;
+    let loading = false;
     async function poll() {
+      if (loading || stopped) return;
+      clearTimeout(timer);
+      if (document.hidden) { timer = setTimeout(poll, 15_000); return; }
+      loading = true;
       queue.current = queue.current.then(async () => {
         if (stopped || selection !== active.current) return;
         try {
@@ -153,28 +165,47 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
           const recoveringInitialLoad = !selection.data;
           selection.data = snapshot;
           setData(snapshot);
+          setStale(false);
           if (recoveringInitialLoad) setError("");
         } catch {
-          // Keep the last snapshot. The next poll retries without hiding action errors.
+          if (!stopped && !selection.data) setError("دریافت داده‌های پنل امکان‌پذیر نیست.");
+          else if (!stopped) setStale(true);
         }
       });
       await queue.current;
+      loading = false;
       if (!stopped) timer = setTimeout(poll, 15_000);
     }
-    timer = setTimeout(poll, 15_000);
+    timer = setTimeout(poll, selection.data ? 15_000 : 0);
+    document.addEventListener('visibilitychange', poll);
     return () => {
+      document.removeEventListener('visibilitychange', poll);
       stopped = true;
       clearTimeout(timer);
     };
-  }, [account]);
+  }, [account, dashboardActive]);
 
-  const routes = { login: <Login onDemoLogin={login} /> };
+  const verification = purpose => ({
+    onRequestCode: phone => requestCode(phone, purpose),
+    onVerified: async input => {
+      const match = await verifyCode({ ...input, purpose });
+      enter(match, match.userId);
+    },
+  });
+  const routes = demo
+    ? { login: <Login onDemoLogin={async phone => enter(await loginDemo(phone), phone)} /> }
+    : { login: <>{!account && error && <p role="alert">{error}</p>}<Login {...verification("login")} /></>, signup: verification("signup") };
   if (restoring) {
-    const loading = <p role="status">در حال بررسی ورود نمایشی…</p>;
+    const loading = <p role="status">در حال بررسی ورود…</p>;
     return renderRoutes({ login: loading, patient: loading, doctor: loading });
   }
   if (!account) return renderRoutes(routes);
 
+  if (!demo) {
+    routes.account = account;
+    routes.destination = account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard";
+    routes.login = <Navigate to={routes.destination} replace />;
+  }
   let dashboard;
   if (!data) {
     dashboard = error ? (
@@ -186,23 +217,22 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     ) : <p role="status">در حال دریافت داده‌های پنل…</p>;
   } else {
     const updatePreference = (key, update) => {
-      if (key === "notificationCreatedAt" || key === "readNotificationIds") {
-        setViewPreferences((previous) => ({ ...previous, [key]: typeof update === "function" ? update(previous[key]) : update }));
-        return;
-      }
       return commit((fresh) => preferenceCommands(fresh.preferences, key, update));
     };
     const shared = {
       ...data,
+      userId: demo ? undefined : account.userId,
       changeAppointmentStatus,
       setAppointments: (update) => commit((fresh) => appointmentCommands(fresh.appointments, update)),
       setNotifications: (update) => commit((fresh) => notificationCommands(fresh.notifications, update)),
-      preferences: { ...data.preferences, ...viewPreferences },
+      preferences: data.preferences,
       updatePreference,
       onLogout: logout,
     };
     dashboard = (
       <>
+        <Feedback />
+        {stale && <p role="status">به‌روزرسانی پنل انجام نشد. تلاش دوباره ادامه دارد.</p>}
         {error && <p role="alert" dir="rtl">{error}</p>}
         {account.role === "PATIENT" ? (
           <PatientDashboard key={account.userId} {...shared}
@@ -214,6 +244,8 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
           />
         ) : (
           <DoctorDashboard key={account.userId} {...shared}
+            saveSchedule={row => commit(() => [{ kind: "schedule", row }])}
+            saveProfile={row => commit(() => [{ kind: "doctor-profile", row }])}
             setPatients={(update) => commit((fresh) => patientCommands(fresh.patients, update))}
           />
         )}

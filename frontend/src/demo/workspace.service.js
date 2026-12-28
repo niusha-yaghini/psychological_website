@@ -1,14 +1,16 @@
+import { demo, protectedRequest } from "../services/auth.service";
 import { apiRequest } from "../services/api";
 
 export async function fetchBookingSlots(phone, signal) {
-  const { data } = await apiRequest("/dev-auth/availability", {
+  const { data } = demo ? await apiRequest("/dev-auth/availability", {
     headers: { "X-Demo-Phone": phone }, signal,
-  });
+  }) : await protectedRequest(phone, "availability", { signal });
   if (!Array.isArray(data)) throw new Error("Invalid booking availability.");
   return data;
 }
 
 export async function loginDemo(phone) {
+  if (!import.meta.env.DEV) throw new Error("ورود مجاز نیست.");
   const { data } = await apiRequest("/dev-auth/login", {
     method: "POST",
     body: JSON.stringify({ phone }),
@@ -21,10 +23,21 @@ export async function loginDemo(phone) {
 }
 
 export async function fetchWorkspace(phone, commands) {
-  const { data } = await apiRequest("/dev-auth/workspace", {
+  if (!demo && commands?.[0]?.kind === "booking") {
+    const { data } = await protectedRequest(phone, "checkout", {
+      method: "POST", body: JSON.stringify(commands[0].row),
+    });
+    if (data.status !== "PAID") {
+      if (data.redirect) window.location.assign(data.redirect);
+      throw new Error("پرداخت در انتظار تأیید است.");
+    }
+    commands = undefined;
+  }
+  const write = commands ? { method: "PATCH", body: JSON.stringify(commands) } : {};
+  const { data } = demo ? await apiRequest("/dev-auth/workspace", {
     headers: { "X-Demo-Phone": phone },
-    ...(commands && { method: "PATCH", body: JSON.stringify(commands) }),
-  });
+    ...write,
+  }) : await protectedRequest(phone, "workspace", write);
   if (!data || !Array.isArray(data.appointments) || !Array.isArray(data.notifications) ||
       !data.profile || !data.preferences) {
     throw new Error("داده‌های پنل نامعتبر است.");

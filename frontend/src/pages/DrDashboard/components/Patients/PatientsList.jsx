@@ -1,4 +1,8 @@
-import React, { useState, useMemo, useEffect } from "react";
+import DialogOverlay from "../../../../components/DialogOverlay";
+import { notify } from "../../../../components/notify";
+import { patientShape, appointmentShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useState, useMemo, useEffect } from "react";
 
 import styles from "./PatientsList.module.css";
 
@@ -110,7 +114,7 @@ function PatientsList({
       noShow,
     };
     // }, [patientAppointments]);
-  }, [patientAppointments, getDisplayStatus]);
+  }, [patientAppointments, getDisplayStatus, selectedPatient]);
 
   // ===== یادداشت‌های بیمار (از جلسات) =====
   const patientSessionNotes = useMemo(() => {
@@ -141,7 +145,7 @@ function PatientsList({
   // ===== ذخیره یادداشت =====
   const handleSaveNote = async () => {
     if (!noteInput.trim()) {
-      alert("لطفاً متن یادداشت را وارد کنید.");
+      notify("لطفاً متن یادداشت را وارد کنید.");
       return;
     }
 
@@ -165,7 +169,7 @@ function PatientsList({
     setShowNoteModal(false);
     setNoteInput("");
     setSelectedAppointmentForNote(null);
-    alert("یادداشت با موفقیت ذخیره شد.");
+    notify("یادداشت با موفقیت ذخیره شد.");
   };
 
   // ===== ذخیره توضیحات کلی =====
@@ -186,7 +190,7 @@ function PatientsList({
       ),
     ) === false) return;
 
-    alert("توضیحات با موفقیت ذخیره شد.");
+    notify("توضیحات با موفقیت ذخیره شد.");
   };
 
   // ===== وقتی بیمار عوض میشه، مقدار textarea رو ست کن =====
@@ -197,6 +201,14 @@ function PatientsList({
       setGeneralNotesInput("");
     }
   }, [selectedPatient]);
+
+  const changeMedication = async (med, status) => {
+    const label = status === "completed" ? "اتمام دوره" : "قطع مصرف";
+    if (!window.confirm("آیا " + label + " برای «" + med.name + "» ثبت شود؟")) return;
+    await setPatients(prev => prev.map(p => p.id !== selectedPatient.id ? p : {
+      ...p, medications: p.medications.map(item => item.id === med.id ? { ...item, status } : item),
+    }));
+  };
 
   const handleOpenMedicationModal = () => {
     setMedicationForm({
@@ -218,35 +230,28 @@ function PatientsList({
 
     // اعتبارسنجی
     if (!medicationForm.name.trim()) {
-      alert("لطفاً نام دارو را وارد کنید.");
+      notify("لطفاً نام دارو را وارد کنید.");
       return;
     }
     if (!medicationForm.dosage.trim()) {
-      alert("لطفاً دوز دارو را وارد کنید.");
+      notify("لطفاً دوز دارو را وارد کنید.");
       return;
     }
     if (!medicationForm.frequency.trim()) {
-      alert("لطفاً نحوه‌ی مصرف را وارد کنید.");
+      notify("لطفاً نحوه‌ی مصرف را وارد کنید.");
       return;
     }
     if (!medicationForm.startDate) {
-      alert("لطفاً تاریخ شروع را انتخاب کنید.");
+      notify("لطفاً تاریخ شروع را انتخاب کنید.");
       return;
     }
     if (!medicationForm.prescribedBy.trim()) {
-      alert("لطفاً نام تجویزکننده را وارد کنید.");
+      notify("لطفاً نام تجویزکننده را وارد کنید.");
       return;
     }
 
     // ===== ساخت آبجکت دارو =====
-    const currentMeds = selectedPatient.medications || [];
-    const newId =
-      currentMeds.length > 0
-        ? Math.max(...currentMeds.map((m) => m.id)) + 1
-        : 1;
-
     const newMedication = {
-      id: newId,
       name: medicationForm.name.trim(),
       dosage: medicationForm.dosage.trim(),
       frequency: medicationForm.frequency.trim(),
@@ -272,7 +277,7 @@ function PatientsList({
     ) === false) return;
 
     setShowMedicationModal(false);
-    alert("دارو با موفقیت اضافه شد.");
+    notify("دارو با موفقیت اضافه شد.");
   };
 
 
@@ -573,6 +578,10 @@ function PatientsList({
                                 <label>تجویزکننده</label>
                                 <p>{med.prescribedBy}</p>
                               </div>
+                              {med.status === "active" && <div className={styles.medicationItemFull}>
+                                <button className={styles.btnAddMedication} onClick={() => changeMedication(med, "completed")}>ثبت اتمام دوره</button>
+                                <button className={styles.btnAddMedication} onClick={() => changeMedication(med, "stopped")}>ثبت قطع مصرف</button>
+                              </div>}
                               {med.notes && (
                                 <div className={styles.medicationItemFull}>
                                   <label>توضیحات</label>
@@ -932,7 +941,7 @@ function PatientsList({
 
       {/* ===== مودال یادداشت جلسه ===== */}
       {showNoteModal && selectedAppointmentForNote && (
-        <div className={styles.modalOverlay}>
+        <DialogOverlay label="یادداشت جلسه" className={styles.modalOverlay}>
           <div className={styles.noteModal}>
             <div className={styles.modalHeader}>
               <h3>📝 یادداشت جلسه</h3>
@@ -1003,11 +1012,11 @@ function PatientsList({
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
       {/* ===== مودال افزودن دارو ===== */}
       {showMedicationModal && selectedPatient && (
-        <div className={styles.modalOverlay}>
+        <DialogOverlay label="افزودن دارو" className={styles.modalOverlay}>
           <div className={styles.addModal}>
             <div className={styles.modalHeader}>
               <h3>افزودن دارو</h3>
@@ -1121,13 +1130,7 @@ function PatientsList({
                     type="text"
                     className={styles.formInput}
                     placeholder="نام پزشک"
-                    value={medicationForm.prescribedBy}
-                    onChange={(e) =>
-                      setMedicationForm((prev) => ({
-                        ...prev,
-                        prescribedBy: e.target.value,
-                      }))
-                    }
+                    value={medicationForm.prescribedBy} readOnly
                   />
                 </div>
                 <div className={styles.formGroup}>
@@ -1182,11 +1185,24 @@ function PatientsList({
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
 
     </div>
   );
 }
+
+PatientsList.propTypes = {
+  patients: PropTypes.arrayOf(patientShape).isRequired,
+  setPatients: PropTypes.func.isRequired,
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  moment: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getDisplayStatusInfo: PropTypes.func.isRequired,
+  doctorName: PropTypes.string,
+};
 
 export default PatientsList;

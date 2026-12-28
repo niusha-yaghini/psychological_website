@@ -1,4 +1,4 @@
-import React from "react";
+import PropTypes from "prop-types";
 import styles from "./PatientSettings.module.css";
 
 // ============================================
@@ -69,7 +69,7 @@ function PatientSettings({
       <div className={styles.settingsSection}>
         <h3>اعلان‌ها و یادآوری‌ها</h3>
         <p className={styles.sectionDescription}>
-          تنظیمات مربوط به یادآوری جلسات، تمارین و پیام‌ها
+          یادآوری جلسه داخل پنل فعال می‌شود. گزینه‌های تمرین، پیام و گزارش هفتگی فعلاً فقط ترجیحات شما را ذخیره می‌کنند و ارسال پیامک یا ایمیل فعال نیست.
         </p>
 
         {/* یادآوری جلسات */}
@@ -78,12 +78,13 @@ function PatientSettings({
             <div className={styles.settingInfo}>
               <div>
                 <h4>یادآوری جلسات</h4>
-                <p>ارسال پیامک یادآوری قبل از جلسات</p>
+                <p>یک اعلان در همین پنل پیش از هر جلسه دریافت کنید.</p>
               </div>
             </div>
             <label className={styles.switch}>
               <input
                 type="checkbox"
+                aria-label="یادآوری جلسات"
                 checked={notificationSettings.sessionReminder.enabled}
                 onChange={() => toggleSetting("sessionReminder", "enabled")}
               />
@@ -93,22 +94,6 @@ function PatientSettings({
 
           {notificationSettings.sessionReminder.enabled && (
             <div className={styles.settingOptions}>
-              <div className={styles.optionGroup}>
-                <span className={styles.optionLabel}>روش ارسال:</span>
-                <div className={styles.methodButtons}>
-                  <button
-                    className={`${styles.methodBtn} ${
-                      notificationSettings.sessionReminder.method === "sms"
-                        ? styles.active
-                        : ""
-                    }`}
-                    onClick={() => changeMethod("sessionReminder", "sms")}
-                  >
-                    پیامک
-                  </button>
-                </div>
-              </div>
-
               <div className={styles.optionGroup}>
                 <span className={styles.optionLabel}>زمان یادآوری:</span>
                 <div className={styles.timingButtons}>
@@ -282,6 +267,7 @@ function PatientSettings({
             <label className={styles.switch}>
               <input
                 type="checkbox"
+                aria-label="حالت شب"
                 checked={displaySettings.darkMode}
                 onChange={() =>
                   setDisplaySettings((prev) => ({
@@ -295,6 +281,14 @@ function PatientSettings({
           </div>
         </div>
 
+        <div className={styles.settingCard}>
+          <label className={styles.settingHeader}>
+            نمایش پیام‌های خوانده‌شده
+            <input type="checkbox" checked={displaySettings.showReadNotifications}
+              onChange={() => setDisplaySettings(prev => ({...prev, showReadNotifications: !prev.showReadNotifications}))}/>
+          </label>
+          <p>با خاموش کردن این گزینه، فقط پیام‌های خوانده‌نشده نمایش داده می‌شوند.</p>
+        </div>
         <div className={styles.settingCard}>
           <div className={styles.settingHeader}>
             <div className={styles.settingInfo}>
@@ -315,6 +309,7 @@ function PatientSettings({
                 فارسی
               </button>
               <button
+                disabled title="در دسترس نیست"
                 className={`${styles.langBtn} ${
                   displaySettings.language === "en" ? styles.active : ""
                 }`}
@@ -332,17 +327,17 @@ function PatientSettings({
       {/* ===== بخش امنیت ===== */}
       <div className={styles.settingsSection}>
         <h3>امنیت</h3>
-        <p className={styles.sectionDescription}>مدیریت رمز عبور و دسترسی‌ها</p>
+        <p className={styles.sectionDescription}>ورود به حساب با کد یک‌بارمصرف انجام می‌شود.</p>
 
         <div className={styles.settingCard}>
           <div className={styles.settingHeader}>
             <div className={styles.settingInfo}>
               <div>
                 <h4>تغییر شماره موبایل</h4>
-                <p>شماره موبایل خود را تغییر دهید</p>
+                <p>برای تغییر شماره ورود با پشتیبانی کلینیک تماس بگیرید.</p>
               </div>
             </div>
-            <button className={styles.actionBtn}>تغییر</button>
+            <button disabled className={styles.actionBtn}>تغییر</button>
           </div>
         </div>
       </div>
@@ -351,13 +346,19 @@ function PatientSettings({
       <div className={styles.dangerSection}>
         <h4>هشدار</h4>
         <p>
-          با حذف حساب کاربری، تمام اطلاعات شما به صورت دائمی پاک خواهد شد و قابل
-          بازیابی نیست.
+          برای بررسی درخواست حذف حساب و وضعیت سوابق درمانی با کلینیک تماس بگیرید.
         </p>
-        <button className={styles.deleteAccountBtn}>🗑️ حذف حساب کاربری</button>
+        <button disabled className={styles.deleteAccountBtn}>🗑️ حذف حساب کاربری</button>
       </div>
     </div>
   );
 }
+
+PatientSettings.propTypes = {
+  notificationSettings: PropTypes.objectOf(PropTypes.shape({ enabled: PropTypes.bool, method: PropTypes.string, timing: PropTypes.number })).isRequired,
+  setNotificationSettings: PropTypes.func.isRequired,
+  displaySettings: PropTypes.shape({ darkMode: PropTypes.bool, showReadNotifications: PropTypes.bool, language: PropTypes.string }).isRequired,
+  setDisplaySettings: PropTypes.func.isRequired,
+};
 
 export default PatientSettings;

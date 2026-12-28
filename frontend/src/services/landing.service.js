@@ -69,7 +69,7 @@ export async function getLandingData() {
       episodes: typeof podcast.episodes === "number" ? podcast.episodes : null,
     })),
     socialMedia: Object.fromEntries(
-      Object.entries(socialMedia).filter(([, value]) => typeof value === "string" || value === null),
+      Object.entries(socialMedia).filter(([key, value]) => value === null || (typeof value === "string" && (["phone","phone2","email"].includes(key) || /^https:\/\//i.test(value)))),
     ),
   };
 }

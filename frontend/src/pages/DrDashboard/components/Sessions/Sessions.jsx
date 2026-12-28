@@ -1,5 +1,10 @@
+import DialogOverlay from "../../../../components/DialogOverlay";
+import { notify } from "../../../../components/notify";
+import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
+import { appointmentShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
 
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import styles from "./Sessions.module.css";
 
 // ============================================
@@ -7,6 +12,7 @@ import styles from "./Sessions.module.css";
 // ============================================
 // function SessionsManagement({ appointments, setAppointments }) {
 function SessionsManagement({
+  changeAppointmentStatus,
   appointments,
   setAppointments,
   getDisplayStatus,
@@ -45,7 +51,7 @@ function SessionsManagement({
         const momentB = getAppointmentMoment(b);
         return momentA - momentB; // نزدیک‌ترین اول
       });
-  }, [appointments]);
+  }, [appointments, getAppointmentMoment, getDisplayStatus]);
 
   // ===== تاریخچه جلسات: completed =====
   const pastSessions = useMemo(() => {
@@ -59,7 +65,7 @@ function SessionsManagement({
         const momentB = getAppointmentMoment(b);
         return momentB - momentA; // جدیدترین اول
       });
-  }, [appointments]);
+  }, [appointments, getAppointmentMoment, getDisplayStatus]);
 
   // ===== جلسه بعدی =====
   const nextSession = upcomingSessions[0] || null;
@@ -77,7 +83,7 @@ function SessionsManagement({
     if (!targetMoment.isValid()) return;
 
     const updateTimer = () => {
-      const now = moment();
+      const now = moment.utc(clinicWallTime());
       const diff = targetMoment.diff(now, "seconds");
 
       if (diff <= 0) {
@@ -100,37 +106,29 @@ function SessionsManagement({
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [nextSession?.id]);
+  }, [nextSession, moment, getAppointmentMoment]);
 
   // ==========================================
   // توابع
   // ==========================================
 
   const handleStartSession = (session) => {
-    if (window.confirm(`آیا مایل به شروع جلسه ${session.patient} هستید؟`)) {
-      if (session.isOnline) {
-        alert("جلسه شروع شد.");
-      } else {
-        alert("این جلسه به صورت حضوری برگزار می‌شود.");
-      }
-    }
-  };
-
-  const handleEndSession = (sessionId) => {
-    if (window.confirm("آیا جلسه به پایان رسیده است؟")) {
-      alert("جلسه با موفقیت به پایان رسید.");
+    if (session.isOnline && /^https:\/\//i.test(session.meetingLink ?? "")) {
+      window.open(session.meetingLink, "_blank", "noopener,noreferrer");
+    } else {
+      notify(session.isOnline ? "لینک معتبر جلسه ثبت نشده است." : "این جلسه حضوری است.");
     }
   };
 
   // ===== ذخیره لینک جلسه =====
   const handleSaveMeetingLink = async (session) => {
     if (!linkInput.trim()) {
-      alert("لطفاً لینک جلسه را وارد کنید.");
+      notify("لطفاً لینک جلسه را وارد کنید.");
       return;
     }
 
-    if (!linkInput.startsWith("http")) {
-      alert("لطفاً لینک معتبر وارد کنید (با http یا https).");
+    if (!linkInput.trim().startsWith("https://")) {
+      notify("لطفاً لینک معتبر وارد کنید (با https).");
       return;
     }
 
@@ -144,7 +142,7 @@ function SessionsManagement({
 
     setLinkInput("");
     setIsEditingLink(false);
-    alert("لینک جلسه با موفقیت ذخیره شد.");
+    notify("لینک جلسه با موفقیت ذخیره شد.");
   };
 
   // ===== باز کردن مودال یادداشت =====
@@ -157,7 +155,7 @@ function SessionsManagement({
   // ===== ذخیره یادداشت =====
   const handleSaveNote = async () => {
     if (!noteInput.trim()) {
-      alert("لطفاً متن یادداشت را وارد کنید.");
+      notify("لطفاً متن یادداشت را وارد کنید.");
       return;
     }
 
@@ -170,8 +168,8 @@ function SessionsManagement({
                 summary: noteInput.trim(),
                 createdAt:
                   item.sessionNotes?.createdAt ||
-                  toPersianDigits(moment().format("jYYYY/jMM/jDD")),
-                updatedAt: toPersianDigits(moment().format("jYYYY/jMM/jDD")),
+                  toPersianDigits(moment.utc(clinicWallTime()).format("jYYYY/jMM/jDD")),
+                updatedAt: toPersianDigits(moment.utc(clinicWallTime()).format("jYYYY/jMM/jDD")),
               },
             }
           : item,
@@ -181,7 +179,7 @@ function SessionsManagement({
     setShowNoteModal(false);
     setNoteInput("");
     setSelectedSessionForNote(null);
-    alert("یادداشت با موفقیت ذخیره شد.");
+    notify("یادداشت با موفقیت ذخیره شد.");
   };
 
   // ==========================================
@@ -351,6 +349,9 @@ function SessionsManagement({
                 </>
               )}
 
+              {isNextOngoing && nextSession.meetingLink && (
+                <button className={styles.btnJoinSession} onClick={() => handleStartSession(nextSession)}>ورود به جلسه</button>
+              )}
               {/* تایمر */}
               {timeLeft && (
                 <div className={styles.nextSessionTimer}>
@@ -461,13 +462,14 @@ function SessionsManagement({
                       ) : (
                         <button
                           className={styles.btnCancelSession}
-                          onClick={() => {
+                          onClick={async () => {
                             if (
                               window.confirm(
                                 `آیا از لغو جلسه ${session.patient} اطمینان دارید؟`,
                               )
                             ) {
-                              alert(`❌ جلسه ${session.patient} لغو شد.`);
+                              if (!await changeAppointmentStatus(session.id, session.status, "cancelled")) return;
+                              notify(`❌ جلسه ${session.patient} لغو شد.`);
                             }
                           }}
                         >
@@ -558,9 +560,7 @@ function SessionsManagement({
 
                 {/* ===== دکمه‌های اکشن ===== */}
                 <div className={styles.sessionActions}>
-                  <button className={styles.btnViewRecord}>
-                    مشاهده ضبط جلسه
-                  </button>
+                  <span>ضبط جلسه در دسترس نیست.</span>
                   <button
                     className={styles.btnNote}
                     onClick={() => handleOpenNoteModal(session)}
@@ -583,7 +583,7 @@ function SessionsManagement({
 
       {/* ===== مودال یادداشت جلسه ===== */}
       {showNoteModal && selectedSessionForNote && (
-        <div className={styles.modalOverlay}>
+        <DialogOverlay label="یادداشت جلسه" className={styles.modalOverlay}>
           <div className={styles.noteModal}>
             <div className={styles.modalHeader}>
               <h3>📝 یادداشت جلسه</h3>
@@ -650,7 +650,7 @@ function SessionsManagement({
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
       {/* ===== مودال تنظیم لینک جلسه ===== */}
       {/* {showLinkModal && selectedSessionForLink && (
@@ -717,6 +717,17 @@ function SessionsManagement({
     </div>
   );
 }
+
+SessionsManagement.propTypes = {
+  changeAppointmentStatus: PropTypes.func.isRequired,
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+  getTypeLabel: PropTypes.func.isRequired,
+  moment: PropTypes.func.isRequired,
+};
 
 export default SessionsManagement;
 

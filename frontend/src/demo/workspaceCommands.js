@@ -68,9 +68,13 @@ export function patientCommands(current, update) {
       changes.push(command("patient-note", { patientId: row.id, content: row.doctorNotes }));
     }
     if (row.medications !== previous.medications) {
-      const ids = new Set(previous.medications.map(({ id }) => id));
+      const existing = new Map(previous.medications.map(item => [item.id, item]));
       for (const medication of row.medications) {
-        if (!ids.has(medication.id)) changes.push(command("medication", { ...medication, patientId: row.id }));
+        if (medication.id == null || !existing.has(medication.id)) {
+          changes.push(command("medication", { ...medication, patientId: row.id }));
+        } else if (existing.get(medication.id).status !== medication.status) {
+          changes.push(command("medication-status", { id: medication.id, patientId: row.id, status: medication.status }));
+        }
       }
     }
     return changes;
@@ -86,6 +90,9 @@ export function progressCommands(current, update) {
 
 export function notificationCommands(current, update) {
   const updated = new Map(apply(current, update).map(({ id, isRead }) => [id, isRead]));
+  if (current.length > 100 && current.every(({ id }) => updated.get(id) === true)) {
+    return [command("notifications-read", { through: current.reduce((max, item) => Math.max(max, item.id), 0) })];
+  }
   return current.filter(({ id, isRead }) => updated.has(id) && updated.get(id) !== isRead)
     .map(({ id }) => command("notification", { id, isRead: updated.get(id) }));
 }

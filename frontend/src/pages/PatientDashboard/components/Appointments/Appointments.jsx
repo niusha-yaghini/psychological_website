@@ -1,8 +1,11 @@
+import DialogOverlay from "../../../../components/DialogOverlay";
+import { notify } from "../../../../components/notify";
+import { demo } from "../../../../services/auth.service";
 import { historicalDisposition, historicalLabels } from "../../../../demo/appointmentLifecycle";
 import PropTypes from "prop-types";
-import { bookingSlotShape } from "../../../../demo/propTypes";
+import { bookingSlotShape, appointmentShape, doctorShape } from "../../../../demo/propTypes";
 import { slotsForClinician } from "../../../../demo/bookingAvailability";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import styles from "./Appointments.module.css";
 
 import moment from "moment-jalaali";
@@ -17,6 +20,7 @@ moment.loadPersian({
 // COMPONENT: Appointments Content
 // ============================================
 function AppointmentsManagement({
+  payments = [],
   appointments,
   setAppointments,
   changeAppointmentStatus,
@@ -34,18 +38,8 @@ function AppointmentsManagement({
     isCancelDisabled,
     isAppointmentPast,
     isNotCompleted,
-    timeToMinutes,
-    areTimesConsecutive,
-    canAddTime,
-    getDateFromWeekDay,
-    getDayOfMonthFromWeekDay,
-    isDayPast,
-    isTimeSelectable,
-    isTimeAlreadyBooked,
     formatPrice,
-    WEEK_DAYS_ORDER,
     toEnglishDigits,
-    confirmIcon,
   } = helpers;
 
   const [activeFilter, setActiveFilter] = useState("all");
@@ -145,13 +139,13 @@ function AppointmentsManagement({
 
     // ===== اگه منقضی شده یا انجام نشده، نمیشه لغو کرد =====
     if (displayStatus !== "confirmed") {
-      alert("امکان لغو این نوبت وجود ندارد.");
+      notify("امکان لغو این نوبت وجود ندارد.");
       return;
     }
 
     // ===== چک کردن قانون ۲۴ ساعت =====
     if (!canCancel(appointment)) {
-      alert("برای لغو نوبت باید بیش از ۲۴ ساعت باقی مانده باشد.");
+      notify("برای لغو نوبت باید بیش از ۲۴ ساعت باقی مانده باشد.");
       return;
     }
 
@@ -171,7 +165,7 @@ function AppointmentsManagement({
     setShowCancelModal(false);
     setSelectedAppointmentId(null);
     setCancelReason("");
-    alert("نوبت با موفقیت لغو شد.");
+    notify("نوبت با موفقیت لغو شد.");
   };
 
   // ===== تابع رزرو نوبت جدید =====
@@ -186,7 +180,7 @@ function AppointmentsManagement({
       ...prev,
     ]) === false) return false;
     setShowModal(false);
-    alert("نوبت پس از پرداخت نمایشی ثبت شد.");
+    if (demo) notify("نوبت پس از پرداخت نمایشی ثبت شد.");
   };
 
   // ===== وضعیت‌ها =====
@@ -215,6 +209,15 @@ function AppointmentsManagement({
           رزرو نوبت جدید
         </button>
       </div>
+
+      {payments.length > 0 && <details>
+        <summary>سابقه پرداخت‌های اخیر</summary>
+        {payments.map((order, index) => <p key={order.createdAt + index}>
+          {order.date} ساعت {order.time} — {formatPrice(order.amount)} تومان — {
+            ({ PAID: "پرداخت شده", FAILED: "ناموفق", REVIEW: "نیازمند پیگیری با پشتیبانی", PENDING: "در انتظار بررسی بانک" })[order.status]
+          }
+        </p>)}
+      </details>}
 
       {/* فیلترها */}
       <div className={styles.filterTabs}>
@@ -362,7 +365,7 @@ function AppointmentsManagement({
 
       {/* ===== مودال لغو نوبت ===== */}
       {showCancelModal && (
-        <div className={styles.modalOverlay}>
+        <DialogOverlay label="لغو نوبت" className={styles.modalOverlay}>
           <div className={styles.cancelModal}>
             <div className={styles.modalHeader}>
               <h3>لغو نوبت</h3>
@@ -405,7 +408,7 @@ function AppointmentsManagement({
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
 
       {/* مودال رزرو نوبت */}
@@ -446,11 +449,17 @@ function NewAppointmentModal({
     isTimeSelectable,
     isTimeAlreadyBooked,
     getDateFromWeekDay,
-    toEnglishDigits,
-    confirmIcon,
   } = helpers;
 
+  const dialog = useRef(null);
+  useEffect(() => {
+    const opener = document.activeElement;
+    dialog.current?.querySelector("button")?.focus();
+    return () => opener?.focus();
+  }, []);
+
   const [currentSlots, setCurrentSlots] = useState(null);
+  const [stale, setStale] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
@@ -464,9 +473,9 @@ function NewAppointmentModal({
       pending = true;
       try {
         const slots = await loadBookingSlots(controller.signal);
-        if (!controller.signal.aborted) setCurrentSlots(slots);
+        if (!controller.signal.aborted) { setCurrentSlots(slots); setStale(false); }
       } catch {
-        // Retain the last authoritative snapshot. The server validates submissions.
+        if (!controller.signal.aborted) setStale(true);
       } finally {
         pending = false;
         if (!controller.signal.aborted) {
@@ -516,7 +525,7 @@ function NewAppointmentModal({
       if (areTimesConsecutive(newTimes)) {
         setSelectedTimes(newTimes);
       } else {
-        alert("با حذف این ساعت، ساعت‌های باقی‌مانده پشت سر هم نیستند.");
+        notify("با حذف این ساعت، ساعت‌های باقی‌مانده پشت سر هم نیستند.");
       }
     } else {
       // ===== اضافه کردن ساعت =====
@@ -530,9 +539,9 @@ function NewAppointmentModal({
         setSelectedTimes(newTimes);
       } else {
         if (selectedTimes.length >= 3) {
-          alert("حداکثر تا ۳ ساعت پشت سر هم را میتواند انتخاب کنید.");
+          notify("حداکثر تا ۳ ساعت پشت سر هم را میتواند انتخاب کنید.");
         } else {
-          alert("ساعت‌ها باید پشت سر هم (با فاصله ۱ ساعت) باشند.");
+          notify("ساعت‌ها باید پشت سر هم (با فاصله ۱ ساعت) باشند.");
         }
       }
     }
@@ -572,11 +581,19 @@ function NewAppointmentModal({
 
   return (
     <div className={styles.modalOverlay}>
-      <div className={styles.modalContainer}>
+      <div className={styles.modalContainer} role="dialog" aria-modal="true" aria-label="رزرو نوبت" ref={dialog}
+        onKeyDown={event => {
+          if (event.key === "Escape" && !submitting) onClose();
+          if (event.key !== "Tab") return;
+          const controls = dialog.current.querySelectorAll("button:not(:disabled), [tabindex='0']");
+          const first = controls[0], last = controls[controls.length - 1];
+          if (event.shiftKey && event.target === first) { event.preventDefault(); last?.focus(); }
+          if (!event.shiftKey && event.target === last) { event.preventDefault(); first?.focus(); }
+        }}>
         {/* هدر مودال */}
         <div className={styles.modalHeader}>
           <h2>رزرو نوبت جدید</h2>
-          <button className={styles.modalClose} onClick={onClose}>
+          <button className={styles.modalClose} aria-label="بستن" onClick={onClose} disabled={submitting}>
             ✕
           </button>
         </div>
@@ -609,7 +626,7 @@ function NewAppointmentModal({
         {step === 1 && (
           <div className={styles.modalStep}>
             <p className={styles.stepDescription}>
-              لطفاً روانشناس مورد نظر خود را انتخاب کنید:
+              {doctors.length ? "لطفاً روانشناس مورد نظر خود را انتخاب کنید:" : "در حال حاضر روان‌شناسی برای رزرو در دسترس نیست."}
             </p>
             <div className={styles.doctorsGrid}>
               {/* {doctors.map((doctor) => ( */}
@@ -619,7 +636,9 @@ function NewAppointmentModal({
                   className={`${styles.doctorCard} ${
                     selectedDoctor?.id === doctor.id ? styles.selected : ""
                   }`}
-                  onClick={() => setSelectedDoctor(doctor)}
+                  role="button" tabIndex={0} aria-pressed={selectedDoctor?.id === doctor.id}
+                  onKeyDown={e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.currentTarget.click(); } }}
+                  onClick={() => { setSelectedDoctor(doctor); setSelectedDate(null); setSelectedTimes([]); }}
                 >
                   <div className={styles.doctorImage}>
                     <img src={doctor.image} alt={doctor.name} />
@@ -666,7 +685,7 @@ function NewAppointmentModal({
             <div className={styles.weekSelector}>
               <button
                 className={styles.weekNavBtn}
-                onClick={() => setWeekOffset(weekOffset - 1)}
+                onClick={() => { setSelectedTimes([]); setSelectedDate(null); setWeekOffset(weekOffset - 1); }}
                 disabled={weekOffset === 0}
                 title="هفته قبل"
               >
@@ -683,7 +702,7 @@ function NewAppointmentModal({
 
               <button
                 className={styles.weekNavBtn}
-                onClick={() => setWeekOffset(weekOffset + 1)}
+                onClick={() => { setSelectedTimes([]); setSelectedDate(null); setWeekOffset(weekOffset + 1); }}
                 disabled={weekOffset >= 4}
                 title="هفته بعد"
               >
@@ -695,7 +714,9 @@ function NewAppointmentModal({
               {/* ===== انتخاب روز ===== */}
               <div className={styles.dateGrid}>
                 {sortedAvailableDays.map((day) => {
-                  const isDisabled = isDayPast(day, weekOffset);
+                  const closed = busySlots.some(slot => slot.status === "closed" &&
+                    toPersianDigits(slot.date) === toPersianDigits(getDateFromWeekDay(day, weekOffset)));
+                  const isDisabled = closed || isDayPast(day, weekOffset);
                   return (
                     <button
                       key={day}
@@ -712,7 +733,7 @@ function NewAppointmentModal({
                       }}
                       disabled={isDisabled}
                     >
-                      <span className={styles.dateDay}>{day}</span>
+                      <span className={styles.dateDay}>{day}{closed ? " (تعطیل)" : ""}</span>
                       <span className={styles.dateNum}>
                         {getDayOfMonthFromWeekDay(day, weekOffset)}
                       </span>
@@ -747,7 +768,7 @@ function NewAppointmentModal({
                         } ${isDisabled ? styles.disabled : ""}`}
                         onClick={() => !isDisabled && handleTimeClick(time)}
                         disabled={isDisabled}
-                        title={isBooked ? "این ساعت قبلاً رزرو شده است" : ""}
+                        title={isBooked ? "این بازه رزرو شده یا در انتظار تأیید است" : ""}
                       >
                         {time}
                         {isBooked && (
@@ -833,19 +854,20 @@ function NewAppointmentModal({
                 </div>
               </div>
               <p className={styles.confirmNote}>
-                پرداخت در این محیط نمایشی است. مبلغی دریافت نمی‌شود.
+                {demo ? "پرداخت در این محیط نمایشی است. مبلغی دریافت نمی‌شود." : "ثبت نوبت پس از تأیید پرداخت انجام می‌شود."}
               </p>
             </div>
           </div>
         )}
 
         {/* دکمه‌های ناوبری */}
+        {stale && <p role="status">به‌روزرسانی زمان‌ها انجام نشد. تلاش مجدد خودکار است.</p>}
         {bookingError && <p role="alert">{bookingError}</p>}
         {selectedUnavailable && <p role="status">زمان انتخاب‌شده دیگر آزاد نیست. زمان دیگری انتخاب کنید.</p>}
         <div className={styles.modalFooter}>
           {step > 1 && (
             <button
-              className={styles.btnPrev}
+              className={styles.btnPrev} disabled={submitting}
               onClick={() => { if (selectedUnavailable) setSelectedTimes([]); setStep(step - 1); }}
             >
               قبلی
@@ -857,14 +879,14 @@ function NewAppointmentModal({
               disabled={step === 2 && selectedUnavailable}
               onClick={() => {
                 if (step === 1 && !selectedDoctor) {
-                  alert("لطفاً یک روانشناس انتخاب کنید.");
+                  notify("لطفاً یک روانشناس انتخاب کنید.");
                   return;
                 }
                 if (
                   step === 2 &&
                   (!selectedDate || selectedTimes.length === 0)
                 ) {
-                  alert("لطفاً تاریخ و حداقل یک ساعت را انتخاب کنید.");
+                  notify("لطفاً تاریخ و حداقل یک ساعت را انتخاب کنید.");
                   return;
                 }
                 if (step === 2) setRequestId(crypto.randomUUID());
@@ -899,7 +921,7 @@ function NewAppointmentModal({
 
                 const newAppointment = {
                   requestId,
-                  demoPayment: "success",
+                  ...(demo && { demoPayment: "success" }),
                   typeKey: appointmentType,
                   type: typeNames[appointmentType] || "جلسه مشاوره فردی",
                   doctor: selectedDoctor?.name,
@@ -933,7 +955,7 @@ function NewAppointmentModal({
                 }
               }}
             >
-              پرداخت نمایشی و ثبت نوبت
+              {demo ? "پرداخت نمایشی و ثبت نوبت" : "پرداخت و ثبت نوبت"}
             </button>
           )}
         </div>
@@ -943,12 +965,21 @@ function NewAppointmentModal({
 }
 
 NewAppointmentModal.propTypes = {
+  onClose: PropTypes.func.isRequired,
+  onSuccess: PropTypes.func.isRequired,
+  doctors: PropTypes.arrayOf(doctorShape).isRequired,
+  helpers: PropTypes.objectOf(PropTypes.oneOfType([PropTypes.func, PropTypes.object, PropTypes.string])).isRequired,
   bookingSlots: PropTypes.arrayOf(bookingSlotShape).isRequired,
   loadBookingSlots: PropTypes.func.isRequired,
   bookingError: PropTypes.string.isRequired,
 };
 
 AppointmentsManagement.propTypes = {
+  payments: PropTypes.arrayOf(PropTypes.shape({ date: PropTypes.string, time: PropTypes.string, createdAt: PropTypes.string, amount: PropTypes.number, status: PropTypes.string })),
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  doctors: PropTypes.arrayOf(doctorShape).isRequired,
+  helpers: PropTypes.objectOf(PropTypes.oneOfType([PropTypes.func, PropTypes.object, PropTypes.string])).isRequired,
   clearBookingError: PropTypes.func.isRequired,
   changeAppointmentStatus: PropTypes.func.isRequired,
   bookingSlots: PropTypes.arrayOf(bookingSlotShape).isRequired,

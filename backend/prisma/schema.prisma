@@ -99,6 +99,7 @@ model User {
   notifications Notification[]
   settings      UserSettings?
   demoIdentity  DemoIdentity?
+  sessions AuthSession[]
 
   @@index([role])
 }
@@ -121,6 +122,7 @@ model Doctor {
 
   availableDays  Json?
   availableTimes Json?
+  closedDates Json?
 
   // Aggregated rating information
   averageRating       Float @default(0)
@@ -135,6 +137,7 @@ model Doctor {
   exercises    Exercise[]
   medications  Medication[]
   sessionNotes SessionNote[]
+  checkouts Checkout[]
   resolvedAppointments Appointment[] @relation("AppointmentResolution")
 
   @@index([fullName])
@@ -169,6 +172,8 @@ model Patient {
   appointments           Appointment[]
   medications            Medication[]
   questionnaireResponses QuestionnaireResponse[]
+  orders Checkout[]
+  registrations WorkshopRegistration[]
 
   @@index([fullName])
   @@index([status])
@@ -195,6 +200,9 @@ model Appointment {
 
   status AppointmentStatus
   legacyStatus String? @db.VarChar(20)
+  linkNoticeSentAt DateTime?
+  patientReminderAt DateTime?
+  patientRemindedAt DateTime?
   endNoticeSentAt DateTime?
   noShowAt DateTime?
   resolvedAt DateTime?
@@ -226,6 +234,8 @@ model Appointment {
   @@index([patientId, startAt])
   @@index([status])
   @@index([status, endAt])
+  @@index([status, linkNoticeSentAt, startAt])
+  @@index([status, patientReminderAt])
   @@index([status, endNoticeSentAt, endAt])
   @@index([resolvedByDoctorId])
 }
@@ -305,6 +315,7 @@ model Medication {
 
   notes    String? @db.Text
   isActive Boolean @default(true)
+  courseCompleted Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -338,6 +349,8 @@ model Review {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   approvedAt DateTime?
+  moderatedAt DateTime?
+  moderatorId String? @db.VarChar(80)
 
   appointment Appointment @relation(fields: [appointmentId], references: [id])
 
@@ -457,6 +470,8 @@ model Question {
 model QuestionnaireResponse {
   id              Int @id @default(autoincrement())
   questionnaireId Int
+  submittedVersion Int?
+  storageAgreedAt DateTime?
   patientId       Int
 
   completedAt DateTime @default(now())
@@ -514,6 +529,8 @@ model Workshop {
   syllabus Json?
 
   isUpcoming Boolean @default(true)
+  registrationOpen Boolean @default(false)
+  registrations WorkshopRegistration[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -621,4 +638,66 @@ model DemoIdentity {
   phone String @unique @db.VarChar(20)
   userId Int @id
   user User @relation(fields: [userId], references: [id])
+}
+
+model OtpChallenge {
+  phone String @id @db.VarChar(20)
+  digest String @db.Char(64)
+  purpose String @db.VarChar(10)
+  attempts Int @default(0)
+  issuedAt DateTime
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model AuthSession {
+  issuedRole UserRole?
+  digest String @id @db.Char(64)
+  userId Int
+  expiresAt DateTime
+  user User @relation(fields: [userId], references: [id])
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Checkout {
+  id String @id @db.VarChar(80)
+  patientId Int
+  patient Patient @relation(fields: [patientId], references: [id])
+  doctorId Int?
+  doctor Doctor? @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  startAt DateTime?
+  endAt DateTime?
+  holdUntil DateTime?
+  nextCheck DateTime?
+  provider String? @db.VarChar(16)
+  amount Int
+  booking Json
+  status String @db.VarChar(20)
+  reference String? @unique @db.VarChar(120)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, updatedAt])
+  @@index([doctorId, status, startAt])
+  @@index([patientId, status, startAt])
+  @@index([status, nextCheck])
+  @@index([patientId, createdAt])
+}
+
+model WorkshopRegistration {
+  workshopId Int
+  patientId Int
+  registeredAt DateTime @default(now())
+  cancelledAt DateTime?
+  workshop Workshop @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  @@id([workshopId, patientId])
+  @@index([patientId, cancelledAt])
+}
+
+model RequestWindow {
+  digest String @id @db.Char(64)
+  count Int
+  expiresAt DateTime
+  @@index([expiresAt])
 }

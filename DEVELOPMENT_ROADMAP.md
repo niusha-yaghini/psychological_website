@@ -2,11 +2,21 @@
 
 ## 1. Executive Summary
 
-Ravan Kook uses React/Vite, Express/TypeScript and Prisma/MySQL. MySQL is the runtime source for public content and both development dashboards. Landing and onboarding use public APIs. The development workspaces make scoped reads and writes to the same appointment and clinical records. Production identity, protected APIs and verified payment are future work.
+**2026-12-28 ZIP update — NOT READY FOR PRODUCTION RELEASE.** The full-project request authorized T03 and subsequent implementation. [Current status by stage](IMPLEMENTATION_PROGRESS.md) and [verified results](TEST_REPORT.md) supersede the original backlog status labels. T03/T04 pass locally. Verified identity, scoped access and checkout workflows now have local integration evidence. Clinical, external provider and operational gates remain. No Git or previous database access was used.
 
-**DATA-01 is implemented and awaiting final approval. T03 has not started and requires explicit approval.** After approval, the next engineering task is reproducible local setup. Real-browser interaction and preflight verification of the configured primary database remain pending.
+The owner deferred external SMS and bank connectivity. Next review historical/cancelled relationship access, retention and operator authority. Then exercise approved staging infrastructure, accessibility and production-like load. See [release gates](RELEASE_READINESS.md), [current setup](README.md) and [file inventory](FILE_CHANGES.md).
 
 ## 2. Current Architecture
+
+React 18 with Vite 7 builds separate role dashboards and a finance chunk. Express 5 with Prisma 7 connects to MySQL. There are eleven migrations. See the [final assessment](FINAL_PROJECT_AUDIT.md). The final pass separates workspace, booking and provider code, adds shared abuse windows, rehearsal measurements, privacy checks and a complete JSX control inventory. The second pass adds optional answer storage, session revocation, calendar closures and holds, durable reminders, medication history, exercise progress, restricted moderation and opt-in free workshop registration. Local tests now cover independent restore, HTTPS, Chrome flows, synthetic media and short concurrent traffic. Verified sessions, optional questionnaire persistence and provider-backed checkout use /api/auth. Demo selectors are development-only. The appointment worker and payment reconciliation operate independently. Approved provider credentials and deployment verification remain external dependencies.
+
+### Next decision and validation
+
+Resolve clinician access duration and allowed fields, questionnaire retention, account recovery and operator authorization first. Reconcile and test those permissions. Then follow [release gates](RELEASE_READINESS.md) for staging, independent review and browser acceptance. Keep SMS and banking deferred. Registered eligible clinicians have free access to the available platform. Reassess performance using [actual measurements](SCALABILITY_PLAN.md) before buying infrastructure. No subscription implementation is planned in this pass.
+
+### Historical roadmap, checks and acceptance criteria
+
+The rest of this document records the pre-update architecture, history and original task requirements. Pending labels below describe the ZIP baseline.
 
 [AGENTS.md](AGENTS.md) documents the API and lifecycle rules. The [Seed ownership README](backend/prisma/SEED_OWNERSHIP_README.md) is the operational reference for initial data and historical reconciliation.
 

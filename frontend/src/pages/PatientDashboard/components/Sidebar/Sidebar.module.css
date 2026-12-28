@@ -216,3 +216,16 @@
 .sidebarFooter .navItem:hover {
   color: #e74c3c;
 }
+
+@media (max-width: 768px) {
+  .sidebar, .sidebar.collapsed { width: 54px; flex: 0 0 54px; height: 100dvh; }
+  .sidebarHeader { padding: 8px; }
+  .sidebar .logoImage { width: 38px; }
+  .sidebar .navItem, .sidebar.collapsed .navItem {
+    width: 46px;
+    margin: 2px 4px;
+    justify-content: center;
+    padding: 12px 0;
+  }
+  .sidebar .navLabel, .sidebar .navBadge, .sidebar .collapseBtn { display: none; }
+}

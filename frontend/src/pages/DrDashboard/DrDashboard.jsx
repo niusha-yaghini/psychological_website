@@ -1,7 +1,9 @@
+import { toEnglishDigits, toPersianDigits } from "../../utils/digits";
+import SessionControls from "../../components/SessionControls";
 import { clinicWallTime, historicalDisposition, historicalLabels } from "../../demo/appointmentLifecycle";
 import PropTypes from "prop-types";
 import { appointmentShape, doctorShape, notificationShape, patientShape } from "../../demo/propTypes";
-import { useState, useEffect, useMemo } from "react";
+import { lazy, Suspense, useState, useMemo } from "react";
 import styles from "./DrDashboard.module.css";
 
 import Sidebar from "./components/Sidebar/Sidebar";
@@ -13,7 +15,7 @@ import PatientsList from "./components/Patients/PatientsList";
 import ExercisesManagement from "./components/Exercises/Exercises";
 import NotificationDropdown from "./components/NotificationDropdown/NotificationDropdown";
 import Notifications from "./components/Notifications/Notifications";
-import FinancialView from "./components/FinancialView/FinancialView";
+const FinancialView = lazy(() => import("./components/FinancialView/FinancialView"));
 import DoctorProfile from "./components/Profile/DoctorProfile";
 import DoctorSettings from "./components/Settings/DoctorSettings";
 
@@ -40,50 +42,16 @@ moment.loadPersian({ usePersianDigits: false, dialect: "persian" });
 // توابع کمکی (Global Helpers)
 // ============================================
 
-// ===== تبدیل اعداد فارسی به انگلیسی =====
-const toEnglishDigits = (str) => {
-  if (!str) return str;
-  const persianDigits = "۰۱۲۳۴۵۶۷۸۹";
-  const englishDigits = "0123456789";
-  return String(str).replace(
-    /[۰-۹]/g,
-    (d) => englishDigits[persianDigits.indexOf(d)],
-  );
-};
 
-// ===== تبدیل اعداد انگلیسی به فارسی =====
-const toPersianDigits = (str) => {
-  if (str === null || str === undefined) return str;
-  const persianDigits = "۰۱۲۳۴۵۶۷۸۹";
-  const englishDigits = "0123456789";
-  return String(str).replace(
-    /[0-9]/g,
-    (d) => persianDigits[englishDigits.indexOf(d)],
-  );
-};
 
 // ===== ساخت moment از تاریخ و ساعت نوبت =====
-const getAppointmentMoment = (appointment) => {
-  const date = toEnglishDigits(appointment?.date ?? "");
-  const time = toEnglishDigits(appointment?.startTime ?? appointment?.time ?? "").split(" - ")[0];
-  const dateParts = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(date);
-  const timeParts = /^(\d{1,2}):(\d{2})$/.exec(time);
-  if (!dateParts || !timeParts) return moment.invalid();
-  const [, year, month, day] = dateParts;
-  const [, hours, minutes] = timeParts;
-
-  return moment(
-    `${year}/${month.padStart(2, "0")}/${day.padStart(2, "0")} ${hours.padStart(2, "0")}:${minutes}`,
-    "jYYYY/jMM/jDD HH:mm",
-    true,
-  );
-};
+const getAppointmentMoment = appointment => moment.utc(appointment.clinicStartMs);
 
 // ===== چک کردن اینکه نوبت امروز است =====
 const isAppointmentToday = (appointment) => {
   const appointmentMoment = getAppointmentMoment(appointment);
   if (!appointmentMoment.isValid()) return false;
-  return appointmentMoment.isSame(moment(), "day");
+  return appointmentMoment.isSame(moment.utc(clinicWallTime()), "day");
 };
 
 
@@ -111,6 +79,8 @@ const getTypeLabel = (typeKey) => {
 const getStatusInfo = (status) => {
   const map = {
     "no-show": { label: "در انتظار تعیین نتیجه توسط روان‌شناس", className: "statusPending" },
+    ongoing: { label: "در حال برگزاری", className: "statusConfirmed" },
+    "awaiting-confirmation": { label: "در انتظار ثبت نتیجه", className: "statusPending" },
     confirmed: { label: "تأیید شده", className: "statusConfirmed" },
     completed: { label: "برگزار شده", className: "statusCompleted" },
     cancelled: { label: "لغو شده", className: "statusCancelled" },
@@ -181,61 +151,17 @@ function DoctorDashboard({
   setPatients,
   notifications,
   setNotifications,
-  profile,
+  profile, saveProfile, saveSchedule,
   preferences,
   updatePreference,
-  onLogout,
+  onLogout, userId,
 }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
-  const { notificationCreatedAt = {}, readNotificationIds = [] } = preferences;
-  const setReadNotificationIds = (update) =>
-    updatePreference("readNotificationIds", (previous = []) =>
-      typeof update === "function" ? update(previous) : update,
-    );
-
-  // ===== زمان فعلی (برای محاسبه‌ی نوتیفیکیشن‌های dynamic) =====
-  const [currentTime, setCurrentTime] = useState(moment());
-
-  // ===== تیک هر ۱ دقیقه برای آپدیت نوتیفیکیشن‌های زمان‌محور =====
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(moment());
-    }, 60000); // هر ۶۰ ثانیه
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // ===== علامت‌گذاری اعلان به عنوان خوانده شده =====
-  const markNotificationAsRead = (id) => {
-    // اعلان‌های ذخیره‌شده
-    setNotifications((prev) =>
-      prev.map((notification) =>
-        notification.id === id
-          ? { ...notification, isRead: true }
-          : notification,
-      ),
-    );
-
-    // اعلان‌های Dynamic و وضعیت نمایشی مشترک
-    setReadNotificationIds((prev) =>
-      prev.includes(id) ? prev : [...prev, id],
-    );
-  };
-
-  // ===== علامت‌گذاری همه اعلان‌ها به عنوان خوانده شده =====
-  const markAllNotificationsAsRead = () => {
-    // اعلان‌های ذخیره‌شده
-    setNotifications((prev) =>
-      prev.map((notification) => ({
-        ...notification,
-        isRead: true,
-      })),
-    );
-
-    // تمام اعلان‌های فعلی، شامل Dynamic
-    setReadNotificationIds(derivedNotifications.map((n) => n.id));
-  };
+  const markNotificationAsRead = (id) => setNotifications(prev =>
+    prev.map(item => item.id === id ? { ...item, isRead: true } : item));
+  const markAllNotificationsAsRead = () => setNotifications(prev =>
+    prev.map(item => ({ ...item, isRead: true })));
 
   // ===== محاسبه تعداد نوبت‌های پیش‌رو (برای badge) =====
   const upcomingAppointmentsCount = useMemo(() => {
@@ -246,83 +172,13 @@ function DoctorDashboard({
   }, [appointments]);
 
   // ===== نوتیفیکیشن‌های dynamic (مشتق از state) =====
-  const derivedNotifications = useMemo(() => {
-    const result = [...notifications]; // نوتیفیکیشن‌های stored (از seed یا بک‌اند)
+  const derivedNotifications = useMemo(() => notifications.map(item => ({
+    ...item,
+    time: item.createdAt
+      ? toPersianDigits(moment.utc(clinicWallTime(new Date(item.createdAt))).format("jYYYY/jMM/jDD - HH:mm"))
+      : item.time,
+  })), [notifications]);
 
-    // ==========================================
-    // نوتیفیکیشن ۱: لینک جلسه تنظیم نشده
-    // ==========================================
-    // جلسه بعدی رو پیدا کن
-    const nextSession = appointments
-      .filter((a) => {
-        const displayStatus = getDisplayStatus(a);
-        return displayStatus === "confirmed" || displayStatus === "ongoing";
-      })
-      .sort((a, b) => {
-        const momentA = getAppointmentMoment(a);
-        const momentB = getAppointmentMoment(b);
-        return momentA - momentB;
-      })[0];
-
-    if (nextSession && !nextSession.meetingLink) {
-      const startMoment = getAppointmentMoment(nextSession);
-      const diffMinutes = startMoment.diff(currentTime, "minutes");
-
-      // اگه بین ۰ تا ۶۰ دقیقه مونده و لینک نداره
-      if (diffMinutes > 0 && diffMinutes < 60) {
-        result.push({
-          id: `link-reminder-${nextSession.id}`,
-          appointmentId: nextSession.id,
-          type: "reminder",
-          title: "لینک جلسه تنظیم نشده",
-          message: `جلسه با ${nextSession.patient} کمتر از ${toPersianDigits(Math.ceil(diffMinutes))} دقیقه دیگر شروع می‌شود. لطفاً لینک را وارد کنید.`,
-          // time: "الان",
-          time: currentTime.format("jYYYY/jMM/jDD - HH:mm"),
-          isRead: false,
-        });
-      }
-    }
-
-    return result.map((notification) => {
-      const createdAt = notification.createdAt ?? notificationCreatedAt[notification.id];
-
-      return {
-        ...notification,
-        time: createdAt
-          ? toPersianDigits(moment(createdAt).format("jYYYY/jMM/jDD - HH:mm"))
-          : toPersianDigits(currentTime.format("jYYYY/jMM/jDD - HH:mm")),
-
-        isRead:
-          notification.isRead || readNotificationIds.includes(notification.id),
-      };
-    });
-  }, [
-    appointments,
-    notifications,
-    currentTime,
-    readNotificationIds,
-    notificationCreatedAt,
-  ]);
-
-  // ===== ثبت زمان ایجاد اعلان‌های جدید =====
-  useEffect(() => {
-    const missingNotifications = derivedNotifications.filter(
-      (notification) => !notification.createdAt && !notificationCreatedAt[notification.id],
-    );
-
-    if (missingNotifications.length === 0) return;
-
-    const now = Date.now();
-    const updatedTimestamps = { ...notificationCreatedAt };
-
-    missingNotifications.forEach((notification) => {
-      updatedTimestamps[notification.id] = now;
-    });
-
-    updatePreference("notificationCreatedAt", updatedTimestamps);
-  }, [derivedNotifications, notificationCreatedAt, updatePreference]);
-
-  // ===== تعداد اعلان‌های خوانده نشده =====
   const unreadNotificationsCount = useMemo(() => {
     return derivedNotifications.filter((n) => !n.isRead).length;
   }, [derivedNotifications]);
@@ -392,7 +248,7 @@ function DoctorDashboard({
       default:
       case "dashboard":
         return (
-          <DashboardOverview
+          <DashboardOverview getDisplayStatus={getDisplayStatus} setActiveTab={setActiveTab}
             appointments={appointments}
             toPersianDigits={toPersianDigits}
             getAppointmentMoment={getAppointmentMoment}
@@ -421,7 +277,7 @@ function DoctorDashboard({
         );
       case "sessions":
         return (
-          <SessionsManagement
+          <SessionsManagement changeAppointmentStatus={changeAppointmentStatus}
             appointments={appointments}
             setAppointments={setAppointments}
             getDisplayStatus={getDisplayStatus}
@@ -494,19 +350,19 @@ function DoctorDashboard({
       case "profile":
         return (
           <DoctorProfile
-            profile={profile}
+            profile={profile} onSave={saveProfile}
             patients={patients}
             appointments={appointments}
             toPersianDigits={toPersianDigits}
           />
         );
       case "settings":
-        return <DoctorSettings preferences={preferences} updatePreference={updatePreference} />;
+        return <DoctorSettings profile={profile} saveSchedule={saveSchedule} preferences={preferences} updatePreference={updatePreference} />;
     }
   };
 
   return (
-    <div className={styles.dashboardContainer}>
+    <div className={styles.dashboardContainer} data-night={preferences.darkMode}>
       {/* ===== SIDEBAR ===== */}
       <Sidebar
         logo={logo}
@@ -530,17 +386,17 @@ function DoctorDashboard({
           </div>
 
           <div className={styles.headerRight}>
-            <NotificationDropdown
+            {preferences.notificationsEnabled && <NotificationDropdown
               notifications={derivedNotifications}
               onMarkAsRead={markNotificationAsRead}
               onMarkAllAsRead={markAllNotificationsAsRead}
               onViewAll={() => setActiveTab("messages")}
               toPersianDigits={toPersianDigits}
-            />
+            />}
           </div>
         </header>
 
-        <div className={styles.contentArea}>{renderContent()}</div>
+        <div className={styles.contentArea}><Suspense fallback={<p role="status">در حال دریافت محتوا…</p>}>{renderContent()}{userId && activeTab === "settings" && <SessionControls userId={userId} />}</Suspense></div>
       </main>
     </div>
   );
@@ -554,14 +410,15 @@ DoctorDashboard.propTypes = {
   setPatients: PropTypes.func.isRequired,
   notifications: PropTypes.arrayOf(notificationShape).isRequired,
   setNotifications: PropTypes.func.isRequired,
+  saveSchedule: PropTypes.func.isRequired,
+  saveProfile: PropTypes.func.isRequired,
   profile: doctorShape.isRequired,
   preferences: PropTypes.shape({
-    notificationCreatedAt: PropTypes.objectOf(PropTypes.number),
-    readNotificationIds: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.number, PropTypes.string])),
     notificationsEnabled: PropTypes.bool.isRequired,
     darkMode: PropTypes.bool.isRequired,
   }).isRequired,
   updatePreference: PropTypes.func.isRequired,
+  userId: PropTypes.number,
   onLogout: PropTypes.func.isRequired,
 };
 
