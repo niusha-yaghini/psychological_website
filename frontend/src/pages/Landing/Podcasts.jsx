@@ -65,7 +65,7 @@ function Player({item,detail,autoStart}){
     }catch(e){if(e.name!=="AbortError")setCopied("کپی پیوند ممکن نشد.");}
   }
   return <>
-    <article className={s.player}>
+    <article className={s.player} data-compact={!detail}>
       <Cover item={item}/>
       <div className={s.playBody}>
         <div className={s.meta}>

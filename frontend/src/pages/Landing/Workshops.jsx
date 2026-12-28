@@ -29,25 +29,35 @@ function tags(item){
 function price(item){
   return <strong>{item.price===0?"رایگان":item.price==null?"":<>{number(item.price)} <small>تومان</small></>}</strong>;
 }
+function summary(item) {
+  const text = (item.description?.trim() || "").replace(/\s+و\s*(?:\.{3}|…)$/, ".");
+  const topics = Array.isArray(item.syllabus) ? item.syllabus.filter(t => typeof t === "string") : [];
+  if (text.length >= 115 || !topics.length) return text;
+  const list = new Intl.ListFormat("fa", {type:"conjunction"}).format(topics.slice(0,3));
+  return [text, "در این کارگاه به " + list + " می‌پردازیم."].filter(Boolean).join(" ");
+}
+
 function Cards({items,slider}){
   const {rail,move,edges}=useRail();
-  return <div className={slider?s.slider:undefined}>
-    <div className={slider?s.track:s.grid} ref={slider?rail:null}>
+  const cards = <div className={slider?s.belt:s.grid}>
       {items.map(item=><article key={item.id} className={s.card}>
         <div className={s.intro}>
           <Photo item={item}/>
           <div><h3><Link to={"/workshops/"+item.id}>{item.title}</Link></h3>{meta(item)}</div>
         </div>
-        <p>{item.description}</p>
+        <p>{summary(item)}</p>
         {tags(item)}
         <div className={s.cardBottom}>
           <Link to={"/workshops/"+item.id}>{item.isUpcoming?"اطلاعات ثبت‌نام":"مشاهده سرفصل‌ها"} <FiArrowLeft/></Link>
           {price(item)}
         </div>
       </article>)}
-    </div>
-    {slider && !edges.start && <button className={s.prev} aria-label="کارگاه قبلی" onClick={()=>move(-1)}><FiChevronRight/></button>}
-    {slider && !edges.end && <button className={s.next} aria-label="کارگاه بعدی" onClick={()=>move(1)}><FiChevronLeft/></button>}
+    </div>;
+  if (!slider) return cards;
+  return <div className={s.slider}>
+    <div className={s.track} ref={rail}>{cards}</div>
+    {!edges.start && <button className={s.prev} aria-label="کارگاه قبلی" onClick={()=>move(-1)}><FiChevronRight/></button>}
+    {!edges.end && <button className={s.next} aria-label="کارگاه بعدی" onClick={()=>move(1)}><FiChevronLeft/></button>}
   </div>;
 }
 Cards.propTypes={items:PropTypes.array.isRequired,slider:PropTypes.bool};

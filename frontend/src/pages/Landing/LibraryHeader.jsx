@@ -1,6 +1,6 @@
 import {Link} from "react-router-dom";
 import PropTypes from "prop-types";
-import {FiSearch,FiChevronLeft,FiArrowLeft} from "react-icons/fi";
+import {FiSearch,FiChevronLeft,FiArrowLeft,FiHeadphones,FiUsers} from "react-icons/fi";
 import s from "./Library.module.css";
 
 export default function LibraryHeader({home,kind,query,onSearch,detail}){
@@ -15,12 +15,21 @@ export default function LibraryHeader({home,kind,query,onSearch,detail}){
     <Link to="/">خانه</Link><FiChevronLeft/>
     {detail?<><Link to={path}>{label}</Link><FiChevronLeft/><span>{detail}</span></>:label}
   </nav>;
-  return detail ? crumbs : <div className={workshops?s.courseHero:s.radioHero}>
-    {crumbs}
-    <h1>{workshops?"کارگاه‌های روان‌کوک":"پادکست‌های روان‌کوک"}</h1>
-    <p>{workshops?"مهارت‌های زندگی و ارتباط را با هم تمرین کنیم.":"کمی مکث، برای شنیدن از خودمان و رابطه‌هایمان."}</p>
-    <label className={s.search}><FiSearch/><input value={query} onChange={e=>onSearch(e.target.value)}
-      placeholder={workshops?"جست‌وجوی کارگاه یا موضوع…":"جست‌وجوی قسمت…"} aria-label="جست‌وجو در عنوان" type="search"/></label>
-  </div>;
+  if(detail) return crumbs;
+  return <header className={workshops?s.courseHero:s.radioHero}>
+    <div className={s.scene}>
+      <img alt="" src={workshops?"/images/Landing_Background/group-session.webp":"/images/Landing_Background/listening.webp"} />
+    </div>
+    <div className={s.lead}>
+      <span className={s.kicker}>{workshops?<><FiUsers/> یادگیری در کنار هم</>:<><FiHeadphones/> فرصتی برای مکث</>}</span>
+      <h1>{workshops?"کارگاه‌های":"پادکست‌های"} <em>روان‌کوک</em></h1>
+      <p>{workshops?"با هم گفت‌وگو می‌کنیم و مهارت‌های تازه را برای زندگی روزمره تمرین می‌کنیم.":"روایت‌هایی از دنیای درون ما، از احساساتی که تجربه می‌کنیم و رابطه‌هایی که می‌سازیم."}</p>
+      <label className={s.search}>
+        <FiSearch/>
+        <input value={query} onChange={e=>onSearch(e.target.value)} placeholder={workshops?"جست‌وجوی کارگاه…":"جست‌وجوی قسمت…"}
+          aria-label={workshops?"جست‌وجوی کارگاه یا موضوع":"جست‌وجوی قسمت"} type="search" />
+      </label>
+    </div>
+  </header>;
 }
 LibraryHeader.propTypes={home:PropTypes.bool,kind:PropTypes.string.isRequired,query:PropTypes.string,onSearch:PropTypes.func,detail:PropTypes.string};
