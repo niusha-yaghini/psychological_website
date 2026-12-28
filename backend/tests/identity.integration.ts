@@ -371,6 +371,27 @@ try {
   console.info("PASS private medication history, end of course, closures, held slots and persistent link reminder");
 
   const workshop = await prisma.workshop.create({data:{title:"کارگاه آزمایشی",price:0,capacity:1,scheduledAt:new Date("2099-01-02"),startTime:"۱۰:۰۰",registrationOpen:true}});
+  const commentPath = "workshops/comments";
+  const message = {workshopId: workshop.id, body:"  نظر آزمایشی  "};
+  await call(commentPath,message,undefined,401);
+  await call(commentPath,{...message,body:" "},patient,400);
+  await call(commentPath,{...message,authorId:other.id},patient,400);
+  const comment = await call(commentPath,message,patient);
+  assert.equal(comment.body, message.body.trim());
+  const commentRead = "workshops/"+workshop.id+"/comments";
+  assert.deepEqual((await call(commentRead,undefined,patient)).items,[comment]);
+  const anon = await (await fetch(base+"/api/landing/"+commentRead)).json();
+  assert.deepEqual(anon.data.items,[{id:comment.id,body:comment.body,createdAt:comment.createdAt,mine:false}]);
+  await call(commentPath+"/remove",{commentId:comment.id},other,404);
+  await call(commentPath+"/remove",{commentId:comment.id},patient);
+  assert.deepEqual((await call(commentRead,undefined,patient)).items,[]);
+  const recording = await prisma.podcast.create({data:{title:"test",publishedAt:new Date(0),durationSeconds:2,
+    transcript:[{at:1,text:"b",extra:42},{at:0,text:"a"},{at:2,text:"past end"}]}});
+  const transcriptEndpoint = base+"/api/landing/podcasts/"+recording.id+"/transcript";
+  assert.deepEqual((await (await fetch(transcriptEndpoint)).json()).data,[{at:0,text:"a"},{at:1,text:"b"}]);
+  await prisma.podcast.update({where:{id:recording.id},data:{publishedAt:new Date("2099-01-01")}});
+  assert.equal((await fetch(transcriptEndpoint)).status,404);
+  console.log("PASS workshop comment ownership, public projection and podcast transcript");
   const seat = {workshopId: workshop.id, register:true};
   await call("workshops", seat, clinician, 403);
   const attempts = await Promise.all([patient,other].map(async auth => {

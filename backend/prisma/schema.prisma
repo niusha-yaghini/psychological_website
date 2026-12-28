@@ -104,6 +104,7 @@ model User {
   auditEvents AdminEvent[]
   reviewsMade ProfessionalReview[]
   supportCases SupportCase[]
+  workshopComments WorkshopComment[]
 
   @@index([role])
 }
@@ -537,6 +538,7 @@ model Workshop {
   isUpcoming Boolean @default(true)
   registrationOpen Boolean @default(false)
   registrations WorkshopRegistration[]
+  comments WorkshopComment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -562,6 +564,7 @@ model Podcast {
 
   isLatest      Boolean @default(false)
   episodeNumber Int?
+  transcript Json?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -812,4 +815,17 @@ model Announcement {
   active Boolean @default(true)
   createdAt DateTime @default(now())
   @@index([active,createdAt])
+}
+
+model WorkshopComment {
+  id         Int      @id @default(autoincrement())
+  workshopId Int
+  authorId   Int
+  body       String   @db.VarChar(800)
+  createdAt  DateTime @default(now())
+  workshop   Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([workshopId, id])
+  @@index([authorId])
 }

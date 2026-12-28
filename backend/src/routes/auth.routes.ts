@@ -1,3 +1,4 @@
+import { comments, postComment, removeComment } from "../services/content.service.js";
 import { readApplication, correctApplication } from "../services/professional.js";
 import { Router } from "express";
 import { z } from "zod";
@@ -55,6 +56,16 @@ authRoutes.post("/application", throttle, async (req,res)=>{
 authRoutes.use((_req,res,next)=>{
   if(res.locals.actor.limited) throw new Failure(403,"PROFESSIONAL","دسترسی حرفه‌ای فعال نیست. وضعیت درخواست را بررسی کنید.");
   next();
+});
+authRoutes.get("/workshops/:id/comments", async (req, res) => {
+  res.json({success:true, data:await comments(req.params.id, req.query.before, res.locals.actor.userId)});
+});
+authRoutes.post("/workshops/comments", throttle, async (req, res) => {
+  res.json({success:true, data:await postComment(res.locals.actor, req.body)});
+});
+authRoutes.post("/workshops/comments/remove", throttle, async (req, res) => {
+  await removeComment(res.locals.actor, req.body);
+  res.json({success:true});
 });
 authRoutes.get("/workshops", async (_req, res) => {
   const actor = res.locals.actor;

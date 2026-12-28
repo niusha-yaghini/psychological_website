@@ -21,7 +21,8 @@ try {
         title:n===1?"نگاهی به اضطراب روزمره":"گفت‌وگو در رابطه",
         description:"نمونهٔ آزمایشی پخش صدا · فقط دو ثانیه نویز ملایم",
         publishedAt:new Date(Date.now()-(3-n)*60000),durationSeconds:2,
-        episodeNumber:n,audioUrl,isLatest:false
+        episodeNumber:n,audioUrl,isLatest:false,
+        transcript:[{at:0,text:"شروع نویز ملایم"},{at:1,text:"ادامهٔ نویز تا پایان نمونه"}]
       },[],{audioUrl});
     }
   });
