@@ -7,7 +7,7 @@ export async function acceptRequest(address: string, operation: string) {
   const secret = process.env.OTP_SECRET;
   if (!secret || secret.length < 32) throw unavailable();
   const key = createHmac("sha256", secret).update("window\0" + operation + "\0" + address).digest("hex");
-  const maximum = operation === "/otp" ? 10 : 40;
+  const maximum = ["/otp", "/admin/challenge","/admin/verify"].includes(operation) ? 10 : 40;
   return prisma.$transaction(async tx => {
     // The unique key serializes first requests and resets across all API processes.
     await tx.$executeRaw`INSERT INTO RequestWindow (digest, count, expiresAt)

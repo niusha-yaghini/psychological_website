@@ -1,3 +1,4 @@
+import { adminRoutes } from "./routes/admin.routes.js";
 import { randomUUID } from "node:crypto";
 import { authRoutes } from "./routes/auth.routes.js";
 import { errors } from "./middleware/errors.js";
@@ -76,7 +77,10 @@ app.get("/ready", async (_req, res) => {
   }
 });
 
-if (!demoDatabaseEnabled()) app.use("/api/auth", authRoutes);
+if (!demoDatabaseEnabled()) {
+  app.use("/api/auth", authRoutes);
+  app.use("/api/admin", adminRoutes);
+}
 app.use("/api/landing", landingRoutes);
 
 app.get("/api/onboarding", async (_req, res) => {

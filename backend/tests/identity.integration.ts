@@ -59,6 +59,10 @@ async function login(phone: string, purpose = "login", extra = {}) {
 const doctorNumber = "9001234570";
 const phone = "9001234567";
 try {
+  if(process.argv.includes("--admin") || process.argv.includes("--admin-browser")){
+    const {professionalSuite}=await import("./professional.integration.js");
+    await professionalSuite(base,codes,process.argv.includes("--admin-browser"));
+  } else {
   await seedDatabase(false);
   const { provisionClinician } = await import("../src/services/provision.service.js");
   const profile = { phone: doctorNumber, fullName: "آزمون پزشک", specialty: "آزمون", pricePerHour: 100000 };
@@ -454,6 +458,7 @@ try {
   assert.ok(originalDoctor.patients.some((p:{doctorNotes:string})=>p.doctorNotes==="خصوصی"));
   console.info("PASS historical access boundary and private notes for two clinicians sharing a patient");
   console.info("PASS concurrent OTP issuance, clinician separation, projections, production data guard");
+  }
   }
 } finally {
   server.close();

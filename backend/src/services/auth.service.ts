@@ -90,19 +90,24 @@ export async function authenticate(token: string) {
   return session && session.issuedRole === session.user.role && session.expiresAt > new Date() ? actor(session.user) : null;
 }
 
+export async function consume(tx: Prisma.TransactionClient, phone: string, purpose: string, code: string) {
+    await tx.$queryRaw`SELECT phone FROM OtpChallenge WHERE phone = ${phone} FOR UPDATE`;
+    const current = await tx.otpChallenge.findUnique({ where: { phone } });
+    if (!current || current.expiresAt <= new Date() || current.attempts >= 5 || current.purpose !== purpose) return false;
+    if (!timingSafeEqual(Buffer.from(current.digest), Buffer.from(digest(phone, purpose, code)))) {
+      await tx.otpChallenge.update({ where: { phone }, data: { attempts: { increment: 1 } } });
+      return false;
+    }
+    await tx.otpChallenge.update({ where: { phone }, data: { attempts: 5 } });
+    return true;
+}
+
 export async function verify(input: unknown, previous?: string) {
   const data = proof.parse(input);
   const { phone, purpose, code, username } = data;
   const token = randomBytes(32).toString("hex");
   const account = await prisma.$transaction(async tx => {
-    await tx.$queryRaw`SELECT phone FROM OtpChallenge WHERE phone = ${phone} FOR UPDATE`;
-    const current = await tx.otpChallenge.findUnique({ where: { phone } });
-    if (!current || current.expiresAt <= new Date() || current.attempts >= 5 || current.purpose !== purpose) return null;
-    if (!timingSafeEqual(Buffer.from(current.digest), Buffer.from(digest(phone, purpose, code)))) {
-      await tx.otpChallenge.update({ where: { phone }, data: { attempts: { increment: 1 } } });
-      return null;
-    }
-    await tx.otpChallenge.update({ where: { phone }, data: { attempts: 5 } });
+    if (!await consume(tx,phone,purpose,code)) return null;
     let user = await tx.user.findUnique({ where: { phone }, include });
     if (purpose==="apply") {
       if(user || username || data.answers || data.storeAnswers) return null;
