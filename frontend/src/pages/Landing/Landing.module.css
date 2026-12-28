@@ -3094,3 +3094,4 @@ html {
   .header .menuToggle { display:block; padding:.5rem; background:transparent; border:0; font-size:1.35rem; cursor:pointer; }
 }
 #workshops { scroll-margin-top: 100px; }
+.announcement { color:#1b3a5c;background:#e8f4f8;text-align:center;padding:12px 5%;overflow-wrap:anywhere; }

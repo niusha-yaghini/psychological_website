@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import Login from "../pages/Auth/Login/Login";
 import { lazy } from "react";
+const Professional = lazy(() => import("../pages/Professional/Professional"));
 const PatientDashboard = lazy(() => import("../pages/PatientDashboard/PatientDashboard"));
 const DoctorDashboard = lazy(() => import("../pages/DrDashboard/DrDashboard"));
 import { fetchBookingSlots, fetchWorkspace, loginDemo } from "./workspace.service";
@@ -64,7 +65,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     clearOnboarding();
     setData(null);
     setAccount(match);
-    navigate(match.role === "PATIENT" ? (location.state?.workshops ? "/#workshops" : "/patient-dashboard") : "/doctor-dashboard", { replace: true });
+    navigate(match.limited ? "/professional" : match.role === "PATIENT" ? (location.state?.workshops ? "/#workshops" : "/patient-dashboard") : "/doctor-dashboard", { replace: true });
     return true;
   };
 
@@ -147,7 +148,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
 
   const dashboardActive = ["/patient-dashboard", "/doctor-dashboard"].includes(location.pathname.replace(/\/+$/, "").toLowerCase());
   useEffect(() => {
-    if (!account || !dashboardActive) return;
+    if (!account || account.limited || !dashboardActive) return;
     const selection = active.current;
     let stopped = false;
     let timer;
@@ -194,17 +195,20 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
   });
   const routes = demo
     ? { login: <Login onDemoLogin={async phone => enter(await loginDemo(phone), phone)} /> }
-    : { login: <>{!account && error && <p role="alert">{error}</p>}<Login {...verification("login")} /></>, signup: verification("signup") };
+    : { professional:<Professional verification={verification("professional")} />, login: <>{!account && error && <p role="alert">{error}</p>}<Login {...verification("login")} /></>, signup: verification("signup") };
   if (restoring) {
     const loading = <p role="status">در حال بررسی ورود…</p>;
-    return renderRoutes({ login: loading, patient: loading, doctor: loading });
+    return renderRoutes({ professional:loading, login: loading, patient: loading, doctor: loading });
   }
   if (!account) return renderRoutes(routes);
 
   if (!demo) {
     routes.account = account;
-    routes.destination = account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard";
+    routes.destination = account.limited ? "/professional" : account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard";
     routes.login = <Navigate to={routes.destination} replace />;
+    if (account.limited) return renderRoutes({ ...routes, doctor:routes.login, patient:routes.login,
+      professional:<Professional account={account} logout={logout}/> });
+    routes.professional = routes.login;
   }
   let dashboard;
   if (!data) {

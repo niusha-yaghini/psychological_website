@@ -33,11 +33,13 @@ export function stateOf(row:{state:string;validUntil:Date|null}) {
 }
 export async function readApplication(actor:Actor) {
   const doctor=await prisma.doctor.findUniqueOrThrow({where:{id:actor.profileId,userId:actor.userId},select:{
-    fullName:true,specialty:true,pricePerHour:true,application:{select:{license:true,membership:true,field:true,degree:true,
+    fullName:true,specialty:true,pricePerHour:true,application:{select:{reservedLicense:true,license:true,membership:true,field:true,degree:true,
       province:true,city:true,state:true,validUntil:true,revision:true,applicantMessage:true,documentRequested:true}},
   }});
   const {application,...profile}=doctor;
-  return {...profile,...application,state:application?stateOf(application):"MISSING",revision:application?.revision??0};
+  if(!application) return {...profile,state:"MISSING",revision:0};
+  const {reservedLicense,...fields}=application;
+  return {...profile,...fields,lockedLicense:!!reservedLicense,state:stateOf(application)};
 }
 export async function correctApplication(actor:Actor,input:unknown) {
   const {revision,details,evidence}=z.strictObject({revision:z.number().int().min(0),details:z.unknown(),evidence:z.string().max(2800000).optional()}).parse(input);

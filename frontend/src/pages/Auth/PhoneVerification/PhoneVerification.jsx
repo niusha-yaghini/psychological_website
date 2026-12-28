@@ -21,6 +21,7 @@ function PhoneVerification(props) {
     answers, version,
   } = props;
   const demoLogin = import.meta.env.DEV && props.onDemoLogin;
+  const professional = mode === "professional";
   const isSignup = mode === "signup";
   const [phone, setPhone] = useState(normalizeDigits(initialPhone).replace(/\D/g, ""));
   const [username, setUsername] = useState("");
@@ -210,7 +211,7 @@ function PhoneVerification(props) {
               >
                 <div className={styles.formHeader}>
                   <h2 className={styles.formTitle}>
-                    {isSignup ? "ساخت حساب کاربری" : "ورود به حساب کاربری"}
+                    {professional ? "تأیید موبایل روان‌شناس" : isSignup ? "ساخت حساب کاربری" : "ورود به حساب کاربری"}
                   </h2>
                   <p className={styles.formSubtitle}>
                     {isSignup
@@ -305,9 +306,9 @@ function PhoneVerification(props) {
                     ارسال کد و تأیید شماره هنوز فعال نیست.
                   </p>
                 )}
-                <Link to={isSignup ? "/login" : "/signup"} className={styles.btnBack}>
+                {professional ? <button type="button" className={styles.btnBack} onClick={props.onEdit}>ویرایش درخواست</button> : <Link to={isSignup ? "/login" : "/signup"} className={styles.btnBack}>
                   {isSignup ? "رفتن به صفحه ورود" : "ساخت حساب کاربری"}
-                </Link>
+                </Link>}
               </form>
             ) : (
               <>
@@ -370,7 +371,7 @@ function PhoneVerification(props) {
                   ) : (
                     <>
                       <span>
-                        {isSignup ? "تأیید و ساخت حساب" : "تأیید و ورود به پنل"}
+                        {professional ? "تأیید و ارسال درخواست" : isSignup ? "تأیید و ساخت حساب" : "تأیید و ورود به پنل"}
                       </span>
                       <span aria-hidden="true">←</span>
                     </>
@@ -425,7 +426,8 @@ function PhoneVerification(props) {
 
 if (import.meta.env.DEV) {
   PhoneVerification.propTypes = {
-    mode: PropTypes.oneOf(["login", "signup"]),
+    mode: PropTypes.oneOf(["login", "signup","professional"]),
+    onEdit: PropTypes.func,
     initialPhone: PropTypes.string,
     onRequestCode: PropTypes.func,
     onVerified: PropTypes.func,

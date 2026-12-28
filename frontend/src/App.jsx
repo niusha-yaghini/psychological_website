@@ -32,6 +32,7 @@ function App() {
   const renderRoutes = (workspace = {}) => (
     <Routes>
       <Route path="/" element={<Landing account={workspace.account} />} />
+      <Route path="/professional" element={workspace.professional ?? <Navigate to="/login" replace />} />
       <Route path="/login" element={workspace.login ?? <Login />} />
       <Route
         path="/signup"

@@ -176,7 +176,7 @@ function Landing({ account }) {
             <a href="#podcasts">پادکست‌ها</a>
           </nav>
           <div className={styles.auth}>
-            {account ? <Link to={account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard"} className={styles.btnlogin}>پنل کاربری</Link> : <>
+            {account ? <Link to={account.limited ? "/professional" : account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard"} className={styles.btnlogin}>پنل کاربری</Link> : <>
             <Link to="/login" className={styles.btnlogin}>
               ورود
             </Link>
@@ -189,6 +189,7 @@ function Landing({ account }) {
             onClick={() => setMenu(!menu)} onKeyDown={e => { if (e.key === "Escape") setMenu(false); }}>☰</button>
         </div>
       </header>
+      {data.announcements?.map(item=><p className={styles.announcement} key={item.id}>{item.message}</p>)}
 
       {/* ======== HERO ======== */}
       <section className={styles.hero}>
@@ -1083,5 +1084,5 @@ function Landing({ account }) {
   );
 }
 
-Landing.propTypes = { account: PropTypes.shape({ role: PropTypes.string, userId: PropTypes.number }) };
+Landing.propTypes = { account: PropTypes.shape({ limited:PropTypes.bool, role: PropTypes.string, userId: PropTypes.number }) };
 export default Landing;

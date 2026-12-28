@@ -11,6 +11,7 @@ export async function protectedRequest(userId, path, options = {}) {
   try {
     return await apiRequest("/auth/" + path, { ...options, headers: { "X-Account": String(userId) } });
   } catch (error) {
+    if (error.code === "PROFESSIONAL") window.location.replace("/professional");
     if (error.status === 401) window.location.replace("/login");
     throw error;
   }

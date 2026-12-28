@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import styles from "./Signup.module.css";
 import { apiRequest } from "../../../services/api";
 
@@ -149,9 +149,10 @@ function Signup({ onComplete }) {
             </div>
           </div>
           <div className={styles.welcomeActions}>
-            <button className={styles.button} disabled={!questions?.length} onClick={() => setCurrentStep(0)}>
+            <button className={styles.button} disabled={!questions?.length} onClick={() => { setSliderValue(questions[0].max ?? 5); setCurrentStep(0); }}>
               شروع پاسخ به سوالات
             </button>
+            {!(import.meta.env.DEV && import.meta.env.VITE_DEMO==="true") && <Link className={styles.skipAllButton} to="/professional">ثبت‌نام روان‌شناس</Link>}
             {loadError ? (
               <>
                 <p role="alert">دریافت پرسش‌نامه امکان‌پذیر نیست.</p>
@@ -198,7 +199,7 @@ function Signup({ onComplete }) {
       } else if (prevQuestion.type === "multi") {
         setSelectedMulti(prevAnswer || []);
       } else if (prevQuestion.type === "slider") {
-        setSliderValue(prevAnswer ?? 5);
+        setSliderValue(prevAnswer ?? prevQuestion.max ?? 5);
       }
     }
   };
@@ -309,6 +310,7 @@ function Signup({ onComplete }) {
                 })}
               </div>
 
+              {!currentQuestion.images.length && <output>{sliderValue.toLocaleString("fa-IR")}</output>}
               <div className={styles.sliderTrackWrapper}>
                 <input
                   aria-label={currentQuestion.title} type="range"
@@ -320,10 +322,10 @@ function Signup({ onComplete }) {
                   style={{
                     background: `linear-gradient(to right, #e8e0d8 0%, #e8e0d8 ${
                       100 -
-                      ((sliderValue - 1) / (currentQuestion.max - 1)) * 100
+                      ((sliderValue - currentQuestion.min) / (currentQuestion.max - currentQuestion.min)) * 100
                     }%, #2d7d6e ${
                       100 -
-                      ((sliderValue - 1) / (currentQuestion.max - 1)) * 100
+                      ((sliderValue - currentQuestion.min) / (currentQuestion.max - currentQuestion.min)) * 100
                     }%, #2d7d6e 100%)`,
                   }}
                 />
