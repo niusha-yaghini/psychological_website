@@ -613,6 +613,8 @@ try {
     await provisionClinician({ phone: "900666123" + i, fullName:"Verified fixture " + i,
       specialty:"fixture", pricePerHour:1000 });
   }
+  probeProductionRoutes(0, true);
+  await prisma.professionalApplication.updateMany({where:{developmentOnly:true},data:{developmentOnly:false}});
   probeProductionRoutes(4, true);
   console.info("PASS production filters all seeded accounts, lists exactly four verified clinicians");
   console.info("PASS DATA-02 lifecycle boundaries, persistent catch-up, races, rollback and payment preservation.");

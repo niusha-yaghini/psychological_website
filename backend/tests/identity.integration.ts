@@ -62,7 +62,10 @@ try {
   await seedDatabase(false);
   const { provisionClinician } = await import("../src/services/provision.service.js");
   const profile = { phone: doctorNumber, fullName: "آزمون پزشک", specialty: "آزمون", pricePerHour: 100000 };
+  const { checkSchema } = await import("../src/services/readiness.js");
+  await checkSchema(true);
   const doctor = await provisionClinician(profile);
+  await assert.rejects(checkSchema(true), /Development records/);
   if (process.argv.includes("--browser")) {
     await prisma.doctor.update({ where: { id: doctor.doctor!.id }, data: {
       availableDays: ["شنبه"], availableTimes: ["۱۰:۰۰","۱۱:۰۰"],
@@ -74,7 +77,7 @@ try {
     await browserSuite(base, codes, doctorNumber);
     assert.equal(await prisma.questionAnswer.count(),0);
   } else {
-  const { checkSchema } = await import("../src/services/readiness.js");
+  await prisma.professionalApplication.update({where:{doctorId:doctor.doctor!.id},data:{developmentOnly:false}});
   await checkSchema(true);
   assert.equal((await fetch(base + "/ready")).status, 200);
   for (const path of ["session","sessions","workshops","availability","workspace"]) await call(path, undefined, undefined, 401);

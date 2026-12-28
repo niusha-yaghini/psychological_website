@@ -1,3 +1,4 @@
+import { eligibleDoctor } from "./professional.js";
 import { notifyAppointment } from "./appointmentNotifications.service.js";
 import { clinicNow, formatClinicDate as date, formatClinicTime as time, toEnglishDigits } from "../utils/clinicDates.js";
 import { type Transaction, type Actor, type Payload, notificationSettings, parseSchedule, DemoRequestError, required, optional, id, deny } from "./workspace/contract.js";
@@ -33,7 +34,7 @@ export async function book(tx: Transaction, actor: Actor, row: Payload, checkout
   if (Array.isArray(clinician.closedDates) && clinician.closedDates.includes(toEnglishDigits(date(startAt)))) {
     throw new DemoRequestError("این روز در برنامه پزشک تعطیل است.");
   }
-  if (checkout && !await tx.user.findFirst({ where: { id: clinician.userId, role: "DOCTOR", isActive: true, isVerified: true, demoIdentity: null } })) return deny();
+  if (checkout && !await tx.doctor.findFirst({ where: { id: doctorId, ...eligibleDoctor() }, select:{id:true} })) return deny();
   if (checkout && !await tx.patient.findFirst({ where: { id: patientId, userId: actor.userId, user: {
     role: "PATIENT", isActive: true, isVerified: true, demoIdentity: null,
   } } })) return deny();

@@ -40,6 +40,7 @@ app.use(
   }),
 );
 
+app.post("/api/auth/application", express.json({limit:"3mb"}));
 app.use(express.json());
 
 app.get("/health", (_req, res) => {
@@ -80,8 +81,8 @@ app.use("/api/landing", landingRoutes);
 
 app.get("/api/onboarding", async (_req, res) => {
   try {
-    const questionnaire = await prisma.questionnaire.findUnique({
-      where: { id: 1, isActive: true },
+    const questionnaire = await prisma.questionnaire.findFirst({
+      where: { isActive: true },orderBy:{id:"desc"},
       select: { version: true, questions: {
         orderBy: { order: "asc" },
         select: { id: true, title: true, subtitle: true, type: true, options: true, minValue: true, maxValue: true },

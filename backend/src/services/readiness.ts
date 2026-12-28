@@ -2,6 +2,8 @@ import { prisma } from "../config/prisma.js";
 
 export async function checkSchema(production = process.env.NODE_ENV === "production") {
   await Promise.all([
+    prisma.adminEvent.findFirst({select:{id:true}}),
+    prisma.professionalApplication.findFirst({select:{revision:true}}),
     prisma.requestWindow.findFirst({ select: { expiresAt: true } }),
     prisma.checkout.findFirst({ select: { nextCheck: true } }),
     prisma.workshopRegistration.findFirst({ select: { workshopId: true } }),
@@ -15,5 +17,7 @@ export async function checkSchema(production = process.env.NODE_ENV === "product
     prisma.demoIdentity.findFirst({ select: { userId: true } }),
     prisma.checkout.findFirst({ where: { provider: "sandbox" }, select: { status: true } }),
   ]);
-  if (demo || simulated) throw new Error("Development records in production target");
+  const local = await prisma.professionalApplication.findFirst({where:{developmentOnly:true},select:{doctorId:true}});
+  const admin = await prisma.adminCredential.findFirst({where:{production:false},select:{userId:true}});
+  if (local || admin || demo || simulated) throw new Error("Development records in production target");
 }

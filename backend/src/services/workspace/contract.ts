@@ -3,7 +3,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { formatClinicDate as date, jalaliToGregorianDate, toEnglishDigits } from "../../utils/clinicDates.js";
 
 export type Transaction = Prisma.TransactionClient;
-export type Actor = { userId: number; role: "PATIENT" | "DOCTOR"; profileId: number; verified?: boolean };
+export type Actor = { userId: number; role: "PATIENT" | "DOCTOR"; profileId: number; verified?: boolean; limited?: boolean };
 export class DemoRequestError extends Error {
   constructor(message: string, readonly code?: "PATIENT_APPOINTMENT_OVERLAP" | "CLINICIAN_APPOINTMENT_OVERLAP" | "PAYMENT_PENDING") {
     super(message);

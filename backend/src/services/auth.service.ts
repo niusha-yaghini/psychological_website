@@ -1,3 +1,4 @@
+import { applicationData, stateOf } from "./professional.js";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "../config/prisma.js";
@@ -6,10 +7,11 @@ import { toEnglishDigits } from "../utils/clinicDates.js";
 import { digest, hash, newCode, delivery } from "../utils/otp.js";
 import type { Prisma } from "../generated/prisma/client.js";
 
-const phone = z.string().max(32).transform(v => toEnglishDigits(v).replace(/[\s-]/g, "")
+export const phone = z.string().max(32).transform(v => toEnglishDigits(v).replace(/[\s-]/g, "")
   .replace(/^(?:\+98|0098|0)(?=9\d{9}$)/, "")).pipe(z.string().regex(/^9\d{9}$/));
-const challenge = z.strictObject({ phone, purpose: z.enum(["login", "signup"]) });
+const challenge = z.strictObject({ phone, purpose: z.enum(["login", "signup", "professional"]).transform(v=>v==="professional"?"apply":v) });
 const proof = challenge.extend({
+  application:z.unknown().optional(),
   code: z.string().regex(/^\d{6}$/),
   username: z.string().trim().min(1).max(75).optional(),
   version: z.number().int().positive().optional(),
@@ -24,7 +26,10 @@ export const limited = () => new Failure(429, "LIMIT", "کمی صبر کنید �
 export const lifetime = 8 * 3600_000;
 
 export async function issue(input: unknown) {
-  const { phone, purpose } = challenge.parse(input);
+  const data=challenge.parse(input);
+  return issueChallenge(data.phone,data.purpose);
+}
+export async function issueChallenge(phone:string,purpose:string) {
   const code = newCode();
   const issuedAt = new Date();
   const data = { phone, purpose, digest: digest(phone, purpose, code), issuedAt,
@@ -49,7 +54,7 @@ async function onboarding(tx: Prisma.TransactionClient, patientId: number, input
   const entries = Object.entries(input.answers ?? {});
   if (!entries.length) return;
   if (!input.storeAnswers) throw new Failure(400, "ANSWERS", "برای ذخیره پاسخ‌ها تأیید شما لازم است.");
-  const form = await tx.questionnaire.findUnique({ where: { id: 1 }, include: { questions: true } });
+  const form = await tx.questionnaire.findFirst({ where:{isActive:true},orderBy:{id:"desc"},include: { questions: true } });
   const stale = () => new Failure(409, "FORM_CHANGED", "پرسش‌نامه یا پاسخ‌ها معتبر نیستند. دوباره بررسی کنید.");
   if (!form?.isActive || form.version !== input.version) throw stale();
   const answers = entries.map(([key, value]) => {
@@ -69,14 +74,16 @@ async function onboarding(tx: Prisma.TransactionClient, patientId: number, input
     submittedVersion: form.version, storageAgreedAt: new Date(), answers: { create: answers } } });
 }
 
-const include = { patient: { select: { id: true } }, doctor: { select: { id: true } },
+const include = { patient: { select: { id: true } }, doctor: { select: { id: true, application:{select:{state:true,validUntil:true,reservedLicense:true,developmentOnly:true}} } },
   demoIdentity: { select: { userId: true } } } as const;
 function actor(user: Prisma.UserGetPayload<{ include: typeof include }>): import("./workspace/contract.js").Actor | null {
   if (!user.isActive || !user.isVerified || user.demoIdentity) return null;
   const role = user.role;
   if (role !== "PATIENT" && role !== "DOCTOR") return null;
   const profileId = role === "PATIENT" ? user.patient?.id : user.doctor?.id;
-  return profileId ? { userId: user.id, role, profileId, verified: true } : null;
+  const app=user.doctor?.application;
+  const limited = role==="DOCTOR" && (!app || stateOf(app)!=="VERIFIED" || !app.reservedLicense || (app.developmentOnly && process.env.NODE_ENV==="production"));
+  return profileId ? { ...(limited && { limited:true }), userId: user.id, role, profileId, verified: true } : null;
 }
 export async function authenticate(token: string) {
   const session = await prisma.authSession.findUnique({ where: { digest: hash(token) }, include: { user: { include } } });
@@ -97,6 +104,12 @@ export async function verify(input: unknown, previous?: string) {
     }
     await tx.otpChallenge.update({ where: { phone }, data: { attempts: 5 } });
     let user = await tx.user.findUnique({ where: { phone }, include });
+    if (purpose==="apply") {
+      if(user || username || data.answers || data.storeAnswers) return null;
+      const {profile,details}=await applicationData(tx,data.application);
+      user=await tx.user.create({data:{phone,role:"DOCTOR",isVerified:true,settings:{create:{}},
+        doctor:{create:{...profile,availableDays:[],availableTimes:[],application:{create:details}}}},include});
+    } else if(data.application!==undefined) return null;
     if (purpose === "signup") {
       if (user || !username) return null;
       user = await tx.user.create({ data: { phone, role: "PATIENT", isVerified: true,

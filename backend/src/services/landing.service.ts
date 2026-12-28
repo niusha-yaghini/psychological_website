@@ -1,3 +1,5 @@
+import { eligibleDoctor } from "./professional.js";
+import { demoDatabaseEnabled } from "../config/demo.js";
 import { prisma } from "../config/prisma.js";
 
 import { clinicNow } from "../utils/clinicDates.js";
@@ -19,7 +21,7 @@ export async function getLandingData() {
   const [doctors, workshops, podcasts, clinics, siteSettings] =
     await Promise.all([
       prisma.doctor.findMany({
-        ...(process.env.NODE_ENV === "production" && { where: { user: { role: "DOCTOR" as const, isActive: true, isVerified: true, demoIdentity: null } } }),
+        ...(!demoDatabaseEnabled() && { where: eligibleDoctor() }),
         select: {
           id: true,
           fullName: true,

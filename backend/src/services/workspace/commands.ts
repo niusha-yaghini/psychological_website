@@ -1,3 +1,4 @@
+import { eligibleDoctor } from "../professional.js";
 import { z } from "zod";
 import { prisma } from "../../config/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
@@ -268,6 +269,7 @@ export async function updateWorkspace(actor: Actor, commands: { kind: string; ro
   for (let attempt = 0; ; attempt++) {
     try {
       await prisma.$transaction(async (tx) => {
+        if (actor.verified && actor.role==="DOCTOR" && !await tx.doctor.findFirst({where:{id:actor.profileId,userId:actor.userId,...eligibleDoctor(false)},select:{id:true}})) return deny();
         for (const { kind, row } of commands) await change(tx, actor, kind, row, clock);
       }, { isolationLevel: "Serializable" });
       break;
