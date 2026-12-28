@@ -2,7 +2,7 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { once } from "node:events";
+import { testServer } from "./testServer.js";
 import { readFileSync } from "node:fs";
 import mariadb from "mariadb";
 
@@ -93,11 +93,10 @@ function run(script: string[]) {
 function probeProductionRoutes(expectedDoctors: number, seeded = false) {
   const probe = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", `
     import assert from "node:assert/strict";
-    import { once } from "node:events";
+    import { testServer } from "./tests/testServer.ts";
     import app from "./src/app.ts";
     import { prisma } from "./src/config/prisma.ts";
-    const server = app.listen(0, "127.0.0.1");
-    await once(server, "listening");
+    const server = await testServer(app);
     try {
       const base = "http://127.0.0.1:" + server.address().port + "/api";
       assert.equal((await fetch(base + "/dev-auth/login", { method: "POST" })).status, 404);
@@ -149,8 +148,7 @@ const { seedDatabase } = await import("../prisma/seed.js");
 const { initialData } = await import("../prisma/initial-data/index.js");
 const { validateInitialData } = await import("../prisma/initial-data/validate.js");
 const { default: app } = await import("../src/app.js");
-const server = app.listen(0, "127.0.0.1");
-await once(server, "listening");
+const server = await testServer(app);
 const address = server.address();
 assert.ok(address && typeof address !== "string");
 const base = `http://127.0.0.1:${address.port}/api`;

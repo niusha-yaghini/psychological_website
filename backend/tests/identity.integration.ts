@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { once } from "node:events";
+import { testServer } from "./testServer.js";
 import { execFileSync } from "node:child_process";
 import mariadb from "mariadb";
 
@@ -29,8 +29,7 @@ const { delivery } = await import("../src/utils/otp.js");
 const { seedDatabase } = await import("../prisma/seed.js");
 const codes = new Map<string, string>();
 delivery.send = async (phone, code) => { codes.set(phone, code); };
-const server = app.listen(0, "127.0.0.1");
-await once(server, "listening");
+const server = await testServer(app);
 const address = server.address();
 assert.ok(address && typeof address !== "string");
 const base = "http://127.0.0.1:" + address.port;
@@ -117,13 +116,12 @@ try {
   assert.equal(decisions.filter(Boolean).length, 10);
   // A separate app instance must restore the cookie using only persisted state.
   execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", `
-    import { once } from "node:events";
+    import { testServer } from "./tests/testServer.ts";
     import { acceptRequest } from "./src/services/requestLimit.ts";
     if (await acceptRequest("test-only", "/otp")) process.exitCode = 1;
     import app from "./src/app.ts";
     import { prisma } from "./src/config/prisma.ts";
-    const server = app.listen(0, "127.0.0.1");
-    await once(server, "listening");
+    const server = await testServer(app);
     try {
       const r = await fetch("http://127.0.0.1:" + server.address().port + "/api/auth/session", {
         headers: { Cookie: process.env.TEST_COOKIE }
