@@ -1,5 +1,13 @@
 # Project Overview
 
+## Current offline revision • 2026-12-28
+
+Use the [three-role guide](THREE_ROLES.md) for current contracts. The source history is restored. Work on offline-development, preserve both offline tags and never seed the primary database. Migration 12 is required. The non-demo registration paths are /signup and /professional. Management is a separate lazy /admin surface and /api/admin router. Production rejects local admin and developer clinician records. Keep evidence outside public projections and require an active, approved license for clinical access. Run npm run verify from backend with a loopback TEST_DATABASE_URL and the dedicated matrix in RESPONSIVE_AUDIT.md.
+
+## Previous v3 snapshot
+
+Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.
+
 Ravan Kook is a Persian-language psychology clinic application. MySQL is the application data source. Landing and onboarding use public APIs. Development patient and clinician dashboards use a scoped database API. The 2026-12-28 ZIP update adds an OTP and cookie identity flow, verified workspace and checkout adapters tested with synthetic data. Production use remains blocked.
 
 # Technology Stack

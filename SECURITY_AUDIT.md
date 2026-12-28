@@ -1,5 +1,13 @@
 # Security and health-data review • 2026-12-28
 
+## Current offline revision • 2026-12-28
+
+The [three-role controls](THREE_ROLES.md) and [test evidence](TEST_REPORT.md) supersede prior admin and eligibility findings. Residual high risks include human credential and scope verification, evidence retention, operator recovery, provider trust, external meeting links and interruption of ongoing care. Infrastructure access to audit rows remains privileged. Per-IP throttling depends on the production proxy topology. Check actual client IP handling, TLS, remote logs, backups, key rotation, incident response and provider failure policies in approved staging. No penetration test, legal sign-off or real identity validation is claimed.
+
+## Previous v3 snapshot
+
+Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.
+
 **NOT READY FOR PRODUCTION RELEASE**. This is engineering evidence from source, synthetic MySQL, HTTP, local HTTPS and headless Chrome. No external security assessment, ASVS conformance level, legal finding or clinical clearance is implied. The work used the [OWASP Top 10 for 2025](https://owasp.org/Top10/2025/) for risk grouping and [ASVS 5](https://asvs.owasp.org/) for selecting checks. Detailed results are in [TEST_REPORT](TEST_REPORT.md). No third-party endpoints were tested.
 
 ## Findings and residual exposure

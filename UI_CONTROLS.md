@@ -4,41 +4,120 @@ Generated from JSX by backend/tests/source-review.mjs. See FINAL_PROJECT_AUDIT.m
 
 | Location | Kind | Label or selector | Binding excerpt | Availability |
 |---|---|---|---|---|
-| `App.jsx:20` | `button` | `بارگذاری دوباره` | `{() => window.location.reload()}` | `—` |
-| `App.jsx:21` | `a` | `بازگشت به خانه` | `"/"` | `—` |
-| `App.jsx:34` | `Route` | `"/"` | `{<Landing account={workspace.account} />}` | `—` |
-| `App.jsx:35` | `Route` | `"/login"` | `{workspace.login ?? <Login />}` | `—` |
-| `App.jsx:36` | `Route` | `"/signup"` | `{workspace.destination ? <Navigate to={workspace.destination} replace /> : <Signup onCom` | `—` |
-| `App.jsx:40` | `Route` | `"/signup/details"` | `{ workspace.destination ? <Navigate to={workspace.destination} replace /> : onboardingAn` | `—` |
-| `App.jsx:50` | `Route` | `"/patient-dashboard"` | `{workspace.patient ?? <Navigate to="/login" replace />}` | `—` |
-| `App.jsx:54` | `Route` | `"/doctor-dashboard"` | `{workspace.doctor ?? <Navigate to="/login" replace />}` | `—` |
-| `App.jsx:58` | `Route` | `"*"` | `{<Navigate to="/" replace />}` | `—` |
+| `App.jsx:21` | `button` | `بارگذاری دوباره` | `{() => window.location.reload()}` | `—` |
+| `App.jsx:22` | `a` | `بازگشت به خانه` | `"/"` | `—` |
+| `App.jsx:40` | `Route` | `"/"` | `{<Landing account={workspace.account} />}` | `—` |
+| `App.jsx:41` | `Route` | `"/professional"` | `{workspace.professional ?? <Navigate to="/login" replace />}` | `—` |
+| `App.jsx:42` | `Route` | `"/login"` | `{workspace.login ?? <Login />}` | `—` |
+| `App.jsx:43` | `Route` | `"/signup"` | `{workspace.destination ? <Navigate to={workspace.destination} replace /> : <Signup onCom` | `—` |
+| `App.jsx:47` | `Route` | `"/signup/details"` | `{ workspace.destination ? <Navigate to={workspace.destination} replace /> : onboardingAn` | `—` |
+| `App.jsx:57` | `Route` | `"/patient-dashboard"` | `{workspace.patient ?? <Navigate to="/login" replace />}` | `—` |
+| `App.jsx:61` | `Route` | `"/doctor-dashboard"` | `{workspace.doctor ?? <Navigate to="/login" replace />}` | `—` |
+| `App.jsx:65` | `Route` | `"*"` | `{<Navigate to="/" replace />}` | `—` |
 | `components/DialogOverlay.jsx:29` | `dialog` | `{label}` | `{onClick}` | `—` |
 | `components/Feedback.jsx:20` | `button` | `"بستن پیام"` | `{() => setMessage("")}` | `—` |
 | `components/SessionControls.jsx:31` | `button` | `خروج از سایر نشست‌ها` | `{revoke}` | `conditional` |
-| `demo/DemoWorkspace.jsx:214` | `button` | `تلاش دوباره` | `{() => refresh(active.current)}` | `—` |
-| `demo/DemoWorkspace.jsx:215` | `button` | `بازگشت به ورود` | `{logout}` | `—` |
-| `pages/Auth/PhoneVerification/PhoneVerification.jsx:188` | `Link` | `{styles.backToHome}` | `"/"` | `—` |
-| `pages/Auth/PhoneVerification/PhoneVerification.jsx:204` | `form` | `{styles.verificationForm}` | `{(event) => { event.preventDefault(); void requestCode(); }}` | `—` |
-| `pages/Auth/PhoneVerification/PhoneVerification.jsx:224` | `input` | `می‌خواهم پاسخ‌های پرسش‌نامه در حسابم ذخیره شود. در صورت انتخاب نکردن، حساب بدون ارسال پا` | `{e => setStoreAnswers(e.target.checked)}` | `—` |
-| `pages/Auth/PhoneVerification/PhoneVerification.jsx:233` | `input` | `"auth-username"` | `{(event) => setUsername(event.target.value)}` | `—` |
-| `pages/Auth/PhoneVerification/PhoneVerification.jsx:256` | `input` | `"auth-phone"` | `{(event) => setPhone( normalizeDigits(event.target.value).replace(/\D/g, "").replace(/^(` | `—` |
-| `pages/Auth/PhoneVerification/PhoneVerification.jsx:280` | `button` | `{styles.btnVerification}` | `form submit` | `conditional` |
-| `pages/Auth/PhoneVerification/PhoneVerification.jsx:308` | `Link` | `{styles.btnBack}` | `{isSignup ? "/login" : "/signup"}` | `—` |
-| `pages/Auth/PhoneVerification/PhoneVerification.jsx:330` | `input` | `{'رقم ${index + 1} کد تأیید'}` | `{(event) => handleCodeChange(index, event.target.value) }` | `—` |
-| `pages/Auth/PhoneVerification/PhoneVerification.jsx:360` | `button` | `{styles.btnVerification}` | `{verifyCode}` | `conditional` |
-| `pages/Auth/PhoneVerification/PhoneVerification.jsx:386` | `button` | `ارسال مجدد کد` | `{requestCode}` | `conditional` |
-| `pages/Auth/PhoneVerification/PhoneVerification.jsx:395` | `button` | `تغییر شماره` | `{() => { setStep("phone"); setCode(Array(6).fill("")); setError(""); }}` | `—` |
+| `demo/DemoWorkspace.jsx:218` | `button` | `تلاش دوباره` | `{() => refresh(active.current)}` | `—` |
+| `demo/DemoWorkspace.jsx:219` | `button` | `بازگشت به ورود` | `{logout}` | `—` |
+| `pages/Admin/Account.jsx:23` | `a` | `استعلام از سامانه رسمی ↗` | `"https://my.pcoiran.ir/member/"` | `—` |
+| `pages/Admin/Account.jsx:30` | `button` | `بستن مدرک` | `{()=>setImage("")}` | `—` |
+| `pages/Admin/Account.jsx:30` | `button` | `بررسی تصویر پروانه` | `{()=>ask("مشاهده مدرک برای احراز صلاحیت","evidence",{doctorId:app.doctorId},r=>setImage(` | `—` |
+| `pages/Admin/Account.jsx:32` | `form` | `{s.stack}` | `{submit}` | `—` |
+| `pages/Admin/Account.jsx:34` | `select` | `select` | `{e=>choose(e.target.value)}` | `—` |
+| `pages/Admin/Account.jsx:35` | `select` | `"source"` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:38` | `input` | `"licenseChecked"` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:39` | `input` | `"validThrough"` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:40` | `select` | `"result"` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:43` | `input` | `هویت و مالکیت پروانه را تطبیق دادم.` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:44` | `input` | `فعال بودن پروانه، حوزه و مجاز بودن خدمات را احراز کردم.` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:45` | `textarea` | `"internalNote"` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:46` | `textarea` | `"message"` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:47` | `button` | `ثبت تصمیم` | `form submit` | `—` |
+| `pages/Admin/Account.jsx:64` | `form` | `{s.filters}` | `{e=>{e.preventDefault();ask(state+" · "+name,"action/account", {...readForm(e),userId:us` | `—` |
+| `pages/Admin/Account.jsx:66` | `select` | `"reason"` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:68` | `button` | `{s.secondary}` | `form submit` | `—` |
+| `pages/Admin/Account.jsx:73` | `form` | `{s.card}` | `{e=>{e.preventDefault();ask("ارسال پیام به "+name,"action/notice",{...readForm(e),userId` | `—` |
+| `pages/Admin/Account.jsx:74` | `textarea` | `"note"` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:74` | `button` | `ارسال اعلان` | `form submit` | `—` |
+| `pages/Admin/Account.jsx:76` | `form` | `{s.card}` | `{e=>{ e.preventDefault();const {appointmentId,...rest}=readForm(e); ask("ثبت پیگیری برای` | `—` |
+| `pages/Admin/Account.jsx:80` | `select` | `"category"` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:81` | `input` | `"appointmentId"` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:82` | `textarea` | `"note"` | `container / native / delegated` | `—` |
+| `pages/Admin/Account.jsx:83` | `button` | `ثبت پیگیری` | `form submit` | `—` |
+| `pages/Admin/Admin.jsx:106` | `a` | `a` | `"/"` | `—` |
+| `pages/Admin/Admin.jsx:108` | `form` | `{s.stack}` | `{login}` | `—` |
+| `pages/Admin/Admin.jsx:109` | `input` | `"code"` | `container / native / delegated` | `—` |
+| `pages/Admin/Admin.jsx:110` | `input` | `"phone"` | `container / native / delegated` | `—` |
+| `pages/Admin/Admin.jsx:111` | `input` | `"password"` | `container / native / delegated` | `—` |
+| `pages/Admin/Admin.jsx:112` | `button` | `button` | `form submit` | `conditional` |
+| `pages/Admin/Admin.jsx:113` | `button` | `بازگشت به ورود` | `{()=>setChallenge(null)}` | `—` |
+| `pages/Admin/Admin.jsx:120` | `a` | `a` | `"/"` | `—` |
+| `pages/Admin/Admin.jsx:121` | `button` | `منوی مدیریت` | `{()=>setMenu(!menu)}` | `—` |
+| `pages/Admin/Admin.jsx:123` | `button` | `button` | `{()=>{setFilters({});navigate(key);}}` | `—` |
+| `pages/Admin/Admin.jsx:125` | `button` | `خروج مدیر` | `{async()=>{try{await adminRequest("logout",{userId,body:{}});window.location.reload();}c` | `—` |
+| `pages/Admin/Admin.jsx:130` | `button` | `{s.secondary}` | `{()=>navigate(page)}` | `—` |
+| `pages/Admin/Admin.jsx:131` | `form` | `{s.filters}` | `{e=>{ e.preventDefault();update(Object.fromEntries(Object.entries(readForm(e)).filter(([` | `—` |
+| `pages/Admin/Admin.jsx:135` | `input` | `"q"` | `container / native / delegated` | `—` |
+| `pages/Admin/Admin.jsx:136` | `select` | `"state"` | `container / native / delegated` | `—` |
+| `pages/Admin/Admin.jsx:138` | `select` | `"sort"` | `container / native / delegated` | `—` |
+| `pages/Admin/Admin.jsx:140` | `input` | `"from"` | `container / native / delegated` | `—` |
+| `pages/Admin/Admin.jsx:141` | `input` | `"to"` | `container / native / delegated` | `—` |
+| `pages/Admin/Admin.jsx:142` | `button` | `اعمال فیلتر` | `form submit` | `—` |
+| `pages/Admin/Admin.jsx:147` | `button` | `قبلی` | `{()=>update({...filters,page:data.page-1})}` | `conditional` |
+| `pages/Admin/Admin.jsx:148` | `button` | `بعدی` | `{()=>update({...filters,page:data.page+1})}` | `conditional` |
+| `pages/Admin/Admin.jsx:152` | `form` | `{s.stack}` | `{submit}` | `—` |
+| `pages/Admin/Admin.jsx:152` | `input` | `"password"` | `container / native / delegated` | `—` |
+| `pages/Admin/Admin.jsx:154` | `button` | `تأیید نهایی` | `form submit` | `conditional` |
+| `pages/Admin/Admin.jsx:154` | `button` | `انصراف` | `{()=>setConfirm(null)}` | `conditional` |
+| `pages/Admin/Content.jsx:11` | `form` | `{s.stack}` | `{e=>{ e.preventDefault(); const fields=Object.fromEntries(Object.entries(readForm(e)).ma` | `—` |
+| `pages/Admin/Content.jsx:17` | `input` | `{key}` | `container / native / delegated` | `—` |
+| `pages/Admin/Content.jsx:18` | `button` | `ثبت اطلاعات تماس` | `form submit` | `—` |
+| `pages/Admin/Content.jsx:22` | `form` | `{s.stack}` | `{e=>{e.preventDefault();ask("انتشار در صفحهٔ اصلی","action/announce",readForm(e));}}` | `—` |
+| `pages/Admin/Content.jsx:23` | `textarea` | `"message"` | `container / native / delegated` | `—` |
+| `pages/Admin/Content.jsx:23` | `button` | `انتشار اطلاعیه` | `form submit` | `—` |
+| `pages/Admin/Content.jsx:26` | `button` | `توقف نمایش` | `{()=>ask("توقف نمایش اطلاعیه","action/withdraw",{id:row.id})}` | `—` |
+| `pages/Admin/Content.jsx:31` | `button` | `{s.secondary}` | `{()=>ask("تغییر وضعیت ثبت‌نام "+w.title,"action/workshop",{id:w.id,active:!w.registratio` | `conditional` |
+| `pages/Admin/Content.jsx:66` | `button` | `{s.secondary}` | `{()=>ask("تغییر وضعیت نسخهٔ فعلی","action/publication",{id:current.id,active:!current.is` | `—` |
+| `pages/Admin/Content.jsx:69` | `form` | `{s.stack}` | `{publish}` | `—` |
+| `pages/Admin/Content.jsx:70` | `input` | `"title"` | `container / native / delegated` | `—` |
+| `pages/Admin/Content.jsx:73` | `button` | `بالاتر` | `{()=>move(i,-1)}` | `conditional` |
+| `pages/Admin/Content.jsx:74` | `button` | `پایین‌تر` | `{()=>move(i,1)}` | `conditional` |
+| `pages/Admin/Content.jsx:75` | `button` | `حذف از پیش‌نویس` | `{()=>setItems(items.filter((_,j)=>i!==j))}` | `conditional` |
+| `pages/Admin/Content.jsx:77` | `input` | `متن سؤال` | `{e=>change(i,"title",e.target.value)}` | `—` |
+| `pages/Admin/Content.jsx:78` | `input` | `راهنما` | `{e=>change(i,"subtitle",e.target.value)}` | `—` |
+| `pages/Admin/Content.jsx:79` | `select` | `select` | `{e=>change(i,"type",e.target.value)}` | `—` |
+| `pages/Admin/Content.jsx:82` | `input` | `input` | `{e=>change(i,key,e.target.value)}` | `—` |
+| `pages/Admin/Content.jsx:83` | `textarea` | `گزینه‌ها (هر گزینه در یک سطر)` | `{e=>change(i,"choices",e.target.value)}` | `—` |
+| `pages/Admin/Content.jsx:86` | `button` | `افزودن سؤال` | `{()=>setItems([...items,draft()])}` | `conditional` |
+| `pages/Admin/Content.jsx:87` | `button` | `انتشار نسخهٔ جدید` | `form submit` | `—` |
+| `pages/Admin/Records.jsx:47` | `button` | `بررسی حساب` | `{()=>navigate(page,row.id)}` | `—` |
+| `pages/Admin/Records.jsx:53` | `button` | `پیگیری حساب مراجع` | `{()=>navigate("patients",row.patient.userId)}` | `—` |
+| `pages/Admin/Records.jsx:61` | `form` | `{s.stack}` | `{e=>{e.preventDefault();ask("بستن درخواست شماره "+row.id,"action/resolve",{...readForm(e` | `—` |
+| `pages/Admin/Records.jsx:62` | `textarea` | `"note"` | `container / native / delegated` | `—` |
+| `pages/Admin/Records.jsx:63` | `button` | `بستن درخواست` | `form submit` | `—` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:189` | `Link` | `{styles.backToHome}` | `"/"` | `—` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:205` | `form` | `{styles.verificationForm}` | `{(event) => { event.preventDefault(); void requestCode(); }}` | `—` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:225` | `input` | `می‌خواهم پاسخ‌های پرسش‌نامه در حسابم ذخیره شود. در صورت انتخاب نکردن، حساب بدون ارسال پا` | `{e => setStoreAnswers(e.target.checked)}` | `—` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:234` | `input` | `"auth-username"` | `{(event) => setUsername(event.target.value)}` | `—` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:257` | `input` | `"auth-phone"` | `{(event) => setPhone( normalizeDigits(event.target.value).replace(/\D/g, "").replace(/^(` | `—` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:281` | `button` | `{styles.btnVerification}` | `form submit` | `conditional` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:309` | `button` | `ویرایش درخواست` | `{props.onEdit}` | `—` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:309` | `Link` | `{styles.btnBack}` | `{isSignup ? "/login" : "/signup"}` | `—` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:331` | `input` | `{'رقم ${index + 1} کد تأیید'}` | `{(event) => handleCodeChange(index, event.target.value) }` | `—` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:361` | `button` | `{styles.btnVerification}` | `{verifyCode}` | `conditional` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:387` | `button` | `ارسال مجدد کد` | `{requestCode}` | `conditional` |
+| `pages/Auth/PhoneVerification/PhoneVerification.jsx:396` | `button` | `تغییر شماره` | `{() => { setStep("phone"); setCode(Array(6).fill("")); setError(""); }}` | `—` |
 | `pages/Auth/Signup/Signup.jsx:90` | `button` | `رد کردن همه سؤالات` | `{() => finishOnboarding({})}` | `—` |
-| `pages/Auth/Signup/Signup.jsx:152` | `button` | `شروع پاسخ به سوالات` | `{() => setCurrentStep(0)}` | `conditional` |
-| `pages/Auth/Signup/Signup.jsx:158` | `button` | `تلاش دوباره` | `{() => { setLoadError(false); setAttempt((value) => value + 1); }}` | `—` |
-| `pages/Auth/Signup/Signup.jsx:236` | `button` | `{'${styles.optionCard} ${ selectedOption === opt.id ? styles.selected : "" }'}` | `{() => setSelectedOption(opt.id)}` | `—` |
-| `pages/Auth/Signup/Signup.jsx:257` | `button` | `{'${styles.optionCard} ${ selectedMulti.includes(opt.id) ? styles.selected : "" }'}` | `{() => { if (selectedMulti.includes(opt.id)) { setSelectedMulti( selectedMulti.filter((i` | `—` |
-| `pages/Auth/Signup/Signup.jsx:292` | `div` | `{'${styles.sliderEmojiWrapper} ${ sliderValue >= value ? styles.active : "" }'}` | `{() => setSliderValue(value)}` | `—` |
-| `pages/Auth/Signup/Signup.jsx:313` | `input` | `{currentQuestion.title}` | `{(e) => setSliderValue(parseInt(e.target.value))}` | `—` |
-| `pages/Auth/Signup/Signup.jsx:343` | `button` | `قبلی` | `{handlePrev}` | `conditional` |
-| `pages/Auth/Signup/Signup.jsx:360` | `button` | `رد کردن این سؤال` | `{handleSkipQuestion}` | `—` |
-| `pages/Auth/Signup/Signup.jsx:367` | `button` | `{'${styles.btnNav} ${styles.btnNext}'}` | `{handleNext}` | `—` |
+| `pages/Auth/Signup/Signup.jsx:152` | `button` | `شروع پاسخ به سوالات` | `{() => { setSliderValue(questions[0].max ?? 5); setCurrentStep(0); }}` | `conditional` |
+| `pages/Auth/Signup/Signup.jsx:155` | `Link` | `ثبت‌نام روان‌شناس` | `"/professional"` | `—` |
+| `pages/Auth/Signup/Signup.jsx:159` | `button` | `تلاش دوباره` | `{() => { setLoadError(false); setAttempt((value) => value + 1); }}` | `—` |
+| `pages/Auth/Signup/Signup.jsx:237` | `button` | `{'${styles.optionCard} ${ selectedOption === opt.id ? styles.selected : "" }'}` | `{() => setSelectedOption(opt.id)}` | `—` |
+| `pages/Auth/Signup/Signup.jsx:258` | `button` | `{'${styles.optionCard} ${ selectedMulti.includes(opt.id) ? styles.selected : "" }'}` | `{() => { if (selectedMulti.includes(opt.id)) { setSelectedMulti( selectedMulti.filter((i` | `—` |
+| `pages/Auth/Signup/Signup.jsx:293` | `div` | `{'${styles.sliderEmojiWrapper} ${ sliderValue >= value ? styles.active : "" }'}` | `{() => setSliderValue(value)}` | `—` |
+| `pages/Auth/Signup/Signup.jsx:315` | `input` | `{currentQuestion.title}` | `{(e) => setSliderValue(parseInt(e.target.value))}` | `—` |
+| `pages/Auth/Signup/Signup.jsx:345` | `button` | `قبلی` | `{handlePrev}` | `conditional` |
+| `pages/Auth/Signup/Signup.jsx:362` | `button` | `رد کردن این سؤال` | `{handleSkipQuestion}` | `—` |
+| `pages/Auth/Signup/Signup.jsx:369` | `button` | `{'${styles.btnNav} ${styles.btnNext}'}` | `{handleNext}` | `—` |
 | `pages/DrDashboard/components/Appointments/Appointments.jsx:91` | `button` | `{'${styles.filterTab} ${ activeFilter === filter.id ? styles.active : "" }'}` | `{() => setActiveFilter(filter.id)}` | `—` |
 | `pages/DrDashboard/components/Appointments/Appointments.jsx:206` | `button` | `{styles.btnDoctorCancel}` | `{() => handleDoctorCancel(app)}` | `—` |
 | `pages/DrDashboard/components/Appointments/Appointments.jsx:211` | `button` | `{styles.btnComplete}` | `{() => handleComplete(app)}` | `—` |
@@ -53,9 +132,9 @@ Generated from JSX by backend/tests/source-review.mjs. See FINAL_PROJECT_AUDIT.m
 | `pages/DrDashboard/components/DashboardOverview/DashboardOverview.jsx:119` | `a` | `ورود به جلسه` | `{session.meetingLink}` | `—` |
 | `pages/DrDashboard/components/DashboardOverview/DashboardOverview.jsx:120` | `button` | `{styles.sessionAction}` | `{() => setActiveTab( getDisplayStatus(session) === "awaiting-confirmation" // !session.i` | `—` |
 | `pages/DrDashboard/components/Exercises/Exercises.jsx:252` | `button` | `طراحی تمرین جدید` | `{handleOpenCreateModal}` | `—` |
-| `pages/DrDashboard/components/Exercises/Exercises.jsx:270` | `select` | `{styles.formSelect}` | `{(e) => setFilterPatientId(e.target.value)}` | `—` |
+| `pages/DrDashboard/components/Exercises/Exercises.jsx:270` | `select` | `"exercise-patient"` | `{(e) => setFilterPatientId(e.target.value)}` | `—` |
 | `pages/DrDashboard/components/Exercises/Exercises.jsx:286` | `select` | `"exercise-status"` | `{e => setFilterStatus(e.target.value)}` | `—` |
-| `pages/DrDashboard/components/Exercises/Exercises.jsx:293` | `select` | `{styles.formSelect}` | `{(e) => setFilterType(e.target.value)}` | `—` |
+| `pages/DrDashboard/components/Exercises/Exercises.jsx:293` | `select` | `"exercise-type"` | `{(e) => setFilterType(e.target.value)}` | `—` |
 | `pages/DrDashboard/components/Exercises/Exercises.jsx:318` | `button` | `{styles.patientExercisesHeader}` | `{() => setCollapsedPatients((previous) => { const next = new Set(previous); if (next.has` | `—` |
 | `pages/DrDashboard/components/Exercises/Exercises.jsx:358` | `button` | `{styles.patientAppointmentHeader}` | `{() => setCollapsedAppointments((previous) => { const next = new Set(previous); if (next` | `—` |
 | `pages/DrDashboard/components/Exercises/Exercises.jsx:413` | `button` | `{ styles.exerciseAccordionToggle }` | `{() => setCollapsedExercises((previous) => { const next = new Set(previous); if (next.ha` | `—` |
@@ -166,36 +245,36 @@ Generated from JSX by backend/tests/source-review.mjs. See FINAL_PROJECT_AUDIT.m
 | `pages/Landing/Landing.jsx:174` | `a` | `خدمات` | `"#theapyArea"` | `—` |
 | `pages/Landing/Landing.jsx:175` | `a` | `کارگاه‌ها` | `"#workshops"` | `—` |
 | `pages/Landing/Landing.jsx:176` | `a` | `پادکست‌ها` | `"#podcasts"` | `—` |
-| `pages/Landing/Landing.jsx:179` | `Link` | `پنل کاربری` | `{account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard"}` | `—` |
+| `pages/Landing/Landing.jsx:179` | `Link` | `پنل کاربری` | `{account.limited ? "/professional" : account.role === "PATIENT" ? "/patient-dashboard" :` | `—` |
 | `pages/Landing/Landing.jsx:180` | `Link` | `ورود` | `"/login"` | `—` |
 | `pages/Landing/Landing.jsx:183` | `Link` | `ثبت‌نام` | `"/signup"` | `—` |
 | `pages/Landing/Landing.jsx:188` | `button` | `"فهرست"` | `{() => setMenu(!menu)}` | `—` |
-| `pages/Landing/Landing.jsx:209` | `Link` | `چطوری اولین قدم رو بردارم؟` | `"/signup"` | `—` |
-| `pages/Landing/Landing.jsx:310` | `Link` | `شروع کنید` | `"/signup"` | `—` |
-| `pages/Landing/Landing.jsx:555` | `button` | `کارگاه‌های پیش‌رو` | `{() => setActiveTab("upcoming")}` | `—` |
-| `pages/Landing/Landing.jsx:563` | `button` | `کارگاه‌های گذشته` | `{() => setActiveTab("past")}` | `—` |
-| `pages/Landing/Landing.jsx:630` | `button` | `لغو ثبت‌نام من` | `{() => reserve(workshop.id, false)}` | `conditional` |
-| `pages/Landing/Landing.jsx:633` | `Link` | `ورود برای ثبت‌نام` | `"/login"` | `—` |
-| `pages/Landing/Landing.jsx:634` | `button` | `ثبت‌نام رایگان` | `{() => reserve(workshop.id, true)}` | `conditional` |
-| `pages/Landing/Landing.jsx:641` | `button` | `{styles.btnWorkshop}` | `{() => {setNotice(""); setExpanded(expanded === workshop.id ? null : workshop.id);}}` | `—` |
-| `pages/Landing/Landing.jsx:705` | `audio` | `{playing.title}` | `{playing.audioUrl}` | `—` |
-| `pages/Landing/Landing.jsx:720` | `Link` | `مشاهده همه ←` | `"/podcasts"` | `—` |
-| `pages/Landing/Landing.jsx:776` | `button` | `"پخش پادکست"` | `{() => play(latestPodcast)}` | `—` |
-| `pages/Landing/Landing.jsx:792` | `button` | `"اشتراک‌گذاری پادکست"` | `{share}` | `—` |
-| `pages/Landing/Landing.jsx:955` | `button` | `{'شنیدن ${podcast.title}'}` | `{() => play(podcast)}` | `—` |
-| `pages/Landing/Landing.jsx:1011` | `a` | `اینستاگرام` | `{socialMedia.instagram}` | `—` |
-| `pages/Landing/Landing.jsx:1019` | `a` | `تلگرام` | `{socialMedia.telegram}` | `—` |
-| `pages/Landing/Landing.jsx:1027` | `a` | `واتس‌اپ` | `{socialMedia.whatsapp}` | `—` |
-| `pages/Landing/Landing.jsx:1035` | `a` | `بله` | `{socialMedia.youtube}` | `—` |
-| `pages/Landing/Landing.jsx:1049` | `a` | `خانه` | `"#"` | `—` |
-| `pages/Landing/Landing.jsx:1050` | `a` | `مسیر درمان` | `"#howItWorks"` | `—` |
-| `pages/Landing/Landing.jsx:1051` | `a` | `خدمات تخصصی` | `"#theapyArea"` | `—` |
-| `pages/Landing/Landing.jsx:1055` | `a` | `کارگاه‌ها` | `"#workshops"` | `—` |
-| `pages/Landing/Landing.jsx:1056` | `a` | `پادکست‌ها` | `"#podcasts"` | `—` |
-| `pages/Landing/Landing.jsx:1057` | `a` | `روان‌شناسان` | `"#doctors"` | `—` |
-| `pages/Landing/Landing.jsx:1061` | `a` | `تماس با ما` | `{"tel:" + socialMedia.phone}` | `—` |
-| `pages/Landing/Landing.jsx:1062` | `a` | `ایمیل` | `{"mailto:" + socialMedia.email}` | `—` |
-| `pages/Landing/Landing.jsx:1063` | `a` | `کلینیک‌ها` | `"#clinics"` | `—` |
+| `pages/Landing/Landing.jsx:210` | `Link` | `چطوری اولین قدم رو بردارم؟` | `"/signup"` | `—` |
+| `pages/Landing/Landing.jsx:311` | `Link` | `شروع کنید` | `"/signup"` | `—` |
+| `pages/Landing/Landing.jsx:556` | `button` | `کارگاه‌های پیش‌رو` | `{() => setActiveTab("upcoming")}` | `—` |
+| `pages/Landing/Landing.jsx:564` | `button` | `کارگاه‌های گذشته` | `{() => setActiveTab("past")}` | `—` |
+| `pages/Landing/Landing.jsx:631` | `button` | `لغو ثبت‌نام من` | `{() => reserve(workshop.id, false)}` | `conditional` |
+| `pages/Landing/Landing.jsx:634` | `Link` | `ورود برای ثبت‌نام` | `"/login"` | `—` |
+| `pages/Landing/Landing.jsx:635` | `button` | `ثبت‌نام رایگان` | `{() => reserve(workshop.id, true)}` | `conditional` |
+| `pages/Landing/Landing.jsx:642` | `button` | `{styles.btnWorkshop}` | `{() => {setNotice(""); setExpanded(expanded === workshop.id ? null : workshop.id);}}` | `—` |
+| `pages/Landing/Landing.jsx:706` | `audio` | `{playing.title}` | `{playing.audioUrl}` | `—` |
+| `pages/Landing/Landing.jsx:721` | `Link` | `مشاهده همه ←` | `"/podcasts"` | `—` |
+| `pages/Landing/Landing.jsx:777` | `button` | `"پخش پادکست"` | `{() => play(latestPodcast)}` | `—` |
+| `pages/Landing/Landing.jsx:793` | `button` | `"اشتراک‌گذاری پادکست"` | `{share}` | `—` |
+| `pages/Landing/Landing.jsx:956` | `button` | `{'شنیدن ${podcast.title}'}` | `{() => play(podcast)}` | `—` |
+| `pages/Landing/Landing.jsx:1012` | `a` | `اینستاگرام` | `{socialMedia.instagram}` | `—` |
+| `pages/Landing/Landing.jsx:1020` | `a` | `تلگرام` | `{socialMedia.telegram}` | `—` |
+| `pages/Landing/Landing.jsx:1028` | `a` | `واتس‌اپ` | `{socialMedia.whatsapp}` | `—` |
+| `pages/Landing/Landing.jsx:1036` | `a` | `بله` | `{socialMedia.youtube}` | `—` |
+| `pages/Landing/Landing.jsx:1050` | `a` | `خانه` | `"#"` | `—` |
+| `pages/Landing/Landing.jsx:1051` | `a` | `مسیر درمان` | `"#howItWorks"` | `—` |
+| `pages/Landing/Landing.jsx:1052` | `a` | `خدمات تخصصی` | `"#theapyArea"` | `—` |
+| `pages/Landing/Landing.jsx:1056` | `a` | `کارگاه‌ها` | `"#workshops"` | `—` |
+| `pages/Landing/Landing.jsx:1057` | `a` | `پادکست‌ها` | `"#podcasts"` | `—` |
+| `pages/Landing/Landing.jsx:1058` | `a` | `روان‌شناسان` | `"#doctors"` | `—` |
+| `pages/Landing/Landing.jsx:1062` | `a` | `تماس با ما` | `{"tel:" + socialMedia.phone}` | `—` |
+| `pages/Landing/Landing.jsx:1063` | `a` | `ایمیل` | `{"mailto:" + socialMedia.email}` | `—` |
+| `pages/Landing/Landing.jsx:1064` | `a` | `کلینیک‌ها` | `"#clinics"` | `—` |
 | `pages/PatientDashboard/components/Appointments/Appointments.jsx:204` | `button` | `رزرو نوبت جدید` | `{() => setShowModal(true)}` | `—` |
 | `pages/PatientDashboard/components/Appointments/Appointments.jsx:225` | `button` | `&nbsp;` | `{() => setActiveFilter(filter.id)}` | `—` |
 | `pages/PatientDashboard/components/Appointments/Appointments.jsx:330` | `button` | `لغو نوبت` | `{() => handleCancelAppointment(appointment.id) }` | `—` |
@@ -294,3 +373,13 @@ Generated from JSX by backend/tests/source-review.mjs. See FINAL_PROJECT_AUDIT.m
 | `pages/PatientDashboard/components/Sidebar/Sidebar.jsx:68` | `button` | `{item.label}` | `{() => setActiveTab(item.id)}` | `—` |
 | `pages/PatientDashboard/components/Sidebar/Sidebar.jsx:85` | `button` | `"خروج"` | `{onLogout}` | `—` |
 | `pages/PatientDashboard/PatientDashboard.jsx:528` | `a` | `کارگاه‌ها` | `"/#workshops"` | `—` |
+| `pages/Professional/Professional.jsx:77` | `Link` | `Link` | `"/"` | `—` |
+| `pages/Professional/Professional.jsx:78` | `button` | `خروج` | `{logout}` | `—` |
+| `pages/Professional/Professional.jsx:78` | `Link` | `ثبت‌نام مراجع` | `"/signup"` | `—` |
+| `pages/Professional/Professional.jsx:83` | `button` | `بررسی دوباره وضعیت` | `{()=>window.location.reload()}` | `—` |
+| `pages/Professional/Professional.jsx:86` | `form` | `form` | `{submit}` | `—` |
+| `pages/Professional/Professional.jsx:88` | `input` | `{key}` | `read only` | `read only` |
+| `pages/Professional/Professional.jsx:92` | `input` | `"evidence"` | `container / native / delegated` | `—` |
+| `pages/Professional/Professional.jsx:93` | `input` | `"accept"` | `container / native / delegated` | `—` |
+| `pages/Professional/Professional.jsx:94` | `button` | `button` | `form submit` | `conditional` |
+| `pages/Professional/Professional.jsx:98` | `Link` | `قبلاً درخواست داده‌ام، ورود و پیگیری` | `"/login"` | `—` |

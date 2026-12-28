@@ -1,5 +1,13 @@
 # Ravankook architecture
 
+## Current offline revision • 2026-12-28
+
+The [current trust boundaries and endpoint guide](THREE_ROLES.md) supersede the older clinician bootstrap model. Express resolves role and ownership on each protected call. Professional state, session identity, public visibility, booking eligibility and commercial pricing are independent. Management uses separate cookie authentication, transactional operations, explicit projections and MySQL audit events. Evidence uses server-side authenticated encryption. Process counters are supplemental to persistent MySQL state. No new distributed infrastructure.
+
+## Previous v3 snapshot
+
+Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.
+
 Reviewed 2026-12-28. Persian RTL clinic application, pre-launch. The release decision and change inventory are in [FINAL_PROJECT_AUDIT](FINAL_PROJECT_AUDIT.md). Use [README](README.md) for commands and [RELEASE_READINESS](RELEASE_READINESS.md) for change control.
 
 ## Runtime and boundaries

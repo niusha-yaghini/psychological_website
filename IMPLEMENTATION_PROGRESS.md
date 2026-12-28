@@ -1,5 +1,13 @@
 # Implementation status • 2026-12-28
 
+## Current offline revision • 2026-12-28
+
+Implemented and locally exercised three-role registration, account and license gates, admin reporting, support, publication and responsive fixes. Pending live verification, deployment controls and physical devices. See [test results](TEST_REPORT.md) and [release criteria](RELEASE_READINESS.md).
+
+## Previous v3 snapshot
+
+Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.
+
 The ZIP is the baseline. The original roadmap below its new header preserves earlier decisions and acceptance criteria. These are evidence-based statuses, not release sign-off.
 
 | Scope | Status | Work and dependencies |

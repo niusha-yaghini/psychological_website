@@ -1,5 +1,13 @@
 # Development Roadmap
 
+## Current offline revision • 2026-12-28
+
+Local work covers Git recovery, role-specific identity and access, manual credential review, administrative operations and matrix testing. Next obtain a documented regulator-assisted identity and license procedure with legal review. Approve evidence retention, reviewer recovery, continuity and financial dispute procedures. Then exercise staging with synthetic data and physical devices. SMS and banking connections remain deferred by the owner. No launch until the [release gates](RELEASE_READINESS.md) close.
+
+## Previous v3 snapshot
+
+Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.
+
 ## 1. Executive Summary
 
 **2026-12-28 ZIP update — NOT READY FOR PRODUCTION RELEASE.** The full-project request authorized T03 and subsequent implementation. [Current status by stage](IMPLEMENTATION_PROGRESS.md) and [verified results](TEST_REPORT.md) supersede the original backlog status labels. T03/T04 pass locally. Verified identity, scoped access and checkout workflows now have local integration evidence. Clinical, external provider and operational gates remain. No Git or previous database access was used.

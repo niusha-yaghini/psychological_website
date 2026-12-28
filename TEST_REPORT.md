@@ -1,5 +1,19 @@
 # Test evidence • 2026-12-28
 
+## Current offline revision • 2026-12-28
+
+See [responsive audit](RESPONSIVE_AUDIT.md) for per-screen evidence. Validation used disposable loopback MySQL schemas, no real providers and no primary database reset.
+
+- All three lockfile installs completed in an isolated tree. npm audit reported zero findings in each at run time. npm emitted dependency deprecation and install-script policy warnings. Client generation and builds were separately exercised.
+- npm run verify includes frontend zero-warning lint, 13 frontend tests, Vite build and demo-selector exclusion, Prisma generate/validate, strict typecheck, backend build, 3 runtime tests, identity, DATA-01, administration and both browser journeys. The extended gate passed including 25 Chrome zoom and 15 Edge samples. A separate clean run exposed a random Windows port rejected by Fetch. The test-only listener now binds in 20000–29999 and retries only collisions.
+- MySQL integration covered OTP replay, expiry and concurrency, negative roles, ownership, corrections, encrypted evidence, approval race, manual source and scope rejection, duplicate licenses, hidden profiles, expiry, suspension, revocation, last-admin protection, counts, support, immutable prior answers, notifications, payments, held dates and follow-ups. No SMS, bank transaction or actual registry lookup was made.
+- Rehearsal on two separate local containers passed canonical dump and restore comparison, metadata and schema drift checks, compiled startup, HTTPS, session revocation and demo exclusion. Three sets of 120 requests at concurrency ten had zero HTTP failures. Local p95 was 44.61 ms public, 120.73 ms patient and 131.87 ms patient history. This was a small synthetic test before the final diagnostic counter additions. It cannot establish public capacity or production recovery.
+- Zoom first waited for a collapse button hidden by mobile CSS. The corrected test waits for the first visible sidebar control. The professional form previously retained OTP state after registration. Its remount and the confirm, correct, upload and approve journey were retested. The 29-width matrix independently exercised 50 states with 1,450 passing geometry checks. No physical-device result is inferred.
+
+## Previous v3 snapshot
+
+Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.
+
 ## Final independent engineering pass • v3
 
 Use this section for the current candidate. Earlier sections below are historical evidence for earlier file sets. Environment Windows, PowerShell, Node 26.15.1, npm 11.21.3, Docker MySQL 8.4 loopback, Chrome headless through playwright-core. No production or pre-existing database was selected. All application writes used synthetic schemas or new rehearsal instances. No live SMS, card charge or third-party scan.

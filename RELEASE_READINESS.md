@@ -1,5 +1,22 @@
 # NOT READY FOR PRODUCTION RELEASE
 
+## Current offline revision • 2026-12-28
+
+**Release remains blocked.** The build can be evaluated with synthetic data on isolated infrastructure. All three roles have locally exercised end-to-end paths. Manual approval is a controlled operator decision. A synthetic approval does not establish actual professional eligibility.
+
+| Area | Status and closure condition |
+|---|---|
+| Local implementation | Verified by [package, browser and MySQL checks](TEST_REPORT.md). Includes administration, limited applicants, free verified access, patient ownership and scheduling. |
+| External verification | Blocked pending independent confirmation of identity ownership, current license, scope, regulator restrictions and any platform licensing. No verified automation contract. |
+| Privacy and operations | Approve review staffing, support content, document key recovery, erasure and retention procedures, interruption of care, admin recovery, restricted audit retention and monitoring. |
+| Delivery and money | Real SMS and bank integration intentionally deferred. Production startup remains fail-closed. Confirm provider contracts, failure handling, MFA, settlement, dispute and refund procedures in authorized staging. |
+| Infrastructure and UX | Actual hosting, proxy behavior, TLS, least privilege, restore drill, deployment approval and [remaining browser and physical-device verification](RESPONSIVE_AUDIT.md) are outstanding. |
+| Out of scope | Paid plans, automatic credential scraping, arbitrary appointment edits, hard deletion, open clinical browsing and unrestricted operator commands. |
+
+## Previous v3 snapshot
+
+Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.
+
 This is a locally tested release candidate. It must stay off the public internet and away from real health data until the gates below are cleared. This work used no production database, GitHub access, real SMS, financial charge or deployment.
 
 ## Local verification update

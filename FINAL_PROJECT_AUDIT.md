@@ -1,5 +1,19 @@
 # Ravankook final engineering review • 2026-12-28
 
+## Current offline revision • 2026-12-28
+
+**Decision • NOT READY FOR PRODUCTION RELEASE**
+
+The final review followed the patient, professional and administrator paths from route guards through services and Prisma writes. Patient signup, consent, dashboard, booking and ownership are exercised locally. Professional enrollment now begins with a restricted account. The server checks eligibility, revision, duplicate reservations, suspension and expiry. The synthetic approval path led to a working clinician dashboard. No authority attested to a real applicant.
+
+The operator console supports scoped review, account state, reports, appointment-linked cases, announcements and questionnaire versions. No administrator can read unrestricted clinical content through these endpoints. Sensitive writes require fresh password confirmation. Operational access still requires real policies and independently trusted reviewers. Previous clinician records require review before being listed. Monitor upcoming visits after changes in authority. There is no direct administrative financial settlement or destructive account deletion.
+
+The system remains one deployable API and a React frontend. Splitting role-specific projections and limiting new lists to 12 rows keeps this appropriate for the initial clinic. Revisit large historical workspace reads before substantial growth. The source inventory found 379 literal control locations. Empty legacy auth controller and context files are unused scaffolding. Rendering tests supplement the static inventory but do not prove all possible field combinations. The full responsive pass found and corrected mobile overflow, including a filter missed in the first pass. See [responsive evidence](RESPONSIVE_AUDIT.md), [contracts](THREE_ROLES.md), [test results](TEST_REPORT.md), [review branch](OFFLINE_GIT.md), [inventory](FILE_CHANGES.md) and [remaining blockers](RELEASE_READINESS.md).
+
+## Previous v3 snapshot
+
+Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.
+
 **NOT READY FOR PRODUCTION RELEASE**
 
 نسخهٔ فعلی برای آزمون محلی با دادهٔ ساختگی قابل استفاده است. انتشار عمومی و ورود اطلاعات واقعی بیمار تا تعیین ضوابط حریم خصوصی، دسترسی درمانگر، تأیید امنیت و عملیات و آزمون سرویس‌های واقعی متوقف می‌ماند. اتصال پیامک و بانک طبق درخواست مالک به بعد موکول شده است. دسترسی روان‌شناسان واجد شرایط به امکانات فعلی رایگان است.

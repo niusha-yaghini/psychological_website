@@ -1,5 +1,13 @@
 # ZIP implementation changelog • 2026-12-28
 
+## Current offline revision • 2026-12-28
+
+Recovered public history and preserved the v3 work as acfb413. Added migration 12, applicant and admin routes, limited access, encrypted requested evidence, license decisions, appointment and payment oversight, account suspension, support, announcements, immutable questionnaires, job summaries and expanded UI verification. See [ordered history](OFFLINE_GIT.md) and [inventory](FILE_CHANGES.md).
+
+## Previous v3 snapshot
+
+Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.
+
 ## Final independent engineering pass
 
 - Extracted scoped workspace reads, contracts, commands, booking and the outbound HTTPS bridge. Consolidated digit conversion. Removed unused Axios and font packages from manifests.

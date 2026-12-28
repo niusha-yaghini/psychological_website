@@ -1,5 +1,13 @@
 # روان‌کوک | Ravankook
 
+## Current offline revision • 2026-12-28
+
+Start with [three-role setup and verification](THREE_ROLES.md), [Git transfer](OFFLINE_GIT.md), [test evidence](TEST_REPORT.md) and [release blockers](RELEASE_READINESS.md). Use the Git bundle for this revision. The previous ZIP is archival. Install the packages, generate Prisma, apply twelve migrations only on a new isolated schema and build before provisioning a local administrator. The production configuration still requires real provider approvals. Use synthetic data locally.
+
+## Previous v3 snapshot
+
+Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.
+
 See the [final assessment](FINAL_PROJECT_AUDIT.md), [architecture](ARCHITECTURE.md), [security review](SECURITY_AUDIT.md) and [measured scale plan](SCALABILITY_PLAN.md). **NOT READY FOR PRODUCTION RELEASE**.
 
 This source snapshot includes Persian patient and clinician workspaces. Read [release gates](RELEASE_READINESS.md), [test evidence](TEST_REPORT.md), [progress](IMPLEMENTATION_PROGRESS.md) and [transfer inventory](FILE_CHANGES.md) before using it. Use synthetic records only.
