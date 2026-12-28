@@ -1,3 +1,4 @@
+import {health,finishJob} from "./operationsHealth.js";
 import { prisma } from "../config/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { clinicNow, formatClinicDate, formatClinicTime } from "../utils/clinicDates.js";
@@ -95,16 +96,18 @@ export async function processAppointmentFollowups(now = clinicNow(), clock = () 
 export function startAppointmentFollowups(intervalMs = 30_000, wallClock = clinicNow) {
   let stopped = false;
   let running: Promise<void> | undefined;
-  function schedule() { running = poll(); }
+  function schedule() { health.followups.startedAt=new Date(); running = poll(); }
   let timer: ReturnType<typeof setTimeout> | undefined;
   async function poll() {
     try {
       const result = await processAppointmentFollowups(wallClock());
+      finishJob(health.followups,result.failures);
       if (!stopped) {
         timer = setTimeout(schedule, result.scanned === batchSize && !result.failures ? 0 : intervalMs);
         timer.unref();
       }
     } catch (error) {
+      finishJob(health.followups,1);
       logFollowupFailure(error);
       if (!stopped) {
         timer = setTimeout(schedule, intervalMs);

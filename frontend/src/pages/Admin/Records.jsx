@@ -23,6 +23,11 @@ export function Overview(){
     <section className={s.callout}><h2>پیگیری عملیات</h2>
       <p>درخواست باز {number(d.openCases)} · پرداخت عقب‌افتاده {number(d.late)} · نتیجه ثبت‌نشده پس از مهلت {number(d.missing)}</p>
       <p>آخرین پاسخ پایگاه داده {date(d.checkedAt)} · دریافت مدرک {d.evidenceEnabled?"فعال":"غیرفعال"}</p>
+    </section>
+    <section className={s.card}><h2>وضعیت همین پردازش سرور</h2>
+      <p>از {date(d.health.since)} · خطاهای سمت سرور {number(d.health.serverErrors)}</p>
+      {[["پیگیری نوبت‌ها",d.health.followups],["نگهداری و تطبیق",d.health.maintenance]].map(([label,task])=><p key={label}>{label} · {task.startedAt?"آخرین پایان اجرا «"+date(task.finishedAt)+"» · خطاها "+number(task.failures):"اجرایی ثبت نشده"}</p>)}
+      <h2>آخرین رویدادهای مدیریت در بازه</h2>{d.recent.map((row,i)=><p key={i}>{text(row.action)} · {date(row.createdAt)}</p>)}
     </section></>;
 }
 export function Records(){

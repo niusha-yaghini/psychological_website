@@ -1,3 +1,4 @@
+import {health} from "../operationsHealth.js";
 import { z } from "zod";
 import { prisma as db } from "../../config/prisma.js";
 import { clinicNow, toEnglishDigits } from "../../utils/clinicDates.js";
@@ -29,7 +30,8 @@ export async function overview(input:unknown){
     db.appointment.count({where:{status:"CONFIRMED",endAt:{lt:new Date(+clinicNow()-3600000)}}}),
     db.professionalApplication.count({where:{state:"VERIFIED",validUntil:{lte:new Date()}}}),
   ]);
-  return {users,active,registered,verified,pending,restricted,appointments,upcoming,volumes,orders,openCases,late,missing,expired,
+  const recent=await db.adminEvent.findMany({where:{createdAt},select:{action:true,createdAt:true},orderBy:{id:"desc"},take:5});
+  return {health,recent,users,active,registered,verified,pending,restricted,appointments,upcoming,volumes,orders,openCases,late,missing,expired,
     evidenceEnabled:evidenceEnabled(),checkedAt:new Date()};
 }
 const filter=z.object({page:z.coerce.number().int().min(1).max(100000).default(1),

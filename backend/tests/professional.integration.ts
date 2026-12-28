@@ -7,7 +7,7 @@ import sharp from "sharp";
 
 export async function professionalSuite(base:string,codes:Map<string,string>,browser=false) {
   process.env.EVIDENCE_KEY=randomBytes(32).toString("hex");
-  const origin="http://localhost:5173";
+  const origin=process.env.FRONTEND_ORIGIN!;
   const password=randomBytes(25).toString("hex");
   const admin={phone:"9000000080",password};
   const url=new URL(process.env.DATABASE_URL!);
@@ -55,6 +55,8 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
   await api("auth/verify",{purpose:"signup",phone:admin.phone,code,role:"ADMIN"},undefined,400);
   const empty=await api("admin/overview",undefined,manager);
   assert.equal(empty.registered,1);
+  assert.equal(empty.health.followups.startedAt,null);
+  assert.ok(empty.recent.some((e:{action:string})=>e.action==="LOGIN"));
   assert.deepEqual(empty.appointments,[]);
   assert.equal((await api("admin/list/patients",undefined,manager)).items.length,0);
   const phone="9000000082";
