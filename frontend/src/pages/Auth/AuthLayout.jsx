@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { FiArrowLeft } from "react-icons/fi";
 import s from "./AuthLayout.module.css";
 
-function AuthLayout({ children, questionnaire = false }) {
+function AuthLayout({ children, questionnaire = false, wide = false }) {
   return (
-    <main className={s.layout} lang="fa" dir="rtl" data-questions={questionnaire}>
+    <main className={s.layout} lang="fa" dir="rtl" data-questions={questionnaire} data-wide={wide}>
       <div className={s.room} aria-hidden="true">
         <span className={s.scene}/>
         <svg className={s.edge} viewBox="0 0 120 800" preserveAspectRatio="none">
@@ -26,21 +26,28 @@ function AuthLayout({ children, questionnaire = false }) {
 AuthLayout.propTypes = {
   children: PropTypes.node.isRequired,
   questionnaire: PropTypes.bool,
+  wide: PropTypes.bool,
 };
+
+export function AuthLandscape() {
+  return (
+    <svg className={s.landscape} viewBox="0 0 126 64" fill="none" aria-hidden="true">
+      <circle cx="69" cy="32" r="19" fill="#efc17c"/>
+      <path d="M1 44Q28 20 60 37Q96 57 124 47Q64 70 1 44" fill="#bdcdb2"/>
+      <path d="M19 51Q37 52 65 38Q93 24 123 45Q98 42 78 53Q49 62 19 51" fill="#6d9b81"/>
+      <path d="M3 48Q37 32 70 49Q92 60 119 50Q87 69 41 54Q23 47 3 48" fill="#20634c"/>
+      <g strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7">
+        <path stroke="#ba8742" d="M69 7V2m13 8 3-5M56 10l-3-5M91 19l5-3M46 19l-4-2"/>
+        <path stroke="#31604d" d="M12 21q6-1 9 3 2-6 9-7m0-7q4-1 6 2 2-4 6-5"/>
+      </g>
+    </svg>
+  );
+}
 
 export function AuthHeading({ children, description }) {
   return (
     <div className={s.heading}>
-      <svg className={s.landscape} viewBox="0 0 126 64" fill="none" aria-hidden="true">
-        <circle cx="69" cy="32" r="19" fill="#efc17c"/>
-        <path d="M1 44Q28 20 60 37Q96 57 124 47Q64 70 1 44" fill="#bdcdb2"/>
-        <path d="M19 51Q37 52 65 38Q93 24 123 45Q98 42 78 53Q49 62 19 51" fill="#6d9b81"/>
-        <path d="M3 48Q37 32 70 49Q92 60 119 50Q87 69 41 54Q23 47 3 48" fill="#20634c"/>
-        <g strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7">
-          <path stroke="#ba8742" d="M69 7V2m13 8 3-5M56 10l-3-5M91 19l5-3M46 19l-4-2"/>
-          <path stroke="#31604d" d="M12 21q6-1 9 3 2-6 9-7m0-7q4-1 6 2 2-4 6-5"/>
-        </g>
-      </svg>
+      <AuthLandscape />
       <h1>{children}</h1>
       <p>{description}</p>
     </div>
