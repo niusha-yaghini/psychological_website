@@ -66,7 +66,7 @@
 .track {display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:24px;padding:14px 0 24px;overscroll-behavior-inline:contain}
 .track::-webkit-scrollbar {display:none}
 .slider button {position:absolute;top:50%;transform:translateY(-50%);border:1px solid #d8e6de;border-radius:50%;width:46px;height:46px;background:white;box-shadow:0 4px 16px #1d47331c;font-size:23px;z-index:1}
-.slider button:disabled {opacity:1;color:#adc0b8}
+.track[data-moving] {scroll-snap-type:none;scroll-behavior:auto}
 .slider button:hover:enabled,.wrap .play:hover,.wrap .action:hover {background:#23765d;color:white}
 .prev {right:-24px}
 .next {left:-24px}
@@ -86,7 +86,17 @@
 .meta {display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}
 .meta span {display:inline-flex;gap:6px;align-items:center}
 .meta svg {color:#337b66}
-.card p {margin:21px 0 18px;font-size:15px;line-height:2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card p {
+  margin:21px 0 18px;
+  font-size:15px;
+  line-height:2;
+  flex:none;
+  height:6em;
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
 .tags {display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;padding:0 0 18px}
 .tags span {border-radius:18px;padding:3px 12px;font-size:13px;background:var(--wash);color:#31624e}
 .card:nth-child(3n+2) .tags span {background:#fbf2e8;color:#845234}

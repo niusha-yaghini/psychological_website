@@ -46,10 +46,8 @@ function Cards({items,slider}){
         </div>
       </article>)}
     </div>
-    {slider && !(edges.start && edges.end) && <>
-      <button className={s.prev} disabled={edges.start} aria-label="کارگاه قبلی" onClick={()=>move(1)}><FiChevronRight/></button>
-      <button className={s.next} disabled={edges.end} aria-label="کارگاه بعدی" onClick={()=>move(-1)}><FiChevronLeft/></button>
-    </>}
+    {slider && !edges.start && <button className={s.prev} aria-label="کارگاه قبلی" onClick={()=>move(-1)}><FiChevronRight/></button>}
+    {slider && !edges.end && <button className={s.next} aria-label="کارگاه بعدی" onClick={()=>move(1)}><FiChevronLeft/></button>}
   </div>;
 }
 Cards.propTypes={items:PropTypes.array.isRequired,slider:PropTypes.bool};
