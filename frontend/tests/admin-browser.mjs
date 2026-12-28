@@ -1,3 +1,4 @@
+import {verifyView} from "./zoom.mjs";
 import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright-core";
@@ -71,11 +72,11 @@ export async function adminBrowser(api,codes,admin,png,fixtures) {
     await press("تأیید و ورود");
     await manager.getByText("وضعیت فعلی سامانه").waitFor();
     await check(manager,"admin-empty");
+    await verifyView(manager,"admin","article");
     await manager.setViewportSize({width:320,height:568});
     await button(manager,"منوی مدیریت").tap();
     await check(manager,"admin-menu");
     await manager.setViewportSize({width:320,height:568});
-    await button(manager,"منوی مدیریت").focus();
     await manager.keyboard.press("Escape");
     await manager.getByRole("navigation").waitFor({state:"hidden"});
     await menu("مراجعان");
@@ -84,6 +85,7 @@ export async function adminBrowser(api,codes,admin,png,fixtures) {
     await applicant.getByRole("link",{name:"ثبت‌نام روان‌شناس"}).tap();
     await applicant.locator('[name=fullName]').waitFor();
     await check(applicant,"professional");
+    await verifyView(applicant,"professional","[name=license]");
     const details={fullName:"روان‌شناس نمونه "+"آزمایشی ".repeat(8),specialty:"مشاوره آزمایشی",license:"۰۰۱۲۳۴۵۶",
       degree:"کارشناسی ارشد",field:"مشاوره",province:"تهران",city:"تهران",pricePerHour:"۷۰۰۰۰۰"};
     for(const [key,value] of Object.entries(details))await applicant.locator("[name="+key+"]").fill(value);

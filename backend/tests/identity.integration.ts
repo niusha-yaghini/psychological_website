@@ -14,7 +14,7 @@ try {
   await admin.query("CREATE DATABASE `" + name + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 } finally { await admin.end(); }
 url.pathname = "/" + name;
-const origin = "http://localhost:5173";
+const origin = process.argv.includes("--browser") ? "http://localhost:5174" : "http://localhost:5173";
 Object.assign(process.env, {
   NODE_ENV: "test", DATABASE_URL: url.href, SHADOW_DATABASE_URL: url.href + "_shadow",
   OTP_SECRET: randomBytes(32).toString("hex"), PAYMENT_PROVIDER: "sandbox", OTP_PROVIDER: "disabled",

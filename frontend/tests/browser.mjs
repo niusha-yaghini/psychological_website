@@ -1,3 +1,4 @@
+import {verifyView} from "./zoom.mjs";
 import { inspect } from "./viewports.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,11 +9,11 @@ import { chromium } from "playwright-core";
 
 export async function browserSuite(api, codes, doctorNumber) {
   const root = fileURLToPath(new URL("../", import.meta.url));
-  const site = await preview({ root, preview: { host: "localhost", port: 5173, strictPort: true, proxy: { "/api": api } } });
+  const site = await preview({ root, preview: { host: "localhost", port: 5174, strictPort: true, proxy: { "/api": api } } });
   let browser;
   try {
     browser = await chromium.launch({ channel: "chrome", headless: true });
-    const page = await browser.newPage({ baseURL: "http://localhost:5173", viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ baseURL: "http://localhost:5174", viewport: { width: 1440, height: 900 } });
     page.setDefaultTimeout(5500);
     const faults = [];
     const diagnostics = [];
@@ -32,7 +33,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     const menu = name => page.locator("aside").getByRole("button", { name }).first();
     const widths = [1440, 1280, 768, 390];
     async function checkLayout(label) {
-      if(process.env.RK_MATRIX) return inspect(page,label,faults);
+      if(process.env.RK_MATRIX) {console.info("layout",label);return inspect(page,label,faults); }
       for (const width of widths) {
         await page.setViewportSize({ width, height: 880 });
         await page.waitForTimeout(250);
@@ -76,6 +77,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.goto("/patient-dashboard");
     await page.locator("#auth-phone").waitFor();
     await checkLayout("login");
+    await verifyView(page,"login","#auth-phone");
     await page.goto("/signup");
     await checkLayout("signup");
     await button("شروع پاسخ به سوالات").click();
@@ -86,6 +88,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     if(process.env.RK_MATRIX) await checkLayout("question");
     await button("رد کردن همه سؤالات").click();
     await page.locator("#auth-username").fill("کاربر آزمایشی");
+    if(process.env.RK_MATRIX) await checkLayout("details");
     async function signIn(phone, patient) {
       await page.locator("#auth-phone").fill("0" + phone);
       const delivery = page.waitForResponse(r => r.url().endsWith("/auth/otp"));
@@ -101,6 +104,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     }
     await signIn("9001234571", true);
     await checkLayout("patient");
+    await verifyView(page,"patient","aside button");
     await menu("پیشرفت من").click();
     await page.getByText("هنوز تمرینی برای شما ثبت نشده است.").waitFor();
     await checkLayout("progress");
@@ -145,7 +149,10 @@ export async function browserSuite(api, codes, doctorNumber) {
     assert.equal(await page.evaluate(() => document.cookie.includes("rk=")), false);
     await page.reload();
     await menu("داشبورد").waitFor();
-    for (const label of ["پروفایل", "تنظیمات", "تمارین", "جلسات آنلاین", "پیام‌ها", "نوبت‌های من"]) await menu(label).click();
+    for (const label of ["پروفایل", "تنظیمات", "تمارین", "جلسات آنلاین", "پیام‌ها", "نوبت‌های من"]) {
+      await menu(label).click();
+      if(process.env.RK_MATRIX) await checkLayout("patient-"+label);
+    }
     await button("رزرو نوبت جدید").click();
     await page.keyboard.press("Escape");
     await page.getByRole("dialog").waitFor({state:"hidden"});
@@ -174,14 +181,16 @@ export async function browserSuite(api, codes, doctorNumber) {
     await cancellation.waitFor({state:"hidden"});
     assert.ok(await cancelButton.evaluate(node=>node===document.activeElement));
     await menu("خروج").click();
-    await page.waitForURL("http://localhost:5173/");
+    await page.waitForURL("http://localhost:5174/");
     await page.goto("/login");
     await signIn(doctorNumber, false);
     await checkLayout("doctor");
+    await verifyView(page,"doctor","aside button");
     for (const label of ["نوبت‌ها", "جلسات آنلاین", "بیماران من", "تمارین", "اعلان‌ها", "مالی", "تقویم", "تنظیمات", "پروفایل"]) {
       await menu(label).click();
       await page.waitForTimeout(160);
       if (label === "مالی" || label === "تقویم") await checkLayout(label);
+      else if(process.env.RK_MATRIX)await checkLayout("doctor-"+label);
     }
     await menu("تنظیمات").click();
     await button("مدیریت").click();
@@ -196,7 +205,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     await button("ذخیره").click();
     await page.getByText("معرفی آزمایشی").waitFor();
     await menu("خروج").click();
-    await page.waitForURL("http://localhost:5173/");
+    await page.waitForURL("http://localhost:5174/");
     console.info("Chrome diagnostic counts", JSON.stringify(Object.fromEntries([...new Set(diagnostics)].map(key => [key, diagnostics.filter(item => item === key).length]))));
     assert.deepEqual(faults, []);
     console.info("PASS Chrome: progress actions, patient profile persistence, audio playback and fallback, cancel dialog keys, free workshop, mobile menu, settings reload, progress, wrong role, Escape, landing retry, protected redirect, skip, OTP, reload, booking, dashboard sections, clinician bio, logout and overflow checks");
