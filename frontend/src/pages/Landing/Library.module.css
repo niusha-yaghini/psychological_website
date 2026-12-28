@@ -35,7 +35,7 @@
 .heading a,.wrap .read {display:inline-flex;align-items:center;gap:9px;font-size:15px;font-weight:600}
 .heading a {padding:8px 16px;border-radius:24px;background:#edf5ef}
 .heading a:hover,.cardBottom a:hover {color:#175742;background:#e9f4ec}
-.courseHero,.radioHero {
+.courseHero,.radioHero,.directoryHero {
   display:grid;
   grid-template-columns:44% 56%;
   position:relative;
@@ -49,7 +49,7 @@
 .radioHero {color:#fffaf0;background:#0b3e35}
 .scene {grid-area:1/2;position:relative;min-height:100%}
 .scene img {position:absolute;inset:0;object-fit:cover;width:100%;height:100%}
-.courseHero .scene {
+.courseHero .scene,.directoryHero .scene {
   clip-path:ellipse(100% 158% at 0% 50%);
 }
 .radioHero .scene {mask-image:linear-gradient(to right,black 68%,transparent)}
@@ -297,26 +297,43 @@ aside.panel h2 {color:var(--forest)}
   .player[data-compact=true] .meta>span:nth-child(2) {display:none}
 }
 
-.doctorIntro {padding:16px 0 32px}
-.doctorIntro p {margin-top:8px}
+.directoryHero {background:linear-gradient(120deg,#c3e1d0,#ecf5e9 85%)}
+.directoryHero :is(.kicker,em),.count {color:#27745b}
+.count {font-size:.8em;font-weight:500}
+.filters {display:flex;gap:12px;flex-wrap:wrap}
+.filters select {min-width:0;max-width:100%}
 .doctor,.noDoctors {
   background:white;border:1px solid var(--rule);border-radius:22px;
   padding:clamp(20px,2vw,32px);display:flex;
 }
-.doctor {flex-direction:column;gap:16px;min-width:0}
+.doctor {
+  flex-direction:column;gap:17px;min-width:0;
+  background:linear-gradient(155deg,#eff8f2 0%,#fff 38%);
+  box-shadow:0 5px 22px #18453106;
+}
+.doctor:nth-child(3n+2) {background:linear-gradient(155deg,#fff4e6,#fff 38%)}
+.doctor:nth-child(3n+3) {background:linear-gradient(155deg,#f3f0fa,#fff 38%)}
+.doctor h3 {font-size:20px}
+.doctor .meta span {background:#f3f7f3;border-radius:24px;padding:4px 11px}
+.doctor .cost strong {font-size:18px;color:#125c47}
+.doctor .cost small {font-weight:400;font-size:13px}
+
 .doctor .intro p {font-size:15px;color:#267157;margin-top:4px}
 .doctor .meta {margin:0}
 .doctor .meta:empty {display:none}
-.doctor .cost {margin-top:auto;font-size:14px}
-.doctor summary {color:var(--forest);cursor:pointer}
-.doctor details p,.shortBio {font-size:15px;line-height:2;white-space:pre-line}
+.doctor .cost {margin:auto 0 0;border-top:1px solid #e9eee7;padding-top:16px;font-size:14px;gap:4px 10px}
+.bio,.shortBio {font-size:15px;line-height:2;white-space:pre-line}
 .shortBio {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.portrait {display:grid;place-items:center;overflow:hidden;flex:none;border-radius:50%;width:74px;aspect-ratio:1;color:#185345;background:#e4f1e7;font-size:22px}
+.portrait {display:grid;place-items:center;overflow:hidden;flex:none;border-radius:30% 30% 30% 12%;width:clamp(80px,7vw,102px);aspect-ratio:1;color:#185345;background:#e4f1e7;font-size:22px}
 .portrait img {width:100%;height:100%;object-fit:cover}
 .noDoctors {justify-content:center;align-items:center;gap:14px;text-align:center;color:#48665c;line-height:2}
 .noDoctors svg {color:#31705b;width:25px;height:25px}
 .noDoctors button {text-decoration:underline}
 @media(max-width:600px){
+  .filters {display:grid;grid-template-columns:1fr 1fr;width:100%;gap:6px}
+  .filters select {width:100%;padding:10px 6px}
+  .doctor .intro {gap:12px}
+  .doctor h3 {font-size:18px}
   .noDoctors {flex-direction:column;gap:8px;font-size:14px}
   .strip .heading {gap:8px}
   .strip .heading a {padding:7px 9px;gap:4px;font-size:13px}
@@ -327,23 +344,23 @@ aside.panel h2 {color:var(--forest)}
 }
 
 @media(min-width:701px) and (max-width:1000px) {
-  .courseHero,.radioHero {grid-template-columns:48% 52%}
+  .courseHero,.radioHero,.directoryHero {grid-template-columns:48% 52%}
   .lead {padding:24px}
   .wrap .lead h1 {font-size:clamp(26px,3.5vw,34px)}
   .wrap .lead p {font-size:15px;margin-bottom:18px}
-  .courseHero .scene {clip-path:ellipse(100% 195% at 0% 50%)}
+  .courseHero .scene,.directoryHero .scene {clip-path:ellipse(100% 195% at 0% 50%)}
 }
 @media(min-width:701px) and (max-width:860px) {
-  .courseHero,.radioHero {grid-template-columns:46% 54%}
+  .courseHero,.radioHero,.directoryHero {grid-template-columns:46% 54%}
   .lead {padding:16px 18px 16px 12px}
   .wrap .lead h1 {margin:4px 0}
   .wrap .lead p {line-height:1.8;margin-bottom:14px}
   .lead .search input {padding:7px 0}
 }
 @media(max-width:700px) {
-  .courseHero,.radioHero {grid-template-columns:1fr;margin-bottom:24px;border-radius:24px}
+  .courseHero,.radioHero,.directoryHero {grid-template-columns:1fr;margin-bottom:24px;border-radius:24px}
   .scene {grid-area:1/1;aspect-ratio:2/1;width:100%}
-  .courseHero .scene {clip-path:ellipse(105% 100% at 50% 0)}
+  .courseHero .scene,.directoryHero .scene {clip-path:ellipse(105% 100% at 50% 0)}
   .radioHero .scene {mask-image:linear-gradient(black 68%,transparent)}
   .lead {grid-area:2/1;padding:16px 20px 22px}
   .wrap .lead h1 {font-size:clamp(24px,6vw,30px);margin:6px 0}
