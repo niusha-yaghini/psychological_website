@@ -56,6 +56,7 @@ try {
   await admin.query(migration("20261228030000_clinic_workflows"));
   await admin.query(migration("20261228040000_reminders_and_decisions"));
   await admin.query(migration("20261228050000_request_windows"));
+  await admin.query(migration("20261228060000_professional_admin"));
   const retained = await admin.query("SELECT id, status, legacyStatus FROM Appointment ORDER BY id");
   assert.deepEqual(retained.map((row: { id: number; status: string; legacyStatus: string | null }) =>
     [row.id, row.status, row.legacyStatus]), [[1, "CANCELLED", "PENDING"], [2, "CANCELLED", "NO_SHOW"], [3, "COMPLETED", null]]);

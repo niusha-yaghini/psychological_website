@@ -100,6 +100,10 @@ model User {
   settings      UserSettings?
   demoIdentity  DemoIdentity?
   sessions AuthSession[]
+  adminCredential AdminCredential?
+  auditEvents AdminEvent[]
+  reviewsMade ProfessionalReview[]
+  supportCases SupportCase[]
 
   @@index([role])
 }
@@ -117,6 +121,7 @@ model Doctor {
   bio       String? @db.Text
   image     String? @db.VarChar(500)
 
+  application ProfessionalApplication?
   experienceYears Int @default(0)
   pricePerHour    Int @default(0)
 
@@ -184,6 +189,7 @@ model Patient {
 // ==========================================
 
 model Appointment {
+  supportCases SupportCase[]
   id Int @id @default(autoincrement())
 
   doctorId  Int
@@ -700,4 +706,110 @@ model RequestWindow {
   count Int
   expiresAt DateTime
   @@index([expiresAt])
+}
+
+enum ProfessionalState {
+  PENDING
+  CORRECTION
+  VERIFIED
+  REJECTED
+  SUSPENDED
+  REVOKED
+}
+
+model ProfessionalApplication {
+  doctorId Int @id
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  license String @db.VarChar(40)
+  // Claimed only upon approval and retained during suspension and re-verification.
+  reservedLicense String? @unique @db.VarChar(40)
+  membership String? @db.VarChar(40)
+  degree String @db.VarChar(80)
+  field String @db.VarChar(120)
+  province String @db.VarChar(80)
+  city String @db.VarChar(80)
+  acceptedAt DateTime
+  policyVersion Int @default(1)
+  state ProfessionalState @default(PENDING)
+  validUntil DateTime?
+  visible Boolean @default(false)
+  applicantMessage String? @db.VarChar(800)
+  documentRequested Boolean @default(false)
+  developmentOnly Boolean @default(false)
+  revision Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  reviews ProfessionalReview[]
+  evidence ProfessionalEvidence?
+  @@index([state, createdAt])
+  @@index([license])
+}
+
+model ProfessionalEvidence {
+  doctorId Int @id
+  application ProfessionalApplication @relation(fields: [doctorId], references: [doctorId], onDelete: Restrict)
+  ciphertext Bytes @db.MediumBlob
+  createdAt DateTime @default(now())
+}
+
+model ProfessionalReview {
+  id Int @id @default(autoincrement())
+  doctorId Int
+  application ProfessionalApplication @relation(fields: [doctorId], references: [doctorId], onDelete: Restrict)
+  reviewerId Int
+  reviewer User @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  decision String @db.VarChar(30)
+  source String @db.VarChar(50)
+  result String @db.VarChar(32)
+  license String @db.VarChar(40)
+  specialty String @db.VarChar(150)
+  validUntil DateTime?
+  internalNote String @db.VarChar(800)
+  revision Int
+  createdAt DateTime @default(now())
+  @@unique([doctorId, revision])
+}
+
+model AdminCredential {
+  userId Int @id
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  passwordHash String @db.VarChar(200)
+  production Boolean
+  createdAt DateTime @default(now())
+}
+
+model AdminEvent {
+  id Int @id @default(autoincrement())
+  adminId Int?
+  admin User? @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  action String @db.VarChar(64)
+  entity String @db.VarChar(40)
+  target String? @db.VarChar(96)
+  reason String? @db.VarChar(80)
+  requestId String @db.VarChar(64)
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+  @@index([entity,target])
+}
+
+model SupportCase {
+  id Int @id @default(autoincrement())
+  userId Int
+  user User @relation(fields:[userId],references:[id], onDelete: Restrict)
+  appointmentId Int?
+  appointment Appointment? @relation(fields:[appointmentId],references:[id], onDelete: Restrict)
+  category String @db.VarChar(32)
+  note String @db.VarChar(600)
+  resolvedAt DateTime?
+  resolution String? @db.VarChar(600)
+  createdAt DateTime @default(now())
+  @@index([resolvedAt,createdAt])
+}
+
+model Announcement {
+  id Int @id @default(autoincrement())
+  message String @db.VarChar(500)
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  @@index([active,createdAt])
 }
