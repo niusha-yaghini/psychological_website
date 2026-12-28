@@ -24,6 +24,6 @@ for(const entry of readdirSync(assets).filter(name=>name.endsWith(".js"))) {
 }
 console.info("PASS production frontend selector exclusion");
 for (const step of ["generate","validate"]) run(backend,"node_modules/prisma/build/index.js",step);
-for (const step of ["typecheck","build","test","test:browser"]) run(backend,npm,"run",step);
+for (const step of ["typecheck","build","test","test:admin","test:browser","test:admin-browser"]) run(backend,npm,"run",step);
 console.info("PASS package gates, isolated database suites and browser");
 

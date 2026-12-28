@@ -18,7 +18,18 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
   await assert.rejects(bootstrap({phone:"9000000081",password}));
   if(browser){
     const {adminBrowser}=await import("../../frontend/tests/admin-browser.mjs");
-    await adminBrowser(base,codes,admin);
+    const png=await sharp({create:{width:4,height:4,channels:3,background:"white"}}).png().toBuffer();
+    await adminBrowser(base,codes,admin,png,async (phone:string)=>{
+      await prisma.otpChallenge.updateMany({where:{phone},data:{issuedAt:new Date(0)}});
+      const doctor=await prisma.doctor.findFirstOrThrow({where:{user:{phone}}});
+      for(let i=0;i<14;i++){
+        const patient=await prisma.patient.create({data:{fullName:"مراجع نمونه "+i+" "+"آزمون".repeat(21),
+          user:{create:{role:"PATIENT",phone:"90000001"+String(i).padStart(2,"0"),isVerified:true}}}});
+        await prisma.appointment.create({data:{patientId:patient.id,doctorId:doctor.id,type:"synthetic",durationMinutes:60,
+          startAt:new Date(Date.UTC(2020,1,i+1)),endAt:new Date(Date.UTC(2020,1,i+1,1)),status:"COMPLETED",
+          transactions:{create:{amount:1245678900,status:"PAID"}}}});
+      }
+    });
     return;
   }
   type Login={cookie:string,id:number};

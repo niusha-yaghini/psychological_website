@@ -207,7 +207,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     routes.destination = account.limited ? "/professional" : account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard";
     routes.login = <Navigate to={routes.destination} replace />;
     if (account.limited) return renderRoutes({ ...routes, doctor:routes.login, patient:routes.login,
-      professional:<Professional account={account} logout={logout}/> });
+      professional:<Professional key={account.userId} account={account} logout={logout}/> });
     routes.professional = routes.login;
   }
   let dashboard;
