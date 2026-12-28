@@ -88,7 +88,9 @@ html {
 }
 
 .container {
-  padding: 0 24px;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 56px);
 }
 
 /* ========== ANIMATIONS ========== */
@@ -192,9 +194,7 @@ html {
 .header {
   background: rgb(255, 255, 255);
 
-  padding-top: 1%;
-  padding-right: 1.5%;
-  padding-bottom: 0.75%;
+  padding-block: 12px;
   position: sticky;
   top: 0;
   z-index: 1000;
@@ -346,6 +346,7 @@ html {
 }
 
 .nav a {
+  position: relative;
   color: rgba(68, 84, 80, 0.829);
   text-decoration: none;
   font-size: 15px;
@@ -443,42 +444,42 @@ html {
 
 /* ========== HERO ========== */
 .hero {
-  background-image: url("/images/Landing_Background/background5.png");
-  background-size: contain;
-  background-size: cover;
-  background-repeat: no-repeat;
-  padding: 5% 0 0;
   position: relative;
-  overflow: hidden;
+  display: grid;
+  align-items: center;
+  /* Preserve the arch, floor and pots above the wave as the artwork grows. */
+  min-height: 43vw;
+  padding-block: 3vw 7vw;
+  background: #efdfcb url("/images/Landing_Background/background5.png") left top / cover no-repeat;
 }
 
 .hero .container {
-  display: flex;
-  align-items: center;
-  gap: 60px;
-  padding-right: 5%;
-  padding-bottom: 3%;
-  z-index: 1;
+  width: 100%;
+  max-width: none;
+  padding-inline: 5% 45%;
 }
 
 .heroContent {
-  flex: 1;
+  max-width: 830px;
+  margin-inline: auto;
   animation: fadeInLeft 1s ease;
 }
 
 .heroTitle {
-  font-size: 48px;
+  font-size: clamp(30px, 3.4vw, 60px);
+  margin: 0;
   font-weight: 500;
-  color: rgb(10, 55, 0);
-  line-height: 1.1;
-  margin-bottom: 8px;
+  color: #0a3700;
+  line-height: 1.45;
 }
 
 .herosubTitle {
-  font-size: 30px;
+  font-size: clamp(20px, 2.12vw, 36px);
+  line-height: 1.65;
+  text-wrap: balance;
   font-weight: 500;
-  margin-top: 2%;
-  color: rgba(13, 69, 0, 0.702);
+  margin: clamp(10px, 1.35vw, 26px) 0;
+  color: #466738;
 }
 
 .heroTitle span {
@@ -497,11 +498,12 @@ html {
 }
 
 .heroDescription {
-  font-size: 17px;
-  color: rgb(106, 106, 106);
-  line-height: 1.8;
-  margin: 20px 0 30px;
-  max-width: 550px;
+  font-size: clamp(16px, 1.2vw, 21px);
+  color: #514b42;
+  line-height: 1.95;
+  max-width: 36em;
+  margin: 0;
+  text-wrap: pretty;
 }
 
 .heroStats {
@@ -539,14 +541,11 @@ html {
 
 .heroButtons {
   display: flex;
-  margin-top: 3%;
-  margin-right: 35%;
-  /* right: 50%; */
-  flex-wrap: wrap;
-  /* justify-content: center; */
+  margin-top: clamp(18px, 2.25vw, 40px);
 }
 
 .herobtnPrimary {
+  max-width: 100%;
   background: #f5f0ebc0;
   color: #061703a8;
   padding: 16px 40px;
@@ -634,14 +633,15 @@ html {
 }
 
 .waveDivider {
-  margin-top: 25px;
-  width: 100%;
+  position: absolute;
+  inset: auto 0 -1px;
+  pointer-events: none;
   line-height: 0;
 }
 
 .waveDivider svg {
   width: 100%;
-  height: 80px;
+  height: 5vw;
 }
 
 /* ========== SECTION HEADER ========== */
@@ -701,7 +701,7 @@ html {
 
 /* ========== HOW IT WORKS ==================== */
 .howItWorks {
-  padding: 110px 0;
+  padding: clamp(48px, 5vw, 90px) 0;
   background: linear-gradient(180deg, #ffffff 0%, #f8f6f3d5 100%);
   background-size: 100% auto;
   background-position: center;
@@ -728,7 +728,7 @@ html {
   gap: 0;
   /* margin-top: 5%; */
   position: relative;
-  padding: 0 10%;
+  padding: 0;
 }
 
 /* ===== هر مرحله ===== */
@@ -738,7 +738,7 @@ html {
   flex-direction: column;
   align-items: center;
   position: relative;
-  max-width: 20%;
+  max-width: 23%;
 }
 
 /* ===== خطوط اتصال بین مراحل ===== */
@@ -992,7 +992,7 @@ html {
 
 /* ========== THERAPY AREAS =================== */
 .therapyAreas {
-  padding: 110px 0;
+  padding: clamp(48px, 5vw, 90px) 0;
   background: linear-gradient(180deg, #f8f6f3d5 0%, #f9fffb 100%);
   position: relative;
 }
@@ -1445,7 +1445,7 @@ html {
 /* ========== WORKSHOPS =================== */
 .workshops {
   overflow: clip;
-  padding: 110px 0;
+  padding: clamp(48px, 5vw, 90px) 0;
   background: linear-gradient(180deg, #f9fffb 0%, #ffffff 100%);
   position: relative;
 }
@@ -1913,9 +1913,10 @@ html {
     margin: 0 auto;
   }
 
+  .workshopImageWrapper {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .workshopImageWrapper .workshopImage {margin:0}
   .workshopBadge {
-    top: 25px;
-    right: 25px;
+    position:static;
     font-size: 11px;
     padding: 4px 14px 4px 10px;
   }
@@ -1948,10 +1949,7 @@ html {
     font-size: 13px;
   }
 
-  .workshopBadge {
-    top: 18px;
-    right: 18px;
-  }
+
 
   .priceSection {
     flex-direction: row;
@@ -1962,7 +1960,7 @@ html {
 
 /* ========== PODCASTS =================== */
 .podcasts {
-  padding: 110px 0;
+  padding: clamp(48px, 5vw, 90px) 0;
   background: linear-gradient(180deg, #ffffff 0%, #f9fffb 100%);
   position: relative;
 }
@@ -2644,6 +2642,7 @@ html {
   }
 
   .podcastItem {
+    flex-wrap:wrap;
     gap: 12px;
   }
 
@@ -2653,6 +2652,8 @@ html {
     font-size: 20px;
   }
 
+  .podcastItem .btnListen {width:100%;min-height:44px;justify-content:center}
+  .podcastItemInfo {flex-basis:55%}
   .podcastItemInfo h4 {
     font-size: 14px;
   }
@@ -3096,13 +3097,54 @@ html {
 #workshops { scroll-margin-top: 100px; }
 .announcement { color:#1b3a5c;background:#e8f4f8;text-align:center;padding:12px 5%;overflow-wrap:anywhere; }
 
-@media (max-width: 600px) {
-  .hero {background-image:linear-gradient(#faf6efcc,#faf6ef99),url("/images/Landing_Background/background5.png")}
-  .hero .container {padding:24px 16px}
-  .heroContent {min-width:0}
-  .heroTitle {font-size:clamp(30px,8.4vw,40px);line-height:1.4}
-  .herosubTitle {font-size:22px;color:#2e542d}
-  .heroDescription {font-size:16px;color:#424b43}
-  .heroButtons {margin-inline:0;justify-content:center}
-  .herobtnPrimary {padding:14px 24px;max-width:100%}
+.header .container {max-width: 1680px}
+.header .nav {gap: clamp(16px, 2.5vw, 48px)}
+.header .btnlogin {min-height: 44px}
+.howItWorks {padding-top: clamp(24px, 3vw, 56px)}
+.howItWorks, .therapyAreas, .workshops, .podcasts {scroll-margin-top: 78px}
+.workshopGrid > *, .areasGrid > *, .podcastList > *, .footerMiddle > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 993px) and (max-width: 1200px) {
+  .stepCard {padding-inline: 14px}
+}
+@media (min-width: 601px) and (max-width: 992px) {
+  .stepsContainer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch}
+  .stepCard {height:100%}
+}
+@media (max-width: 900px) {
+  .header {padding-block: 8px}
+  .header .container {flex-wrap:nowrap;padding-inline:12px}
+  .header .nav[data-open="true"] {max-height:calc(100dvh - 64px);overflow-y:auto;flex-wrap:nowrap;justify-content:flex-start}
+  .header .menuToggle {min-width:44px;min-height:44px}
+  .sectionHeader h2 {font-size:clamp(23px,4vw,30px)}
+}
+@media (max-width: 960px) {
+  .hero {
+    padding: 0;
+    background: #f3e6d5;
+    text-align: center;
+  }
+  .hero .container {padding: 32px 20px 12px}
+  .heroContent {max-width: 580px}
+  .heroButtons {justify-content: center}
+  .herobtnPrimary {padding: 13px 22px}
+  .hero::after {
+    margin-top:-1px;
+    content: "";
+    display: block;
+    height: min(82vw, 390px);
+    background: linear-gradient(#f3e6d5, transparent 18%), url("/images/Landing_Background/background5.png") left center / auto 100% no-repeat;
+  }
+  .waveDivider svg {height: min(9vw, 48px)}
+}
+@media (max-width: 480px) {
+  .header .logoImage {width: 76px}
+  .header .btnlogin {padding-inline: 10px}
+  .header .auth {margin-inline-start:auto}
+  .hero .container {padding-inline:16px}
+  .heroTitle {font-size:clamp(26px,8vw,30px)}
+  .sectionHeader {padding:0}
+  .podcastHeader {display:flex;flex-wrap:wrap;gap:12px}
 }
