@@ -1,0 +1,65 @@
+import {useAdmin,readForm,text,date,money,number} from "./shared";
+import s from "../Clinic.module.css";
+
+export function Overview(){
+  const {data:d}=useAdmin();
+  const count=(rows,key,field="status")=>rows.find(row=>row[field]===key)?._count??0;
+  const total=rows=>rows.reduce((sum,row)=>sum+row._count,0);
+  const metrics=[
+    ["حساب‌های ثبت‌شده",total(d.users)],["حساب فعال",d.active],["مراجعان",count(d.users,"PATIENT","role")],
+    ["روان‌شناسان",count(d.users,"DOCTOR","role")],["دارای تأیید فعال",d.verified],["منتظر بررسی",d.pending],
+    ["رد، تعلیق یا لغو",d.restricted],["پروانه منقضی",d.expired],
+  ];
+  const periods=[["عضو جدید",d.registered],["تعداد نوبت‌ها",total(d.appointments)],["نوبت آینده",d.upcoming],
+    ...["CONFIRMED","COMPLETED","CANCELLED","NO_SHOW"].map(key=>[text(key),count(d.appointments,key)]),
+    ["تراکنش ناموفق",count(d.volumes,"FAILED")],["پرداخت در انتظار",count(d.orders,"PENDING")],
+    ["پرداخت نیازمند بررسی",count(d.orders,"REVIEW")],["پرداخت ناموفق",count(d.orders,"FAILED")]];
+  const boxes=rows=><div className={s.tiles}>{rows.map(([label,value])=><article key={label} className={s.card}>
+    <span>{label}</span><strong>{number(value)}</strong></article>)}</div>;
+  return <><h2>وضعیت فعلی سامانه</h2>{boxes(metrics)}
+    <h2>فعالیت در بازه انتخابی</h2><p>مبنای بازه، تاریخ ثبت حساب، زمان نوبت و تاریخ ایجاد رکورد مالی است.</p>{boxes(periods)}
+    <section className={s.card}><h2>حجم تراکنش‌های پرداخت‌شده</h2>
+      <strong>{money(d.volumes.find(r=>r.status==="PAID")?._sum.amount)}</strong><p>این مبلغ درآمد پلتفرم یا تسویه با درمانگران را نشان نمی‌دهد.</p></section>
+    <section className={s.callout}><h2>پیگیری عملیات</h2>
+      <p>درخواست باز {number(d.openCases)} · پرداخت عقب‌افتاده {number(d.late)} · نتیجه ثبت‌نشده پس از مهلت {number(d.missing)}</p>
+      <p>آخرین پاسخ پایگاه داده {date(d.checkedAt)} · دریافت مدرک {d.evidenceEnabled?"فعال":"غیرفعال"}</p>
+    </section></>;
+}
+export function Records(){
+  const {data,page,navigate,ask}=useAdmin();
+  const person=["patients","doctors"].includes(page);
+  return <div className={s.stack}>
+    {page==="notices"&&<p>وضعیت پیام‌های سیستمی درون پنل. برای ارسال پیام، جزئیات حساب را باز کنید.</p>}
+    {!data.items.length&&<p className={s.callout}>موردی پیدا نشد.</p>}
+    {data.items.map(row=>{
+      const relation=row.appointment??row;
+      return <article key={row.id} className={s.card}>
+        <div className={s.line}>
+          <strong>{row.name??row.title??text(row.category??row.action??row.status)}</strong>
+          <bdi>#{row.id}</bdi>
+        </div>
+        {person&&<div className={s.line}><p>{row.active?"فعال":"غیرفعال"} · {row.verified?"شماره تأیید شده":"شماره تأیید نشده"} {row.professional&&" · "+text(row.professional)}</p>
+          <button onClick={()=>navigate(page,row.id)}>بررسی حساب</button></div>}
+        {relation.patient&&<p>مراجع {relation.patient.fullName} · روان‌شناس {relation.doctor?.fullName??"—"}</p>}
+        {page==="appointments"&&<>
+          <p>{date(row.startAt,true)} · {number(row.durationMinutes)} دقیقه · {text(row.transactions[0]?.status)}</p>
+          {row.cancelledAt&&<p>لغو {date(row.cancelledAt)} توسط {row.cancelledBy==="doctor"?"روان‌شناس":"مراجع"}</p>}
+          {row.noShowAt&&<p>عدم برگزاری {date(row.noShowAt)} · تعیین تکلیف {date(row.resolvedAt)}</p>}
+          <button className={s.secondary} onClick={()=>navigate("patients",row.patient.userId)}>پیگیری حساب مراجع</button>
+        </>}
+        {row.amount!=null&&<p>{money(row.amount)} {row.paidAt&&" · پرداخت "+date(row.paidAt)} {row.holdUntil&&" · مهلت "+date(row.holdUntil)} {row.nextCheck&&" · بررسی بعدی "+date(row.nextCheck)}</p>}
+        {row.appointmentId&&<p>نوبت شماره {number(row.appointmentId)}</p>}
+        {page==="audit"&&<><p>مدیر {row.adminId??"—"} · {row.entity} {row.target} · {text(row.reason)}</p><small><bdi>{row.requestId}</bdi></small></>}
+        {row.userId&&<p>شناسه کاربر {number(row.userId)}</p>}
+        {page==="support"&&<>
+          <p>{row.note}</p>{row.resolvedAt?<p>بسته شده در {date(row.resolvedAt)} · {row.resolution}</p>:
+            <form className={s.stack} onSubmit={e=>{e.preventDefault();ask("بستن درخواست شماره "+row.id,"action/resolve",{...readForm(e),id:row.id});}}>
+              <label>نتیجه پیگیری غیرپزشکی<textarea required minLength={3} maxLength={600} name="note"/></label>
+              <button>بستن درخواست</button>
+            </form>}</>}
+        {page==="notices"&&<p>{row.readAt?"خوانده شده "+date(row.readAt):"ثبت شده، خوانده نشده"}</p>}
+        {row.createdAt&&<small>{date(row.createdAt)}</small>}
+      </article>;
+    })}
+  </div>;
+}

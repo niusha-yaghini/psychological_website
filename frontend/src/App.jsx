@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useState } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import PropTypes from "prop-types";
 import Landing from "./pages/Landing/Landing";
 import Login from "./pages/Auth/Login/Login";
@@ -8,6 +8,7 @@ import PhoneVerification from "./pages/Auth/PhoneVerification/PhoneVerification"
 
 import "./App.css";
 
+const Admin = lazy(() => import('./pages/Admin/Admin'));
 const DemoWorkspace = lazy(() => import("./demo/DemoWorkspace"));
 
 class ScreenBoundary extends Component {
@@ -28,6 +29,11 @@ ScreenBoundary.propTypes = { children: PropTypes.node.isRequired };
 
 function App() {
   const [onboardingAnswers, setOnboardingAnswers] = useState(null);
+
+  const location = useLocation();
+  if (location.pathname.replace(/\/+$/, "") === "/admin") {
+    return <ScreenBoundary><Suspense fallback={<main role="status">در حال بارگذاری…</main>}><Admin /></Suspense></ScreenBoundary>;
+  }
 
   const renderRoutes = (workspace = {}) => (
     <Routes>

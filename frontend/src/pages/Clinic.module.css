@@ -38,3 +38,39 @@
 .shell .error,.panel .error {color:#952535;background:#fff1f3;padding:10px;border-radius:10px}
 .callout {background:#edf6f3;border-radius:14px;padding:14px 18px}
 @media(max-width:600px){.shell{padding:12px}.card{padding:15px}.brand{width:98px}}
+
+.shell {grid-template-columns:minmax(0,1fr)}
+.signin {max-width:450px}
+.stack {display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.panel {display:grid;grid-template-columns:235px minmax(0,1fr);align-items:start}
+.nav {padding:20px 16px;background:white;min-height:100dvh;position:sticky;top:0;max-height:100dvh;overflow:auto;z-index:3}
+.nav img {margin-inline:12px;margin-bottom:14px}
+.panel .menuToggle {display:none}
+.nav nav {display:grid;gap:4px}
+.panel .nav nav button {justify-content:flex-start;background:white;color:var(--ink);padding:8px 14px}
+.panel .nav nav button[aria-current],.panel .nav nav button:hover {background:#e5f3ef;color:#20594f}
+.nav svg {font-size:20px}
+.body {width:100%;min-width:0;max-width:1540px;padding:clamp(20px,3vw,48px);margin-inline:auto}
+.body small {color:var(--muted)}
+.tiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:16px;margin-block:18px}
+.tiles strong {font-size:22px;display:block}
+.filters {display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.filters label {flex:1 1 165px;max-width:100%}
+.panel .filters {margin-bottom:24px}
+.panel .actions {margin-block:8px}
+.panel .card label {margin-block:6px}
+.dialog {max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);width:420px;margin:auto;padding:22px;border:none;border-radius:20px;color:var(--ink);overflow:auto}
+.dialog::backdrop {background:#102a46a3}
+.evidence {display:block;max-width:100%;max-height:70dvh;object-fit:contain}
+.panel :is(.line,.actions) > * {max-width:100%;min-width:0}
+@media(max-width:900px){
+  .panel {display:block}
+  .nav {min-height:0;padding:10px 16px;box-shadow:0 1px 8px #1b3a5c10}
+  .nav img {width:92px;margin:0}
+  .nav nav {display:none}
+  .nav nav.open {display:grid;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+  .panel .menuToggle {display:flex}
+  .panel :is(input,select,textarea,button) {scroll-margin-block:85px 24px}
+}
+@media(max-width:600px){.body{padding:14px}.filters label{flex-basis:100%}.dialog{padding:16px}}
+@media(max-height:480px){.nav{position:static;max-height:none}}
