@@ -65,7 +65,9 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     clearOnboarding();
     setData(null);
     setAccount(match);
-    navigate(match.limited ? "/professional" : match.role === "PATIENT" ? (location.state?.workshops ? "/#workshops" : "/patient-dashboard") : "/doctor-dashboard", { replace: true });
+    const id = location.state?.workshopId;
+    const afterLogin = Number.isSafeInteger(id) && id > 0 ? "/workshops/" + id : null;
+    navigate(match.limited ? "/professional" : afterLogin || (match.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard"), { replace: true });
     return true;
   };
 

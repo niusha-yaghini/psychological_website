@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 460" fill="none">
+ <defs>
+  <linearGradient id="vinyl" x2=".8" y2="1"><stop stop-color="#145042"/><stop offset=".45" stop-color="#48826c"/><stop offset=".63" stop-color="#204e45"/><stop offset="1" stop-color="#102f2b"/></linearGradient>
+  <pattern id="groove" width="460" height="460" patternUnits="userSpaceOnUse">
+   <g stroke="#e1efde" opacity=".2"><circle cx="230" cy="230" r="105"/><circle cx="230" cy="230" r="110"/><circle cx="230" cy="230" r="115"/><circle cx="230" cy="230" r="120"/><circle cx="230" cy="230" r="125"/><circle cx="230" cy="230" r="130"/><circle cx="230" cy="230" r="135"/><circle cx="230" cy="230" r="140"/><circle cx="230" cy="230" r="145"/><circle cx="230" cy="230" r="150"/><circle cx="230" cy="230" r="155"/><circle cx="230" cy="230" r="160"/><circle cx="230" cy="230" r="165"/><circle cx="230" cy="230" r="170"/><circle cx="230" cy="230" r="175"/><circle cx="230" cy="230" r="180"/><circle cx="230" cy="230" r="185"/><circle cx="230" cy="230" r="190"/><circle cx="230" cy="230" r="195"/><circle cx="230" cy="230" r="200"/></g>
+  </pattern>
+ </defs>
+ <circle cx="230" cy="230" r="226" stroke="#537966" stroke-opacity=".24"/>
+ <circle cx="230" cy="230" r="211" fill="url(#vinyl)"/>
+ <circle cx="230" cy="230" r="205" fill="url(#groove)"/>
+ <circle cx="230" cy="230" r="94" fill="#f6d798"/>
+ <circle cx="230" cy="230" r="81" stroke="#c99954"/>
+ <g stroke="#204e45" stroke-width="9" stroke-linecap="round">
+ <path d="M186 237v-14a44 44 0 0 1 88 0v14"/>
+ <path d="M190 236v17m80-17v17" stroke-width="18"/>
+ <path d="M212 237v7m12-20v32m12-40v42m12-28v16" stroke-width="5"/>
+ </g>
+</svg>
