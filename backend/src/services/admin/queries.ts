@@ -6,6 +6,7 @@ import { stateOf, eligibility } from "../professional.js";
 import { record, type Context, denied } from "./identity.js";
 import { evidenceEnabled } from "../evidence.js";
 import { id } from "./review.js";
+import { trainingAccount } from "./training.js";
 
 const range=z.object({from:z.iso.date().optional(),to:z.iso.date().optional()}).refine(v=>!v.from||!v.to||v.from<=v.to);
 function bounds({from,to}:z.infer<typeof range>,civil=false){
@@ -107,7 +108,10 @@ export async function detail(ctx:Context,key:string){
   const userId=id.parse(Number(key));
   const user=await db.user.findFirstOrThrow({where:{id:userId,role:{in:["PATIENT","DOCTOR"]},demoIdentity:null},
     select:{id:true,role:true,phone:true,isActive:true,isVerified:true,createdAt:true,updatedAt:true,
-      patient:{select:{id:true,fullName:true}},doctor:{select:{id:true,fullName:true,specialty:true,pricePerHour:true,bio:true,
+      patient:{select:{id:true,fullName:true,email:true,gender:true,birthDate:true,joinDate:true,status:true,
+        address:true,emergencyContact:true,emergencyRelation:true}},
+      doctor:{select:{id:true,fullName:true,specialty:true,pricePerHour:true,bio:true,experienceYears:true,
+        availableDays:true,availableTimes:true,closedDates:true,averageRating:true,ratingCount:true,
         application:{include:{evidence:{select:{createdAt:true}},reviews:{orderBy:{id:"desc"},take:20}}}}}}});
   const where=user.role==="PATIENT"?{patientId:user.patient?.id??-1}:{doctorId:user.doctor?.id??-1};
   const [appointments,paid,earned,history]=await Promise.all([
@@ -117,5 +121,6 @@ export async function detail(ctx:Context,key:string){
     db.supportCase.findMany({where:{userId},orderBy:{id:"desc"},take:8})]);
   await record(db,ctx,"DETAIL","account",userId,"ACCOUNT_REVIEW");
   const app=user.doctor?.application;
-  return {user,appointments,paid:paid._sum.amount??0,earned:earned._sum.amount??0,history,state:app?stateOf(app):null,evidenceEnabled:evidenceEnabled()};
+  return {user,appointments,paid:paid._sum.amount??0,earned:earned._sum.amount??0,history,state:app?stateOf(app):null,
+    evidenceEnabled:evidenceEnabled(),training:await trainingAccount(db,user)};
 }

@@ -8,6 +8,7 @@ import {Overview,Records} from "./Records";
 import Account from "./Account";
 import {Content,Questionnaire} from "./Content";
 import s from "../Clinic.module.css";
+import ui from "./Admin.module.css";
 
 const icons=[FiHome,FiUsers,FiBriefcase,FiCalendar,FiCreditCard,FiCheckSquare,FiList,FiGlobe,FiBell,FiHelpCircle,FiShield];
 export default function Admin(){
@@ -102,7 +103,7 @@ export default function Admin(){
   }
   const update=next=>{setSuccess("");setFilters(next);};
   if(session===undefined)return <main className={s.shell} role="status">بررسی نشست مدیریت…</main>;
-  if(!session)return <main className={s.shell} dir="rtl"><section className={s.paper+" "+s.signin}>
+  if(!session)return <main className={s.shell+" "+ui.login} dir="rtl"><section className={s.paper+" "+s.signin}>
     <a href="/"><img className={s.brand} src={logo} alt="روان‌کوک"/></a><h1>ورود به مدیریت</h1>
     <p>{challenge?"کد تأیید ارسال‌شده را وارد کنید.":"ورود فقط برای مدیران مجاز است."}</p>
     <form className={s.stack} onSubmit={login} key={challenge?"verify":"login"}>
@@ -115,7 +116,7 @@ export default function Admin(){
   </section></main>;
   const dateRange=["appointments","transactions","orders","audit","overview"].includes(page);
   return <AdminContext.Provider value={{page,filters,data,navigate,update,ask}}>
-    <main className={s.panel} dir="rtl">
+    <main className={s.panel+" "+ui.console} dir="rtl">
       <aside className={s.nav}>
         <div className={s.line}><a href="/"><img src={logo} alt="روان‌کوک" className={s.brand}/></a>
           <button className={s.menuToggle} aria-expanded={menu} aria-controls="admin-nav" onClick={()=>setMenu(!menu)}><FiMenu/> منوی مدیریت</button></div>

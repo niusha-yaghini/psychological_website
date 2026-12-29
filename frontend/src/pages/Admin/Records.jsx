@@ -1,8 +1,9 @@
 import {useAdmin,readForm,text,date,money,number} from "./shared";
 import s from "../Clinic.module.css";
+import ui from "./Admin.module.css";
 
 export function Overview(){
-  const {data:d}=useAdmin();
+  const {data:d,navigate}=useAdmin();
   const count=(rows,key,field="status")=>rows.find(row=>row[field]===key)?._count??0;
   const total=rows=>rows.reduce((sum,row)=>sum+row._count,0);
   const metrics=[
@@ -16,7 +17,13 @@ export function Overview(){
     ["پرداخت نیازمند بررسی",count(d.orders,"REVIEW")],["پرداخت ناموفق",count(d.orders,"FAILED")]];
   const boxes=rows=><div className={s.tiles}>{rows.map(([label,value])=><article key={label} className={s.card}>
     <span>{label}</span><strong>{number(value)}</strong></article>)}</div>;
-  return <><h2>وضعیت فعلی سامانه</h2>{boxes(metrics)}
+  return <><section className={ui.summary}>
+      <div><h2>وضعیت فعلی سامانه</h2><p>{date(d.checkedAt)}</p></div>
+      <div className={ui.quick}>
+        <button onClick={()=>navigate("patients")}>پرونده مراجعان</button>
+        <button onClick={()=>navigate("doctors")}>بررسی روان‌شناسان</button>
+      </div>
+    </section>{boxes(metrics)}
     <h2>فعالیت در بازه انتخابی</h2><p>مبنای بازه، تاریخ ثبت حساب، زمان نوبت و تاریخ ایجاد رکورد مالی است.</p>{boxes(periods)}
     <section className={s.card}><h2>حجم تراکنش‌های پرداخت‌شده</h2>
       <strong>{money(d.volumes.find(r=>r.status==="PAID")?._sum.amount)}</strong><p>این مبلغ درآمد پلتفرم یا تسویه با درمانگران را نشان نمی‌دهد.</p></section>
@@ -33,7 +40,7 @@ export function Overview(){
 export function Records(){
   const {data,page,navigate,ask}=useAdmin();
   const person=["patients","doctors"].includes(page);
-  return <div className={s.stack}>
+  return <div className={person?ui.directory:s.stack}>
     {page==="notices"&&<p>وضعیت پیام‌های سیستمی درون پنل. برای ارسال پیام، جزئیات حساب را باز کنید.</p>}
     {!data.items.length&&<p className={s.callout}>موردی پیدا نشد.</p>}
     {data.items.map(row=>{

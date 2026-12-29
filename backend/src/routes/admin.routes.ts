@@ -9,6 +9,7 @@ import { acceptRequest } from "../services/requestLimit.js";
 import { limited } from "../services/auth.service.js";
 import { confirm, denied, identify, lifetime, record, signIn, type Context } from "../services/admin/identity.js";
 import { review,evidence } from "../services/admin/review.js";
+import { trainingFile } from "../services/admin/training.js";
 
 export const adminRoutes=Router();
 const name=options.secure?"__Host-rk-admin":"rk-admin";
@@ -43,6 +44,10 @@ adminRoutes.use(async(req,res,next)=>{
     res.locals.data=data;
   }
   next();
+});
+adminRoutes.post("/training-file",async(_req,res)=>{
+  const data=await prisma.$transaction(tx=>trainingFile(tx,res.locals.ctx,res.locals.data));
+  res.json({success:true,data});
 });
 adminRoutes.post("/review",async(_req,res)=>{
   await prisma.$transaction(tx=>review(tx,res.locals.ctx,res.locals.data));

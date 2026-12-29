@@ -2,6 +2,8 @@ import {useState} from "react";
 import {useAdmin,readForm,text,date,money,number} from "./shared";
 import {toEnglishDigits} from "../../utils/digits";
 import s from "../Clinic.module.css";
+import TrainingFile from "./TrainingFile";
+import ui from "./Admin.module.css";
 
 function Review(){
   const {data:{user,state,evidenceEnabled},ask}=useAdmin();
@@ -51,15 +53,35 @@ function Review(){
   </section>;
 }
 export default function Account(){
-  const {data:{user,appointments,paid,earned,history},ask}=useAdmin();
+  const {data:{user,appointments,paid,earned,history,training},ask}=useAdmin();
+  const {patient,doctor}=user;
+  const facts = patient ? [
+    ["ایمیل",patient.email],["جنسیت",({male:"مرد",female:"زن"})[patient.gender]||patient.gender],
+    ["تاریخ تولد",patient.birthDate&&new Date(patient.birthDate).toLocaleDateString("fa-IR",{timeZone:"UTC"})],
+    ["نشانی",patient.address],["تماس اضطراری",patient.emergencyContact],["نسبت",patient.emergencyRelation],
+  ] : [
+    ["تخصص",doctor.specialty],["تجربه",number(doctor.experienceYears)+" سال"],["تعرفه ساعتی",money(doctor.pricePerHour)],
+    ["روزهای فعالیت",doctor.availableDays?.join("، ")],["ساعت‌های کار",doctor.availableTimes?.join("، ")],
+    ["تعطیلی‌ها",doctor.closedDates?.join("، ")],
+  ];
   const name=user.patient?.fullName??user.doctor?.fullName;
   const state=user.isActive?"تعلیق حساب":"فعال‌سازی حساب";
   return <div className={s.stack}>
+    <section className={s.card+" "+ui.profile}>
+      <div className={s.line}>
+        <div><h2>{name}</h2><small>{text(user.role)} · شناسه {number(user.id)} · عضویت {date(user.createdAt)}</small></div>
+        <div><bdi>{/^9\d{9}$/.test(user.phone)?"0"+user.phone:user.phone}</bdi> · {user.isVerified?"شماره تأیید شده":"تأیید نشده"}</div>
+      </div>
+      <div className={ui.balances}>
+        <div><small>نوبت‌ها</small><strong>{appointments.map(a=>text(a.status)+" "+number(a._count)).join("، ")||"بدون نوبت"}</strong></div>
+        <div><small>مجموع پرداخت‌ها</small><strong>{money(paid)}</strong></div>
+        <div><small>جلسات تکمیل و پرداخت‌شده</small><strong>{money(earned)}</strong></div>
+      </div>
+      <dl className={ui.facts}>{facts.map(([label,value])=>
+        <div key={label}><dt>{label}</dt><dd><bdi>{value||"—"}</bdi></dd></div>)}</dl>
+    </section>
+    {training&&<TrainingFile key={user.id}/>}
     <section className={s.card}>
-      <div className={s.line}><h2>{name}</h2><span>{text(user.role)} · شناسه {user.id}</span></div>
-      <p><bdi>{user.phone}</bdi> · {user.isVerified?"شماره تأیید شده":"تأیید نشده"} · عضویت {date(user.createdAt)}</p>
-      <p>نوبت‌ها · {appointments.map(a=>text(a.status)+" "+number(a._count)).join("، ")||"بدون نوبت"}</p>
-      <p>حجم پرداخت {money(paid)} · خدمات تکمیل‌شده و پرداخت‌شده {money(earned)}</p>
       <p className={s.callout}>تعلیق یا محدودیت حرفه‌ای باعث لغو خودکار نوبت یا بازپرداخت نمی‌شود. نوبت‌های بعدی را بررسی و پیگیری کنید.</p>
       {user.isVerified&&<form className={s.filters} onSubmit={e=>{e.preventDefault();ask(state+" · "+name,"action/account",
         {...readForm(e),userId:user.id,active:!user.isActive,updatedAt:user.updatedAt});}}>

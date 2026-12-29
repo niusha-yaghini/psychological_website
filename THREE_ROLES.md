@@ -1,5 +1,9 @@
 # Ravankook • Three-role operating guide
 
+## Synthetic local training workspace
+
+The [local guide](LOCAL_CLINIC.md) covers the six directory profiles, five simulated patients and separate local administrator. Admin account details include contact fields, working calendars and an eligibility flag for synthetic detail. POST /api/admin/training-file requires the admin session, X-Account, origin, password confirmation and a marked synthetic account. It records TRAINING_DETAIL and returns training histories only in the local sandbox or isolated test suite. Ordinary account queries continue to omit clinical histories. The production guard excludes development clinicians, sandbox payments and local administrators. Never import real clinical data into the training schema.
+
 The application remains a single Express service and a React SPA with MySQL. The baseline had patient signup and a restricted operator path for creating clinicians. The ADMIN enum was insufficient for administrator access. This revision adds reviewed enrollment and separate management sessions. There is no public role picker granting privileges.
 
 ## Registration and access

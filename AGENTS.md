@@ -1,5 +1,9 @@
 # Project Overview
 
+## Local training profiles
+
+See [LOCAL_CLINIC.md](LOCAL_CLINIC.md) for the opt-in rk_local fixtures and the Windows-only private admin helper. Keep these records synthetic. The training-file endpoint requires a reauthenticated administrator, a local development or isolated test database, matching SeedRecord ownership and an audit entry. Do not extend this projection to real clinical records. Run test:local-clinic against an isolated TEST_DATABASE_URL as part of verify.
+
 ## Current offline revision • 2026-12-28
 
 Use the [three-role guide](THREE_ROLES.md) for current contracts. The source history is restored. Work on offline-development, preserve both offline tags and never seed the primary database. Migration 13 (20261228120000_public_content_details) is required. WorkshopComment stores public text with a private user relation. GET /api/landing/workshops/:id/comments returns public comments (before cursor), GET /api/auth/workshops/:id/comments adds ownership for the viewer. Verified accounts can POST /api/auth/workshops/comments and /api/auth/workshops/comments/remove for their own entries. GET /api/landing/podcasts/:id/transcript exposes only published timed text from Podcast.transcript (JSON array of {at: seconds, text: string}). The non-demo registration paths are /signup and /professional. Management is a separate lazy /admin surface and /api/admin router. Production rejects local admin and developer clinician records. Keep evidence outside public projections and require an active, approved license for clinical access. Run npm run verify from backend with a loopback TEST_DATABASE_URL and the dedicated matrix in RESPONSIVE_AUDIT.md.

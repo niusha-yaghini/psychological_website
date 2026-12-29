@@ -60,7 +60,10 @@ async function login(phone: string, purpose = "login", extra = {}) {
 const doctorNumber = "9001234570";
 const phone = "9001234567";
 try {
-  if(process.argv.includes("--admin") || process.argv.includes("--admin-browser")){
+  if (process.argv.includes("--local-clinic")) {
+    const { localClinicSuite } = await import("./local-clinic.integration.js");
+    await localClinicSuite(base, codes);
+  } else if(process.argv.includes("--admin") || process.argv.includes("--admin-browser")){
     const {professionalSuite}=await import("./professional.integration.js");
     await professionalSuite(base,codes,process.argv.includes("--admin-browser"));
   } else {
