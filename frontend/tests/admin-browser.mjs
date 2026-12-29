@@ -83,13 +83,33 @@ export async function adminBrowser(api,codes,admin,png,fixtures) {
     await menu("مراجعان");
     await manager.getByText("موردی پیدا نشد.").waitFor();
     await applicant.goto("/signup");
+    const roomSize = () => applicant.evaluate(() => {
+      const scene = document.querySelector("main > div[aria-hidden=true] > span");
+      const image = getComputedStyle(scene, "::before");
+      return [scene.clientWidth, scene.clientHeight, image.backgroundImage, image.width, image.height];
+    });
+    const next = () => button(applicant, "مرحله بعد").tap();
+    await applicant.getByRole("link",{name:"ثبت‌نام روان‌شناس"}).waitFor();
+    const signupRoom = await roomSize();
     await applicant.getByRole("link",{name:"ثبت‌نام روان‌شناس"}).tap();
     await applicant.locator('[name=fullName]').waitFor();
+    assert.deepEqual(await roomSize(), signupRoom);
     await check(applicant,"professional");
     await verifyView(applicant,"professional","[name=license]");
     const details={fullName:"روان‌شناس نمونه "+"آزمایشی ".repeat(8),specialty:"مشاوره آزمایشی",license:"۰۰۱۲۳۴۵۶",
       degree:"کارشناسی ارشد",field:"مشاوره",province:"تهران",city:"تهران",pricePerHour:"۷۰۰۰۰۰"};
-    for(const [key,value] of Object.entries(details))await applicant.locator("[name="+key+"]").fill(value);
+    const fillSection = async keys => {
+      for (const key of keys) await applicant.locator("[name="+key+"]").fill(details[key]);
+    };
+    await fillSection(["fullName","license"]);
+    await next();
+    await fillSection(["degree","field","specialty"]);
+    await button(applicant,"قبلی").tap();
+    assert.equal(await applicant.locator("[name=license]").inputValue(),details.license);
+    await next();
+    assert.equal(await applicant.locator("[name=degree]").inputValue(),details.degree);
+    await next();
+    await fillSection(["province","city","pricePerHour"]);
     await applicant.locator("[name=accept]").check();
     await button(applicant,"ادامه و تأیید موبایل").tap();
     await otp(true);
@@ -118,6 +138,8 @@ export async function adminBrowser(api,codes,admin,png,fixtures) {
     await fixtures(phone);
     await applicant.goto("/login");
     await otp(false);
+    await next();
+    await next();
     await applicant.locator("[name=evidence]").waitFor();
     await check(applicant,"professional-correction");
     await applicant.locator("[name=evidence]").setInputFiles({name:"sample.png",mimeType:"image/png",buffer:png});

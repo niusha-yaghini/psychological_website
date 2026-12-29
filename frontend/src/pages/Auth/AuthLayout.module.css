@@ -1,3 +1,4 @@
+html:has(.layout) {scrollbar-gutter:stable}
 .layout {
   --paper: #fffdf8;
   --ink: #153e34;
@@ -173,43 +174,21 @@
   .heading h1 {font-size:clamp(26px,6.8vw,34px)}
   .heading p {margin-top:6px;font-size:16px}
   .links {gap:10px 20px;justify-content:center}
-  .layout[data-questions=true] {grid-template-rows:clamp(90px,18svh,180px) 1fr}
 }
 @media(max-width:760px) and (max-height:720px) {
   .layout {--gap:16px;grid-template-rows:clamp(95px,24svh,170px) 1fr}
   .panel {padding-block:6px 24px}
   .links {font-size:14px}
 }
-.layout[data-wide=true] {--gap:clamp(14px,5vh - 25px,28px)}
-.layout[data-wide=true] .content {width:min(100%,780px)}
+/* The room follows the viewport, independently of form height. */
 @media(min-width:761px) {
-  .layout[data-wide=true] {grid-template-columns:60% 40%}
-  .layout[data-wide=true] .panel {padding:clamp(16px,2.3vh,40px) 9% clamp(16px,2.3vh,40px) 6%}
-  .layout[data-wide=true] .room {
+  .room {
     position:sticky;
-    top:calc(var(--header-height) - 12px);
-    height:calc(100svh - var(--header-height) + 12px);
-    margin-top:-12px;
+    top:var(--header-height);
+    height:calc(100svh - var(--header-height));
   }
   @container (aspect-ratio < 0.45) {
-    .layout[data-wide=true] .scene {--size:192cqw}
-  }
-}
-@media(min-width:761px) and (max-width:1100px) {
-  .layout[data-wide=true] {grid-template-columns:66% 34%}
-  .layout[data-wide=true] .panel {padding-inline:6% 4%}
-}
-@media(max-width:760px) {
-  .layout[data-wide=true] {grid-template-rows:clamp(110px,20svh,195px) 1fr}
-  .layout[data-wide=true] .scene {
-    --size:159cqh;
-    background:linear-gradient(#eee4d5,#e5d8c5 78%,#d3c5ad 78%,#efeadc);
-  }
-  @container (aspect-ratio > 3.5) {
-    .layout[data-wide=true] .scene {
-      --anchor:62%;
-      background:linear-gradient(#eee4d5,#e5d8c5 71%,#d3c5ad 71%,#efeadc);
-    }
+    .scene {--size:192cqw}
   }
 }
 @media(prefers-reduced-motion:reduce) {

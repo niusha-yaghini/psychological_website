@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { FiArrowLeft } from "react-icons/fi";
 import s from "./AuthLayout.module.css";
 
-function AuthLayout({ children, questionnaire = false, wide = false }) {
+function AuthLayout({ children, questionnaire = false }) {
   return (
-    <main className={s.layout} lang="fa" dir="rtl" data-questions={questionnaire} data-wide={wide}>
+    <main className={s.layout} lang="fa" dir="rtl" data-questions={questionnaire}>
       <div className={s.room} aria-hidden="true">
         <span className={s.scene}/>
         <svg className={s.edge} viewBox="0 0 120 800" preserveAspectRatio="none">
@@ -26,7 +26,6 @@ function AuthLayout({ children, questionnaire = false, wide = false }) {
 AuthLayout.propTypes = {
   children: PropTypes.node.isRequired,
   questionnaire: PropTypes.bool,
-  wide: PropTypes.bool,
 };
 
 export function AuthLandscape() {

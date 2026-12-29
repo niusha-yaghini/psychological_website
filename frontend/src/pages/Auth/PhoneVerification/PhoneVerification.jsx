@@ -191,6 +191,7 @@ function PhoneVerification(props) {
           }>
             {professional ? "تأیید موبایل روان‌شناس" : <>{isSignup ? "ثبت‌نام در" : "ورود به"} <em>روان‌کوک</em></>}
           </AuthHeading>
+          {props.progress}
 
           {isSignup && Object.keys(answers ?? {}).length > 0 &&
             <label className={styles.answerChoice}>
@@ -289,6 +290,7 @@ function PhoneVerification(props) {
           }>
             تأیید شماره موبایل
           </AuthHeading>
+          {props.progress}
 
           <div>
             <span className={styles.inputLabel}>کد تأیید</span>
@@ -379,6 +381,7 @@ if (import.meta.env.DEV) {
   PhoneVerification.propTypes = {
     mode: PropTypes.oneOf(["login", "signup","professional"]),
     onEdit: PropTypes.func,
+    progress: PropTypes.node,
     initialPhone: PropTypes.string,
     onRequestCode: PropTypes.func,
     onVerified: PropTypes.func,

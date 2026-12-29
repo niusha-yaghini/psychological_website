@@ -42,6 +42,53 @@
   container-type: inline-size;
   gap: var(--gap);
 }
+.steps {
+  display: flex;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.steps li {
+  position: relative;
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  right: calc(50% + 24px);
+  width: calc(100% - 48px);
+  height: 2px;
+  background: var(--edge);
+  border-radius: 2px;
+  transition: background-color .35s;
+}
+.steps li span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #c9d8cf;
+  font-size: 16px;
+  transition: color .3s, border-color .3s, background-color .3s, box-shadow .3s;
+}
+.steps [aria-current], .steps [data-done=true] {color: var(--green)}
+.steps [aria-current] {font-weight: 600}
+.steps [aria-current] span {
+  background: var(--green);
+  border-color: var(--green);
+  box-shadow: 0 0 0 5px #e6efe8;
+  color: white;
+}
+.steps [data-done=true] span {background: #e6efe8; border-color: #d2e7d7}
+.steps [data-done=true]:not(:last-child)::after {background: #7aaa94}
 .form fieldset, .form legend {
   border: 0;
   padding: 0;
@@ -50,30 +97,42 @@
   width: 100%;
 }
 .form legend span {
-  margin-bottom: 10px;
-  font-size: 17px;
+  margin-bottom: 14px;
+  justify-content: space-between;
+  outline: none;
+  font-size: 19px;
   font-weight: 600;
 }
-.form legend svg {
-  box-sizing: content-box;
-  color: var(--green);
-  background: #e8f2e9;
-  padding: 7px;
-  border-radius: 10px;
-  font-size: 19px;
-}
-.form legend span::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--edge);
-  margin-inline-start: 5px;
-}
+.form legend small {font-size: 14px; color: var(--muted); font-weight: 400}
 .grid {
   display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 14px 18px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 18px 16px;
 }
+.field:has([name=fullName], [name=specialty], [name=pricePerHour]) {grid-column: 1 / -1}
+.actions {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+.back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #b6cfc0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-weight: 500;
+  padding-inline: 22px;
+  cursor: pointer;
+  transition: background-color .3s;
+}
+.back:hover:enabled {background: #edf5ed}
+.back:disabled {cursor: default; opacity: .55}
 .field, .upload {
   min-width: 0;
   align-content: start;
@@ -104,7 +163,7 @@
   background: none;
   min-width: 0;
   width: 100%;
-  min-height: 46px;
+  min-height: 50px;
   padding: 9px 12px;
   border: 0;
   color: var(--ink);
@@ -160,22 +219,24 @@
 }
 .error {color: #9b3328; margin: 0; font-size: 14px}
 
-@container (max-width: 585px) {
-  .grid {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px}
-  .field:last-child {grid-column: 1 / -1}
-  .form fieldset:first-child .field:first-child {grid-column: 1 / -1}
-  .form fieldset:first-child .field:last-child {grid-column: auto}
+@container (max-width: 400px) {
+  .grid {gap: 12px}
+  .field:has([name=degree], [name=field]) {grid-column: 1 / -1}
+  .steps li {font-size: 13px}
+  .form legend span {font-size: 17px; margin-bottom: 10px}
+  .form legend small {font-size: 13px}
+  .back {padding-inline: 12px; gap: 5px}
+  .actions button {font-size: 15px; gap: 6px}
 }
-@container (max-width: 395px) {
-  .grid {grid-template-columns: minmax(0,1fr)}
-  .form fieldset:last-of-type .grid {grid-template-columns: repeat(2,minmax(0,1fr))}
+@container (max-width: 325px) {
+  .field:has([name=membership], [name=license]) {grid-column: 1 / -1}
+  .actions {gap: 8px}
+  .actions button {padding-inline: 8px; font-size: 14px}
 }
-@media (min-width: 1101px) and (max-height: 830px) {
-  .form {--gap: 14px}
+@media (max-height: 800px), (max-width: 760px) {
+  .form {gap: 18px}
   .intro {gap: 2px}
   .title {margin-bottom: 0}
-  .control input {min-height: 42px; padding-block: 7px}
-  .form legend span {margin-bottom: 6px}
   .field {gap: 4px}
   .consent {font-size: 14px}
 }
@@ -183,7 +244,5 @@
   .title {font-size: 14px}
   .title a {gap: 4px}
   .intro h1 {font-size: 27px}
-  .intro p, .consent, .follow {font-size: 14px}
-  .form {gap: 22px}
-  .form legend span {font-size: 16px}
+  .follow {font-size: 14px}
 }
