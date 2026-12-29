@@ -1,7 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { validateRuntime } from "../src/config/runtime.js";
+import { localFixedOtp, validateRuntime } from "../src/config/runtime.js";
+
+test("fixed OTP is opt-in and limited to the local clinic", () => {
+  const env = { NODE_ENV: "development", LOCAL_FIXED_OTP: "123456", OTP_PROVIDER: "terminal",
+    ENABLE_DEMO_API: "false", PAYMENT_PROVIDER: "sandbox", FRONTEND_ORIGIN: "http://localhost:5173",
+    DATABASE_URL: "mysql://127.0.0.1:33847/rk_local" };
+  assert.equal(localFixedOtp(env), "123456");
+  for (const change of [{ LOCAL_FIXED_OTP: "" }, { NODE_ENV: "production" }, { OTP_PROVIDER: "https" },
+    { DATABASE_URL: "mysql://db.invalid/rk_local" }, { DATABASE_URL: "mysql://localhost/primary" },
+    { ENABLE_DEMO_API: "true" }, { PAYMENT_PROVIDER: "https" }, { FRONTEND_ORIGIN: "https://clinic.invalid" }]) {
+    assert.equal(localFixedOtp({ ...env, ...change }), undefined);
+  }
+});
 
 test("production startup rejects unsafe mode and incomplete external configuration", () => {
   const example = {
@@ -12,6 +24,7 @@ test("production startup rejects unsafe mode and incomplete external configurati
     PAYMENT_REDIRECT_ORIGIN: "https://bank.invalid",
   };
   validateRuntime(example);
+  assert.throws(() => validateRuntime({ ...example, LOCAL_FIXED_OTP: "123456" }));
   for (const change of [{ OTP_PROVIDER: "terminal" }, { OTP_SECRET: "" }, { FRONTEND_ORIGIN: "http://localhost:5173" },
     { DATABASE_URL: example.DATABASE_URL.replace("app:", "%72oot:") },
     { DATABASE_URL: example.DATABASE_URL.replace("app:", ":") },

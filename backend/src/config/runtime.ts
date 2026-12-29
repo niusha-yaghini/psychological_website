@@ -7,10 +7,21 @@ const https = z.url({ protocol: /^https$/ }).refine(v => {
 const credential = z.string().min(1).regex(/^\S+$/).refine(v => !/^(?:replace|changeme|example|placeholder)/i.test(v));
 const origin = https.refine(value => new URL(value).origin === value);
 
+export function localFixedOtp(env: NodeJS.ProcessEnv) {
+  if (env.LOCAL_FIXED_OTP !== "123456" || env.NODE_ENV !== "development" ||
+      env.OTP_PROVIDER !== "terminal" || env.PAYMENT_PROVIDER !== "sandbox" ||
+      env.ENABLE_DEMO_API !== "false" || env.FRONTEND_ORIGIN !== "http://localhost:5173" ||
+      !env.DATABASE_URL || !URL.canParse(env.DATABASE_URL)) return undefined;
+  const db = new URL(env.DATABASE_URL);
+  if (db.protocol === "mysql:" && ["localhost", "127.0.0.1"].includes(db.hostname) &&
+      db.pathname === "/rk_local") return env.LOCAL_FIXED_OTP;
+}
+
 export function validateRuntime(env: NodeJS.ProcessEnv) {
   if (!["development", "test", "production"].includes(env.NODE_ENV ?? "")) throw new Error("Set NODE_ENV");
   if (env.NODE_ENV !== "production") return;
   const config = z.object({
+    LOCAL_FIXED_OTP: z.literal("").optional(),
     FRONTEND_ORIGIN: origin,
     OTP_SECRET: credential.refine(v => v.length >= 32 && new Set(v).size > 1),
     OTP_PROVIDER: z.literal("https"), SMS_TOKEN: credential, SMS_URL: https,
