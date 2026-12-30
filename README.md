@@ -1,16 +1,10 @@
 # روان‌کوک | Ravankook
 
-## Current offline revision • 2026-12-28
+## Release candidate
 
-Start with [three-role setup and verification](THREE_ROLES.md), [Git transfer](OFFLINE_GIT.md), [test evidence](TEST_REPORT.md) and [release blockers](RELEASE_READINESS.md). Use the Git bundle for this revision. The previous ZIP is archival. Install the packages, generate Prisma, apply twelve migrations only on a new isolated schema and build before provisioning a local administrator. The production configuration still requires real provider approvals. Use synthetic data locally.
+Use the [local clinic guide](LOCAL_CLINIC.md) for the existing synthetic installation. For a new environment, follow the [three-role setup](THREE_ROLES.md) and the installation steps below. The repository includes 13 migrations. Apply them only to a new isolated database or after reviewing the migration plan for an existing installation.
 
-## Previous v3 snapshot
-
-Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.
-
-See the [final assessment](FINAL_PROJECT_AUDIT.md), [architecture](ARCHITECTURE.md), [security review](SECURITY_AUDIT.md) and [measured scale plan](SCALABILITY_PLAN.md). **NOT READY FOR PRODUCTION RELEASE**.
-
-This source snapshot includes Persian patient and clinician workspaces. Read [release gates](RELEASE_READINESS.md), [test evidence](TEST_REPORT.md), [progress](IMPLEMENTATION_PROGRESS.md) and [transfer inventory](FILE_CHANGES.md) before using it. Use synthetic records only.
+See [architecture](ARCHITECTURE.md), [test results](TEST_REPORT.md), [security review](SECURITY_AUDIT.md), [scaling measurements](SCALABILITY_PLAN.md) and [release blockers](RELEASE_READINESS.md). Use synthetic data locally. Production requires separate approvals and real service providers.
 
 ## Local startup on Windows
 

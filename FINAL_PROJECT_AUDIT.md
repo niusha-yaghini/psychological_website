@@ -8,7 +8,7 @@ The final review followed the patient, professional and administrator paths from
 
 The operator console supports scoped review, account state, reports, appointment-linked cases, announcements and questionnaire versions. No administrator can read unrestricted clinical content through these endpoints. Sensitive writes require fresh password confirmation. Operational access still requires real policies and independently trusted reviewers. Previous clinician records require review before being listed. Monitor upcoming visits after changes in authority. There is no direct administrative financial settlement or destructive account deletion.
 
-The system remains one deployable API and a React frontend. Splitting role-specific projections and limiting new lists to 12 rows keeps this appropriate for the initial clinic. Revisit large historical workspace reads before substantial growth. The source inventory found 379 literal control locations. Empty legacy auth controller and context files are unused scaffolding. Rendering tests supplement the static inventory but do not prove all possible field combinations. The full responsive pass found and corrected mobile overflow, including a filter missed in the first pass. See [responsive evidence](RESPONSIVE_AUDIT.md), [contracts](THREE_ROLES.md), [test results](TEST_REPORT.md), [review branch](OFFLINE_GIT.md), [inventory](FILE_CHANGES.md) and [remaining blockers](RELEASE_READINESS.md).
+The system remains one deployable API and a React frontend. Splitting role-specific projections and limiting new lists to 12 rows keeps this appropriate for the initial clinic. Revisit large historical workspace reads before substantial growth. The source inventory found 379 literal control locations. Empty legacy auth controller and context files are unused scaffolding. Rendering tests supplement the static inventory but do not prove all possible field combinations. The full responsive pass found and corrected mobile overflow, including a filter missed in the first pass. See [responsive evidence](RESPONSIVE_AUDIT.md), [contracts](THREE_ROLES.md), [test results](TEST_REPORT.md) and [remaining blockers](RELEASE_READINESS.md).
 
 ## Previous v3 snapshot
 
@@ -25,12 +25,12 @@ This engineering pass started from the verified second transfer and original ZIP
 | Evidence | Where to look |
 |---|---|
 | Build, test commands, first failure and reruns, browser limitations | [Test evidence](TEST_REPORT.md) |
-| Per-control source location, label, binding, availability | [Control inventory](UI_CONTROLS.md) |
+| Per-control source location, label, binding, availability | `node backend/tests/source-review.mjs --matrix` |
 | Structure, module decisions, lifecycle and future entitlements | [Architecture](ARCHITECTURE.md) |
 | Security risks, route-specific evidence and required reviews | [Security audit](SECURITY_AUDIT.md) |
 | p50/p95/p99, CPU, memory, database and infrastructure triggers | [Scaling plan](SCALABILITY_PLAN.md) |
 | Clean local startup, existing DB precautions, release checklist and rollback | [Setup](README.md) and [release gates](RELEASE_READINESS.md) |
-| File status, transfer from original or v2, checksums | [Inventory](FILE_CHANGES.md) and transfer-hashes.csv inside the v3 archive |
+| Changes by revision | `git log --stat` |
 
 ## Assessment and repairs
 
@@ -43,7 +43,7 @@ This engineering pass started from the verified second transfer and original ZIP
 
 ## Feature and integration matrix
 
-Read together with the [per-control inventory](UI_CONTROLS.md). B means exercised in Chrome, I means synthetic HTTP, MySQL or integration tests, U means unit or runtime assertions, S means source inspection. B for a section can mean navigation and rendering only where stated. Coverage is scoped to the named actions. A missing test or a disabled capability is not a pass. In this table W means the authenticated /api/auth/workspace GET or PATCH interface. Authenticated routes enforce the session and account check described in the security review.
+B means exercised in Chrome, I means synthetic HTTP, MySQL or integration tests, U means unit or runtime assertions, S means source inspection. B for a section can mean navigation and rendering only where stated. Coverage is scoped to the named actions. A missing test or a disabled capability is not a pass. In this table W means the authenticated /api/auth/workspace GET or PATCH interface. Authenticated routes enforce the session and account check described in the security review.
 
 | Page or workflow | UI, contract and persistence | Guard, edge or failure case | Evidence and limitation |
 |---|---|---|---|

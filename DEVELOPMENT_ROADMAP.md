@@ -12,7 +12,7 @@ Earlier statements below describe the pre-administration version. Use the curren
 
 **2026-12-28 ZIP update — NOT READY FOR PRODUCTION RELEASE.** The full-project request authorized T03 and subsequent implementation. [Current status by stage](IMPLEMENTATION_PROGRESS.md) and [verified results](TEST_REPORT.md) supersede the original backlog status labels. T03/T04 pass locally. Verified identity, scoped access and checkout workflows now have local integration evidence. Clinical, external provider and operational gates remain. No Git or previous database access was used.
 
-The owner deferred external SMS and bank connectivity. Next review historical/cancelled relationship access, retention and operator authority. Then exercise approved staging infrastructure, accessibility and production-like load. See [release gates](RELEASE_READINESS.md), [current setup](README.md) and [file inventory](FILE_CHANGES.md).
+The owner deferred external SMS and bank connectivity. Next review historical/cancelled relationship access, retention and operator authority. Then exercise approved staging infrastructure, accessibility and production-like load. See [release gates](RELEASE_READINESS.md) and [current setup](README.md).
 
 ## 2. Current Architecture
 

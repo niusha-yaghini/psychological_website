@@ -62,7 +62,7 @@ Performance review found separate lazy chunks for admin and finance. The local f
 
 After installing both packages, set TEST_DATABASE_URL to an isolated loopback MySQL schema ending in _test. Use npm run verify in backend to build and run the standard gate. For the extended matrix set RK_MATRIX=1 and a different absolute RK_VISUAL_DIR outside Git per run, then run npm run test:browser and npm run test:admin-browser separately. Default ports are 5174 and 5173 respectively. RK_BROWSER_PORT can override them. Optional RK_ZOOM=1 uses fresh Chrome profiles with browser zoom and checks devicePixelRatio. RK_ENGINES=edge selects extra Edge samples. The Firefox and WebKit switches require their corresponding Playwright installations. Keep visual evidence synthetic and out of the repository.
 
-Baseline capture 3404823, professional state fix 567439a, expanded tests 3c07e13, public and keyboard corrections db67ba6, dashboard corrections 761fcfc and filter fix 4b66708. The precise changed paths are in FILE_CHANGES.md. Browser sampling details and residual release gates appear in TEST_REPORT.md.
+Baseline capture 3404823, professional state fix 567439a, expanded tests 3c07e13, public and keyboard corrections db67ba6, dashboard corrections 761fcfc and filter fix 4b66708. Browser sampling details and residual release gates appear in TEST_REPORT.md.
 
 ## Additional browser evidence
 

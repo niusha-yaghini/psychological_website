@@ -2,7 +2,7 @@
 
 ## Current offline revision • 2026-12-28
 
-Recovered public history and preserved the v3 work as acfb413. Added migration 12, applicant and admin routes, limited access, encrypted requested evidence, license decisions, appointment and payment oversight, account suspension, support, announcements, immutable questionnaires, job summaries and expanded UI verification. See [ordered history](OFFLINE_GIT.md) and [inventory](FILE_CHANGES.md).
+Recovered public history and preserved the v3 work as acfb413. Added migration 12, applicant and admin routes, limited access, encrypted requested evidence, license decisions, appointment and payment oversight, account suspension, support, announcements, immutable questionnaires, job summaries and expanded UI verification.
 
 ## Previous v3 snapshot
 
@@ -31,5 +31,5 @@ Earlier statements below describe the pre-administration version. Use the curren
 - Added idempotent payment orders, ten-minute temporary holds, provider verification, pending reconciliation, receipt references, patient payment history and paid-only completed service revenue. Patient payment notices persist once per terminal outcome. Reused receipts and late confirmations go to review without booking. Retained existing cancellation policy. No refund is issued.
 - Replaced static patient overview examples, corrected signup navigation, fixed clinician session cancellation and meeting entry, corrected missing settings defaults, restored questionnaire selections on backward/forward navigation, unified core Tehran clock calculations and corrected responsive overflow. Added audio and syllabus controls, sharing fallback and explicit unavailable states.
 - Added React error boundary, fetch deadlines and response checks, JSON errors, bounded requests, correlation IDs, safe probe output, production access metadata, shutdown and configuration checks. Added API, integration and Chrome tests. Corrected lint errors without relaxing ESLint rules. Split role and financial bundles.
-- Three additive migrations after the five historical ones. See FILE_CHANGES.md for paths. Old deployments must apply approved pending migrations before starting the updated server. Test runner now requires TEST_DATABASE_URL. Selector login needs explicit VITE_DEMO=true. Production requires real provider settings and a dedicated application DB account.
+- Three additive migrations after the five historical ones. Old deployments must apply approved pending migrations before starting the updated server. Test runner now requires TEST_DATABASE_URL. Selector login needs explicit VITE_DEMO=true. Production requires real provider settings and a dedicated application DB account.
 
