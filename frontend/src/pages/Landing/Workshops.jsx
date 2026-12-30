@@ -1,11 +1,13 @@
 import {useState} from "react";
 import PropTypes from "prop-types";
-import {Link,useParams} from "react-router-dom";
+import {useParams} from "react-router-dom";
+import Link from "./DesignLink";
 import {FiArrowLeft,FiChevronLeft,FiChevronRight,FiCalendar,FiClock,FiMapPin,FiList,FiBookOpen,FiUsers} from "react-icons/fi";
 import Comments from "./Comments";
 import Registration from "./Registration";
 import LibraryHeader from "./LibraryHeader";
 import {matches,number,date,mediaUrl} from "./content";
+import { useDesign } from "./design";
 import useRail from "./useRail";
 import s from "./Library.module.css";
 
@@ -37,7 +39,7 @@ function summary(item) {
   return [text, "در این کارگاه به " + list + " می‌پردازیم."].filter(Boolean).join(" ");
 }
 
-function Cards({items,slider}){
+function Cards({items,slider,version}){
   const {rail,move,edges}=useRail();
   const cards = <div className={slider?s.belt:s.grid}>
       {items.map(item=><article key={item.id} className={s.card}>
@@ -54,13 +56,19 @@ function Cards({items,slider}){
       </article>)}
     </div>;
   if (!slider) return cards;
+  if (items.length === 1 && version !== "01") return (
+    <div className={s.featuredWorkshop}>
+      {cards}
+      {version === "02" && <img src="/images/Landing_Background/group-session.webp" loading="lazy" alt="" />}
+    </div>
+  );
   return <div className={s.slider}>
     <div className={s.track} ref={rail}>{cards}</div>
     {!edges.start && <button className={s.prev} aria-label="کارگاه قبلی" onClick={()=>move(-1)}><FiChevronRight/></button>}
     {!edges.end && <button className={s.next} aria-label="کارگاه بعدی" onClick={()=>move(1)}><FiChevronLeft/></button>}
   </div>;
 }
-Cards.propTypes={items:PropTypes.array.isRequired,slider:PropTypes.bool};
+Cards.propTypes={version:PropTypes.string.isRequired,items:PropTypes.array.isRequired,slider:PropTypes.bool};
 
 function Details({item,account,phone}){
   const userId=account?.limited?undefined:account?.userId;
@@ -92,6 +100,7 @@ function Details({item,account,phone}){
 Details.propTypes={item:PropTypes.object.isRequired,account:PropTypes.object,phone:PropTypes.string};
 
 export default function Workshops({home,items,account,phone}){
+  const version = useDesign();
   const {id}=useParams();
   const [query,search]=useState("");
   const [tab,select]=useState(home ? items.some(w=>w.isUpcoming)?"future":"past" : "all");
@@ -113,7 +122,7 @@ export default function Workshops({home,items,account,phone}){
             <option value="recent">جدیدترین</option><option value="cheap">کمترین هزینه</option>
           </select>}
         </div>
-        {visible.length ? <Cards key={tab} items={visible} slider={home}/> :
+        {visible.length ? <Cards key={tab + version} version={version} items={visible} slider={home}/> :
           <p className={s.empty}>در این بخش کارگاهی پیدا نشد. {tab!=="past" && !query && <button onClick={()=>select("past")}>دیدن کارگاه‌های گذشته</button>}</p>}
       </>}
     </div>

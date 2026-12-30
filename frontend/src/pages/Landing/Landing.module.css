@@ -93,107 +93,21 @@ html {
   padding-inline: clamp(16px, 4vw, 56px);
 }
 
-/* ========== ANIMATIONS ========== */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(40px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
-@keyframes fadeInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-40px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes fadeInRight {
-  from {
-    opacity: 0;
-    transform: translateX(40px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-20px);
-  }
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.05);
-  }
-}
-
-@keyframes glow {
-  0%,
-  100% {
-    box-shadow: 0 0 20px rgba(46, 90, 136, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 40px rgba(58, 139, 156, 0.3);
-  }
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(60px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* ========== LOADING ========== */
 .loading {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  font-size: 24px;
-  color: var(--primary);
-  background: var(--primary-lightest);
+  min-height:100svh;
+  display:grid;
+  place-items:center;
+  text-align:center;
+  background:#fffcf6;
+  color:#164e40;
 }
+.loading button {margin-top:16px}
 
 /* ========== HEADER ========== */
 /* Reserve the expanded height so changing the sticky bar never moves the page. */
 .headerSlot {
-  --open-height: 72px;
+  --open-height: 76px;
   --compact-height: 62px;
   --motion: .35s cubic-bezier(.22, .75, .25, 1);
   position:sticky;
@@ -242,30 +156,9 @@ html {
   gap: 12px;
 }
 
-.logoIcon {
-  font-size: 36px;
-  animation: float 3s ease-in-out infinite;
-  filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.3));
-}
-
-.logoText {
-  color: #2e5a88;
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-}
-
-.logoSubtext {
-  display: block;
-  font-size: 17px;
-  margin-right: 10px;
-  color: #0e4009;
-  font-weight: 400;
-}
-
 .nav {
   display: flex;
-  gap: clamp(12px, 3vw, 50px);
+  gap: clamp(12px, 2.1vw, 36px);
 }
 
 .nav a {
@@ -314,20 +207,6 @@ html {
 .btnlogin:last-child {background:#16614e;color:white;border-color:#16614e}
 .btnlogin:last-child:hover {background:#104b3c;border-color:#104b3c}
 
-@media (max-width: 768px) {
-  .header .container {
-    flex-wrap: wrap;
-  }
-
-  .nav {
-    order: 1;
-    flex: 0 0 100%;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px 16px;
-  }
-}
-
 .menuToggle {
   display: none;
   background: none;
@@ -340,779 +219,295 @@ html {
 
 .logoImage {
   transition:scale var(--motion), transform var(--motion);
-  width:116px;
+  width:126px;
+  filter:contrast(1.05) brightness(.91);
   padding:5px;
 }
 
 .header[data-compact="true"] .logoImage {scale:.84}
 
 
-/* ========== HERO ========== */
-.landing .hero {
-  position:relative;display:grid;align-items:center;min-height:43vw;padding-block:3vw 7vw;
-  background:#efdfcb url("/images/Landing_Background/background5.png") left top / cover no-repeat;
-}
-.hero .container {width:100%;padding-inline:6% 45%}
-.heroContent {max-width:760px;margin:auto}
-.heroContent p {max-width:35em;font-size:clamp(16px,1.12vw,20px);color:#504939}
-.heroContent .eyebrow {display:flex;gap:12px;align-items:center;color:#456342;font-size:clamp(16px,1.15vw,20px);font-weight:500;margin-bottom:10px}
-.eyebrow::before {content:"";width:34px;height:2px;background:currentColor}
-.heroContent .intro {font-weight:500;font-size:clamp(19px,1.55vw,27px);margin:8px 0 14px;color:#385537}
-.heroButtons {gap:26px;margin-top:clamp(18px,2vw,34px);font-weight:500}
-.heroButtons .primary {padding:14px 28px;font-size:17px}
-.waveDivider {position:absolute;inset:auto 0 -1px;pointer-events:none;line-height:0}
-.waveDivider svg {width:100%;height:5vw}
-
-.sectionHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding-right: 0;
-}
-
-.sectionHeader h2 {
-  font-size: clamp(26px, 2.3vw, 34px);
-  color: #193e35;
-  font-weight: 700;
-}
-
-.sectionTag {
-  display: inline-block;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--secondary);
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  margin-bottom: 8px;
-  position: relative;
-}
-
-.sectionTag::after {
-  content: "";
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 30px;
-  height: 2px;
-  background: var(--secondary);
-}
-
-.viewAll {
-  color: var(--secondary);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 15px;
-  transition: var(--transition);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: 2%;
-}
-
-.viewAll:hover {
-  color: var(--primary);
-  transform: translateX(-4px);
-}
-
-/* ========== HOW IT WORKS ==================== */
-.howItWorks {
-  padding: clamp(48px, 5vw, 90px) 0;
-  background: linear-gradient(180deg, #ffffff 0%, #f8f6f3d5 100%);
-  background-size: 100% auto;
-  background-position: center;
-  background-repeat: no-repeat;
-  padding-bottom: 0;
-  position: relative;
-  overflow: hidden;
-}
-
-.sectionDescription {
-  font-size: 18px;
-  color: #526661;
-  max-width: 600px;
-  margin: 12px 0 24px;
-  line-height: 1.9;
-}
-
-/* ===== کانتینر مراحل ===== */
-.stepsContainer {
-  display: flex;
-  justify-content: space-between;
-  align-items: stretch;
-  gap: 32px;
-  position: relative;
-  padding: 0;
-}
-
-/* ===== هر مرحله ===== */
-.stepWrapper {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-  min-width: 0;
-}
-
-/* ===== خطوط اتصال بین مراحل ===== */
-.stepWrapper:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: -32px;
-  width: 32px;
-  height: 2px;
-  background: #a6c9b9;
-  z-index: 0;
-}
-
-/* ===== دایره کوچک روی خط ===== */
-.stepWrapper:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: calc(50% - 5px);
-  left: -22px;
-  width: 12px;
-  height: 12px;
-  background: #508671;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  z-index: 2;
-}
-
-/* ===== استایل کارت هر مرحله ===== */
-.stepCard {
-  background: #ffffff;
-  padding: 36px 23px 30px;
-  border-radius: 20px;
-  text-align: center;
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  border: 1px solid rgba(45, 125, 110, 0.08);
-  box-shadow: 0 4px 20px rgba(45, 125, 110, 0.06);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@media (hover:hover) {
-  .stepCard, .areaCard, .workshopCard {
-    transition:transform .55s cubic-bezier(.22,.7,.25,1),box-shadow .5s,border-color .5s;
-  }
-  .stepCard:hover, .areaCard:hover, .workshopCard:hover {
-    transform:translateY(-3px);
-    box-shadow:0 8px 24px #22584210;
-    border-color:#296e591f;
-  }
-}
-
-/* ===== شماره مرحله ===== */
-.stepNumber {
-  position: absolute;
-  top: -14px;
-  right: 20px;
-  background: linear-gradient(135deg, #18594de7, #80ad6b);
-  color: white;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 800;
-  box-shadow: 0 4px 15px rgba(45, 125, 110, 0.25);
-  z-index: 3;
-}
-
-/* ===== آیکون ===== */
-.stepIcon {
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  margin: 0 auto 18px;
-  background: #e5f4ea;
-  color: #20664f;
-  border-radius: 52% 48% 62% 38% / 58% 57% 43% 42%;
-  font-size: 28px;
-}
-.stepWrapper:nth-child(2) .stepIcon {background: #fff0dc; color: #a66333}
-.stepWrapper:nth-child(3) .stepIcon {background: #f2ecf9; color: #73558e}
-.stepWrapper:nth-child(4) .stepIcon {background: #e3f2f4; color: #2b7080}
-
-/* ===== عنوان ===== */
-.stepCard h3 {
-  font-size: 21px;
-  color: #164c40;
-  margin-bottom: 10px;
-}
-
-/* ===== توضیحات ===== */
-.stepCard p {
-  font-size: 16px;
-  color: #526762;
-  line-height: 1.95;
-  margin: 0;
-  text-wrap: pretty;
-}
-
-/* ===== جزئیات پایین کارت ===== */
-.stepDetail {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  font-size: 12px;
-  color: #2d7d6e;
-  background: #f5f0eb;
-  padding: 6px 14px;
-  border-radius: 30px;
-  flex-wrap: wrap;
-}
-
-.stepDetail span {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* ===== CTA ===== */
-/* ========== ANIMATIONS ====================== */
-@keyframes pulseDot {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 4px #3ca89a;
-  }
-  50% {
-    transform: scale(1.2);
-    box-shadow: 0 0 0 8px rgba(60, 168, 154, 0.3);
-  }
-}
-
-/* ========== RESPONSIVE ====================== */
-@media (max-width: 992px) {
-  .stepsContainer {
-    flex-direction: column;
-    align-items: center;
-    gap: 28px;
-    padding: 0;
-  }
-
-  .stepWrapper {
-    max-width: 100%;
-    width: 100%;
-  }
-
-  .stepWrapper:not(:last-child)::after {
-    display: none;
-  }
-
-  .stepWrapper:not(:last-child)::before {
-    display: none;
-  }
-
-  .stepCard {
-    max-width: 400px;
-  }
-
-  .stepCard p {
-    min-height: auto;
-  }
-}
-
-@media (max-width: 768px) {
-  .stepCard {
-    padding: 24px 16px 20px;
-  }
-
-  .stepNumber {
-    top: -12px;
-    right: 16px;
-    width: 34px;
-    height: 34px;
-    font-size: 12px;
-  }
-
-  .stepIcon {
-    font-size: 26px;
-  }
-
-  .stepCard h3 {
-    font-size: 18px;
-  }
-
-  .stepDetail {
-    flex-direction: column;
-    gap: 4px;
-    padding: 8px 12px;
-  }
-
-  .stepsCTA {
-    padding: 20px;
-  }
-}
-
-/* ========== THERAPY AREAS =================== */
-.therapyAreas {
-  padding: clamp(48px, 5vw, 90px) 0;
-  background: linear-gradient(180deg, #f8f6f3d5 0%, #f9fffb 100%);
-  position: relative;
-}
-
-/* ===== GRID ===== */
-.areasGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 30px;
-  margin-bottom: 60px;
-}
-
-/* ===== CARDS ===== */
-.areaCard {
-  background: #ffffff;
-  border-radius: 24px;
-  padding: 32px 26px 26px;
-  display:flex;
-  flex-direction:column;
-  border: 1px solid rgba(45, 125, 110, 0.06);
-  position: relative;
-  overflow: hidden;
-}
-
-/* ===== Header ===== */
-.areaCardHeader {
-  display: flex;
-  align-items: center;
-  gap: clamp(18px, 2.2vw, 34px);
-  margin-bottom: 16px;
-}
-
-.areaCardHeader h3 {
-  font-size: clamp(20px, 1.65vw, 25px);
-  color: #124735;
-  margin: 0;
-  font-weight: 700;
-  padding-bottom: 0;
-  transition: all 0.3s ease;
-}
-
-
-/* ===== ICON ===== */
-.areaIconWrapper {
-  position: relative;
-  width: 80px;
-  height: 80px;
-  margin-bottom: 6px;
-  flex:none;
-}
-
-.areaIcon {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: #e8e0d8;
-  display: flex;
-  margin-right: 5%;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.areaIconImage {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-
-.iconRing {
-  position: absolute;
-  top: -7.5px;
-  right: -4px;
-  width: 88px;
-  height: 88px;
-  border: 2px dashed rgba(45, 125, 110, 0.15);
-  border-radius: 22px;
-  transform: rotate(17deg);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .iconRing {
-    animation: rotateRing 20s linear infinite;
-  }
-}
-
-@keyframes rotateRing {
-  to { transform: rotate(377deg); }
-}
-
-/* ===== CONTENT ===== */
-.areaContent {
-  display:flex;
-  flex-direction:column;
-  flex:1;
-  position: relative;
-  z-index: 2;
-}
-
-.areaContent p {
-  font-size: 15px;
-  color: #042e25bd;
-  line-height: 1.8;
-  margin-bottom: 20px;
-}
-
-.areaTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top:auto;
-}
-
-.areaTags span {
-  background: #f8f6f3;
-  color: #247645;
-  padding: 6px 16px;
-  border-radius: 50px;
-  font-size: 13px;
-  font-weight: 500;
-  transition: all 0.3s ease;
-}
-
-
-/* ===== BUTTON ===== */
-.areaBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  background: transparent;
-  color: #2d7d6e;
-  border: none;
-  padding: 0;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-family: inherit;
-}
-
-.areaBtn svg {
-  transition: transform 0.3s ease;
-}
-
-.areaBtn:hover {
-  color: #1b5a4e;
-}
-
-.areaBtn:hover svg {
-  transform: translateX(-4px);
-}
-
-/* ===== WHY THERAPY ===== */
-.whyTherapy {
-  background:linear-gradient(108deg,#154d43,#286d59);color:#fffaf0;
-  position:relative;overflow:hidden;border-radius:26px;
-}
-.whyTherapy::before {
-  content:"";position:absolute;width:160px;height:200px;left:-30px;bottom:-65px;
-  background:url("/images/Landing_Background/leaf3.png") center/contain no-repeat;
-  filter:brightness(0) invert(1);opacity:.14;transform:rotate(40deg);
-}
-.whyTherapyContent {display:flex;align-items:center;justify-content:space-between;gap:24px;position:relative}
-.whyTherapyContent h3 {font-size:clamp(20px,2vw,26px);margin-bottom:6px}
-.whyTherapyContent p {line-height:2.1;color:#edf6ef;max-width:840px;font-size:17px;text-wrap:pretty}
-.whyTherapyContent a {white-space:nowrap;display:inline-flex;align-items:center;gap:14px;border-radius:15px;
-  text-decoration:none;padding:14px 24px;color:#16483c;background:#ffedcc;font-weight:600}
-.whyTherapyContent a:hover {background:#fff2d9}
-.whyStats {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 40px;
-  margin-bottom: 40px;
-}
-
-.statItem {
-  text-align: center;
-}
-
-.statNumber {
-  display: block;
-  font-size: 36px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  background: linear-gradient(to right, #ffffff, rgba(255, 255, 255, 0.8));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.statLabel {
-  font-size: 14px;
-  opacity: 0.75;
-  font-weight: 400;
-}
-
-.statDivider {
-  width: 1px;
-  height: 40px;
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.whyCTA {
-  margin-top: 8px;
-}
-
-.whyBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  background: white;
-  color: #1b3a5c;
-  border: none;
-  padding: 16px 40px;
-  border-radius: 50px;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-family: inherit;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-}
-
-.whyBtn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
-}
-
-.whyBtn svg {
-  transition: transform 0.3s ease;
-}
-
-.whyBtn:hover svg {
-  transform: translateX(-4px);
-}
-
-/* ========== RESPONSIVE ====================== */
-@media (max-width: 992px) {
-  .areasGrid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-  }
-
-  .sectionTitle {
-    font-size: 34px;
-  }
-
-  .whyTherapy {
-    padding: 40px 30px;
-  }
-
-  .whyStats {
-    gap: 20px;
-  }
-
-  .statDivider {
-    height: 30px;
-  }
-}
-
-@media (max-width: 768px) {
-  .therapyAreas {
-    padding: 70px 0;
-  }
-
-  .areasGrid {
-    grid-template-columns: 1fr;
-    max-width: 500px;
-    margin: 0 auto 40px;
-  }
-
-  .sectionTitle {
-    font-size: 28px;
-  }
-
-  .sectionDescription {
-    font-size: 16px;
-  }
-
-  .areaCard {
-    padding: 32px 24px;
-  }
-
-  .whyTherapy {
-    padding: 36px 24px;
-    border-radius: 20px;
-  }
-
-  .whyTherapyContent h3 {
-    font-size: 24px;
-  }
-
-  .whyTherapyContent p {
-    font-size: 16px;
-  }
-
-  .statNumber {
-    font-size: 28px;
-  }
-
-  .whyStats {
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .statDivider {
-    width: 40px;
-    height: 1px;
-  }
-
-  .whyBtn {
-    padding: 14px 32px;
-    font-size: 15px;
-  }
-}
-
-@media (max-width: 480px) {
-  .areaIconWrapper {
-    width: 64px;
-    height: 64px;
-  }
-
-  .areaIcon {
-    font-size: 30px;
-    margin-right:0;
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-  }
-
-  .iconRing {
-    top:-4px;
-    width: 72px;
-    height: 72px;
-    border-radius: 18px;
-  }
-
-  .areaContent h3 {
-    font-size: 19px;
-  }
-}
-
-.sectionTitle {
-  font-size: 42px;
-  font-weight: 800;
-  color: #2d3a4a;
-  margin-bottom: 16px;
-}
-
-.sectionTitle span {
-  background: linear-gradient(135deg, #258263, #176350);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  position: relative;
-}
-
-.sectionTitle span::after {
-  content: "";
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 100%;
-  height: 4px;
-  background: linear-gradient(90deg, #4caf84, #2d7d6e);
-  border-radius: 2px;
-  opacity: 0.3;
-}
-
 .workshops {padding-block:42px}
+.sectionHeader {margin-bottom:20px}
 .workshopGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
 .workshopCard {background:white;padding:24px;box-shadow:0 4px 16px #203f3510;border:1px solid #e5efe8;border-radius:22px}
 .workshopContent p {line-height:2;margin-top:8px}
 .tabBtn {padding:12px 22px;border:0;background:#125740;color:white;border-radius:14px;cursor:pointer}
-@media(max-width:900px){
-  @keyframes revealMenu {from {opacity:0;transform:translateY(-6px)}}
-  .header .nav {display:none}
-  .header .nav[data-open="true"] {animation:revealMenu .32s ease-out;display:flex;position:absolute;top:100%;inset-inline:0;padding:14px;background:#fffefa;flex-direction:column;align-items:stretch;box-shadow:0 20px 28px #253d3315;border-radius:0 0 24px 24px}
-  .header .nav a {align-self:flex-start;margin-inline-start:14px}
-  .header .menuToggle {background:none;border:0;font-size:21px;cursor:pointer}
-}
-.announcement { color:#1b3a5c;background:#e8f4f8;text-align:center;padding:12px 5%;overflow-wrap:anywhere; }
 
-.header .container {max-width: 1440px}
-.header .nav {gap:clamp(16px,2.2vw,36px)}
-
-.howItWorks {padding-top: clamp(36px, 4vw, 68px)}
-.howItWorks, .therapyAreas, .workshops, .podcasts {scroll-margin-top: 78px}
-.workshopGrid > *, .areasGrid > *, .podcastList > *, .footerMiddle > * {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-@media (min-width: 993px) and (max-width: 1200px) {
-  .stepCard {padding-inline: 14px}
-}
-@media (min-width: 601px) and (max-width: 992px) {
-  .stepsContainer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch}
-  .stepCard {height:100%; max-width:none}
-}
-@media (max-width: 900px) {
-  .headerSlot {--open-height:64px;--compact-height:56px}
-  .header .logoImage {width:98px}
-  .header .container {flex-wrap:nowrap;padding-inline:12px}
-  .header .nav[data-open="true"] {max-height:calc(100dvh - var(--open-height));overflow-y:auto;flex-wrap:nowrap;justify-content:flex-start}
-  .header .menuToggle {display:grid;place-items:center;color:#176651;min-width:44px;min-height:44px}
-  .sectionHeader h2 {font-size:clamp(23px,4vw,30px)}
-}
-@media (max-width: 960px) {
-  .landing .hero {padding:0;text-align:center;background:#f3e6d5}
-  .hero .container {padding:36px 5% 12px}
-  .heroContent .eyebrow,.heroButtons {justify-content:center}
-  .heroContent p {margin-inline:auto}
-  .hero::after {content:"";height:min(82vw,390px);background:linear-gradient(#f3e6d5,transparent 18%),url("/images/Landing_Background/background5.png") left center / auto 100% no-repeat}
-  .waveDivider svg {height:min(9vw,48px)}
-}
-@media (max-width: 480px) {
-  .header .logoImage {width: 86px}
-  .header .auth {margin-inline-start:auto}
-  .hero .container {padding-inline:16px}
-  .heroButtons a {font-size: 14px}
-
-  .sectionHeader {padding:0}
-  .podcastMeta {gap: 10px}
-}
-
-.hero {color:#163f36;line-height:1.9}
-.hero .container {max-width:none}
-.hero h1 {margin:0;font-size:clamp(32px,3.35vw,62px);line-height:1.6;letter-spacing:-.025em}
-.heroContent p {margin:0}
-.heroButtons {display:flex;align-items:center;flex-wrap:wrap}
-.heroButtons a {color:inherit;text-decoration:none}
-.heroButtons .primary {
-  display:inline-flex;align-items:center;gap:10px;border-radius:14px;
-  background:#176651;color:white;line-height:1.6
-}
-.heroButtons .primary:hover {background:#104c3e}
-
-@media (max-width: 1030px) {
+.landing {--paper:#fffefa;background:var(--paper);color:#163f35}
+.landing :focus-visible,.header :focus-visible {outline:3px solid #b57932;outline-offset:3px}
+.announcement {color:#19473e;background:#e7f2eb;text-align:center;padding:12px 5%;overflow-wrap:anywhere}
+.header .btnlogin {border-radius:14px}
+.header .btnlogin:not(:last-child) {border-color:transparent}
+.header .nav a[aria-current] {font-weight:700}
+.header .nav a[aria-current]::after {transform:scaleX(.65);height:3px;background:#d68346;opacity:1}
+@media(max-width:1060px) {
+  .header .nav {gap:14px}
   .header .btnlogin {font-size:14px;padding-inline:16px}
-  .auth {gap:7px}
+  .auth {gap:6px}
 }
-@media (max-width: 480px) {
-  .header .btnlogin {padding-inline:10px}
-  .header .btnlogin {border-radius:9px}
+@media(max-width:900px) {
+  @keyframes revealMenu {from {opacity:0;transform:translateY(-8px)}}
+  .headerSlot {--open-height:64px;--compact-height:58px}
+  .header .container {padding-inline:16px;gap:8px}
+  .header .logoImage {width:102px}
+  .header .nav {display:none}
+  .header .nav[data-open="true"] {
+    animation:revealMenu .25s ease-out;
+    display:flex;
+    position:absolute;
+    top:100%;
+    inset-inline:0;
+    padding:8px 18px 18px;
+    background:#fffefa;
+    flex-direction:column;
+    gap:2px;
+    box-shadow:0 20px 28px #253d331a;
+    border-radius:0 0 24px 24px;
+    max-height:calc(100dvh - var(--open-height));
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .header .nav a {min-height:48px;flex-shrink:0;padding:10px 14px;border-radius:12px}
+  .header .nav a[aria-current] {background:#edf5ee}
+  .header .nav a::after {display:none}
+  .header .menuToggle {
+    display:grid;place-items:center;order:1;color:#176651;
+    width:44px;height:44px;font-size:23px;border-radius:12px
+  }
+  .menuToggle[aria-expanded=true] {background:#eef5ef}
+  .header .auth {margin-inline-start:auto}
 }
-@media (max-width: 365px) {
+@media(max-width:480px) {
+  .header .container {padding-inline:12px;gap:4px}
+  .header .logoImage {width:90px}
+  .header .btnlogin {padding-inline:12px;border-radius:12px}
+  .auth {gap:0}
+}
+
+
+.designPicker {
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  padding:0 12px;
+  gap:6px;
+  background:#eef4ee;
+  color:#195444;
+  border-radius:14px;
+  font-size:14px;
+  font-weight:500;
+}
+.designPicker:hover {background:#e2eee5}
+.designPicker:focus-within {outline:3px solid #b57932;outline-offset:2px}
+.designPicker bdi {font:600 14px/1.2 system-ui;font-variant-numeric:tabular-nums}
+.designPicker svg {font-size:16px}
+.designPicker select {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:0;
+  cursor:pointer;
+  font-size:16px;
+}
+@media(min-width:901px) and (max-width:1180px){
+  .header:has(.designPicker) .nav {gap:clamp(8px,1.3vw,16px)}
+  .header:has(.designPicker) .container {padding-inline:2.5%}
+  .header:has(.designPicker) .logoImage {width:106px}
+}
+@media(max-width:1000px){
+  .designPicker {gap:4px;padding-inline:9px}
+  .designPicker svg:first-child {display:none}
+}
+@media(max-width:480px){
+  .designPicker {margin-inline-end:4px;border-radius:12px}
+  .designPicker span {display:none}
+}
+@media(max-width:365px){
+  .header:has(.designPicker) .container {padding-inline:6px}
+  .header:has(.designPicker) .logoImage {width:74px}
+  .header:has(.designPicker) .btnlogin {padding-inline:8px}
+  .designPicker {margin:0;padding-inline:6px}
+}
+
+.hero {
+  background:#faf8f0;
+  padding:clamp(38px,4vw,70px) 0 clamp(104px,9vw,140px);
+}
+.hero .container {
+  display:grid;
+  grid-template-columns:45% 51%;
+  align-items:center;
+  justify-content:space-between;
+  padding:0;
+  width:min(88%,1220px);
+}
+.heroContent {max-width:480px}
+.eyebrow {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  color:#346955;
+  font-size:clamp(15px,1.22vw,19px);
+  font-weight:500;
+}
+.eyebrow::before {content:"";width:32px;height:2px;background:#d99847}
+.hero h1 {
+  font-size:clamp(44px,4.35vw,69px);
+  line-height:1.35;
+  margin:12px 0 25px;
+  letter-spacing:-.03em;
+}
+.hero h1 span {display:table;position:relative;color:#187458}
+.hero h1 svg {position:absolute;width:100%;height:.18em;bottom:-.05em;right:0;color:#eab35d}
+.hero .intro {
+  max-width:27em;
+  font-size:clamp(16px,1.25vw,19px);
+  line-height:2;
+  color:#495d55;
+  text-wrap:pretty;
+}
+.heroButtons {display:flex;gap:14px;margin-top:clamp(20px,2vw,34px);flex-wrap:wrap}
+.heroButtons a,.whyTherapy a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:54px;
+  padding:11px clamp(16px,1.65vw,32px);
+  border-radius:16px;
+  background:#fffcf4b0;
+  border:1px solid #23664f80;
+  color:#195444;
+  font-size:clamp(16px,1.15vw,19px);
+  line-height:1.6;
+  text-decoration:none;
+  font-weight:500;
+  transition:transform .28s,background-color .28s,box-shadow .28s;
+}
+.heroButtons svg,.whyTherapy a svg {font-size:1.15em}
+.heroButtons .primary {
+  background:#14604c;color:white;border-color:transparent;
+  box-shadow:0 7px 18px #10483425;font-weight:700;gap:18px
+}
+@media(hover:hover) {
+  .heroButtons a:hover,.whyTherapy a:hover {background:#fffaf0;transform:translateY(-3px)}
+  .heroButtons .primary:hover {background:#0e4b3b;box-shadow:0 10px 22px #10483430}
+}
+.therapyAreas,.howItWorks,.workshops {scroll-margin-top:63px}
+.therapyAreas {position:relative;margin-top:clamp(-76px,-5vw,-60px);padding-bottom:1px}
+.therapyAreas .container,.howItWorks .container {width:min(90%,1280px);padding:0}
+.areasGrid {
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  padding:16px;
+  background:white;
+  border:1px solid #163b3210;
+  border-radius:26px;
+  box-shadow:0 10px 32px #1937290b;
+}
+.areaCard {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  position:relative;
+  gap:10px;
+  padding:12px 2px;
+  scroll-margin-top:82px;
+  background:none;
+  border:0;
+  border-radius:16px;
+  cursor:pointer;
+  font-size:clamp(15px,1.2vw,18px);
+  font-weight:500;
+  color:#204639;
+  transition:background-color .25s;
+}
+.areaCard:not(:last-child)::after {
+  content:"";
+  position:absolute;
+  left:0;
+  top:20%;
+  height:60%;
+  border-left:1px solid #e6ede8;
+}
+.areaArt {width:clamp(40px,3.8vw,56px);transition:transform .28s}
+.areaArt circle {fill:#e2f1e7}
+.areaCard:nth-child(even) circle {fill:#ffedc9}
+.areaArt path {fill:none;stroke:#20634f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.areaCard[aria-pressed=true] {background:#e5f3ea;color:#0f523d}
+.areaCard[aria-pressed=true] circle {fill:#fffefa}
+@media(hover:hover) {
+  .areaCard:not([aria-pressed=true]):hover {background:#f5f8f2}
+  .areaCard:hover .areaArt {transform:translateY(-3px)}
+}
+@media(min-width:761px) and (max-width:1000px){
+  .hero .container {grid-template-columns:47% 51%;width:92%}
+  .heroButtons {gap:10px}
+  .heroButtons a {min-height:48px;padding-inline:14px;font-size:15px}
+  .areasGrid {padding-inline:6px}
+  .areaCard {font-size:14px}
+}
+@media(max-width:760px){
+  .hero {padding:24px 0 86px;text-align:center}
+  .hero .container {width:100%;padding:0 16px;grid-template-columns:1fr}
+  .heroContent {margin:auto}
+  .hero .eyebrow,.heroButtons {justify-content:center}
+  .eyebrow::before {display:none}
+  .hero h1 {font-size:clamp(27px,8.35vw,43px);margin:10px 0 18px}
+  .hero h1 span {display:inline-block}
+  .hero .intro {font-size:15px;text-wrap:balance;margin:auto}
+  .heroButtons {gap:10px;margin-top:18px}
+  .heroButtons a {font-size:15px;min-height:48px;padding-inline:16px}
+  .heroButtons .primary {gap:12px}
+  .mascot {width:min(92%,395px);margin:24px auto 0}
+  .areasGrid {grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;row-gap:5px;border-radius:20px}
+  .areaCard {font-size:clamp(12px,3.4vw,15px);line-height:1.65;gap:6px;padding-block:10px;border-radius:12px}
+  .areaCard:nth-child(3)::after {display:none}
+  .areaArt {width:36px}
+  .therapyAreas .container,.howItWorks .container {width:91%}
+}
+@media(max-width:365px) {
+  .heroButtons a {padding-inline:10px;font-size:14px}
+  .areasGrid {padding-inline:3px}
+}
+
+/* The consultation path */
+.howItWorks {padding:clamp(32px,4vw,70px) 0;background:#f2f6ed}
+.howItWorks .container {display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center}
+.process h2 {font-size:clamp(24px,2.2vw,34px);margin:0 0 26px}
+.steps {list-style:none;display:grid;gap:22px}
+.steps li {position:relative;display:flex;gap:18px}
+.steps li:not(:last-child)::before {
+  content:"";position:absolute;top:48px;bottom:-22px;right:23px;border-right:2px dashed #b8cdbb
+}
+.steps li>span {
+  display:grid;place-items:center;flex:none;
+  width:48px;height:48px;color:#256a54;background:#fffdf9;
+  border-radius:50%;font-size:21px
+}
+.steps h3 {font-size:18px}
+.steps p,.whyTherapy p {font-size:16px;line-height:1.95;margin:4px 0 0}
+.steps p {color:#4b5c53;max-width:32em}
+.whyTherapy {text-align:center;max-width:450px;justify-self:center}
+.whyTherapy>svg {margin:auto;width:min(78%,360px)}
+.whyTherapy div {padding:16px 0}
+.whyTherapy h3 {font-size:clamp(20px,1.65vw,26px)}
+.whyTherapy p {color:#495d55;text-wrap:pretty}
+.whyTherapy a {margin-top:16px;background:#fffdf9;min-height:46px;padding:8px 18px;font-size:15px}
+@media(max-width:800px){
+  .howItWorks .container {grid-template-columns:1fr;gap:28px}
+  .steps li {gap:12px}
+  .steps p,.whyTherapy p {font-size:15px}
+  .whyTherapy>svg {width:min(72%,270px)}
+}
+@media(max-width:365px){
   .footerLinks .linkGroup h4 {font-size:13px}
 }
-.landing :focus-visible {outline: 3px solid #b57932; outline-offset: 3px}
-.heroButtons .primary {box-shadow: 0 6px 18px #124e3821; transition: background .2s}
-.heroButtons a + a {border-bottom: 1px solid #17665166}
-.heroButtons a + a:hover {border-color: currentColor}
-.therapyAreas {padding-bottom:24px}
-.therapyAreas .areasGrid {margin-bottom:0}
-.howItWorks .whyTherapy {margin-top:clamp(26px,3vw,44px);padding:clamp(24px,3vw,42px) clamp(26px,4vw,60px)}
 .footer {
   color:#f6f7ec;
   background:#123f36;
@@ -1150,17 +545,6 @@ html {
   .footerSocial {text-align:center}
   .socialLinks {justify-content:center}
   .footerLinks {padding-inline:4vw}
-  .whyTherapyContent {flex-direction:column;align-items:start;gap:24px}
-  .whyTherapy .whyTherapyContent p {font-size:16px}
-}
-@media(max-width:768px){
-  .heroContent .intro,.heroContent h1,.sectionDescription {text-wrap:balance}
-  .sectionHeader .sectionDescription {padding:0;margin:8px 0 12px}
-
-}
-@media(max-width:640px){
-  .heroButtons {gap:16px}
-  .heroButtons .primary {padding:12px 18px;font-size:15px}
 }
 @media (max-width: 600px) {
   .footer .wordmark {font-size:30px}
@@ -1172,21 +556,148 @@ html {
   .linkGroup {font-size:14px;gap:14px}
   .linkGroup h4 {font-size:15px}
   .linkGroup {align-items:center;text-align:center}
-  .stepCard {max-width: none; text-align: start; padding: 22px 18px 18px}
-  .stepCard h3 {margin: 0 34px 12px 54px; line-height: 28px}
-  .stepNumber {top: 22px; right: 16px; width: 26px; height: 26px}
-  .stepIcon {position: absolute; left: 14px; top: 22px; width: 50px; height: 50px}
-  .stepWrapper:not(:last-child)::before {display:none}
-  .stepsContainer {gap: 16px}
-  .workshops, .therapyAreas {padding-block: 44px 22px}
-  .stepCard p {padding-top: 10px}
 }
 @media (prefers-reduced-motion: reduce) {
   :global(html):has(.landing) {scroll-behavior:auto}
-  .landing *, .landing *::after, .landing *::before {
+  .landing *, .landing *::after, .landing *::before, .headerSlot *, .headerSlot *::after {
     transition-duration: 0s !important;
     animation-duration: .01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* Presentation variants. All overrides live under the public landing root. */
+.landing[data-design="01"] {--paper:white;color:inherit}
+.landing[data-design="01"] .headerSlot {--open-height:72px}
+.landing[data-design="01"] .btnlogin {border:1px solid #aac3ba;border-radius:10px}
+.landing[data-design="01"] .nav a[aria-current]::after {height:2px;background:#347d66}
+@media(min-width:901px){
+  .landing[data-design="01"] .logoImage {width:116px;filter:none}
+}
+@media(max-width:900px){
+  .landing[data-design="01"] .headerSlot {--open-height:64px}
+}
+[data-design="03"] .mascot {margin-top:0}
+[data-design="03"] .whyTherapy {--kook-halo:#dcebdd}
+@media(max-width:760px){
+  [data-design="03"] .mascot {margin-top:12px}
+}
+
+.landing[data-design="02"] {--paper:#fffdf9}
+[data-design="02"] .hero {
+  position:relative;
+  display:grid;
+  align-items:center;
+  min-height:clamp(445px,40vw,760px);
+  background:#fff2de url("/images/Landing_Background/meadow.webp") center / cover no-repeat;
+  padding:34px 0 65px;
+}
+[data-design="02"] .hero .container {width:min(90%,1280px);display:block}
+[data-design="02"] .heroContent {width:39%;max-width:490px}
+[data-design="02"] .eyebrow {color:#516741;gap:10px}
+[data-design="02"] .eyebrow::before {display:none}
+[data-design="02"] .eyebrow svg {width:31px;color:#77864b;transform:scaleX(-1)}
+[data-design="02"] .hero h1 {
+  font-size:clamp(46px,4.75vw,86px);
+  line-height:1.32;
+  margin:16px 0 27px;
+}
+[data-design="02"] .hero h1 svg {height:.23em;bottom:-.07em;color:#eaa346}
+[data-design="02"] .hero .intro {font-size:clamp(16px,1.32vw,22px);color:#42534a}
+.waveDivider {
+  position:absolute;inset:auto 0 -1px;color:var(--paper);pointer-events:none;
+  width:100%;height:clamp(32px,4.3vw,82px);z-index:1;
+}
+.down {
+  position:absolute;bottom:calc(clamp(32px,4.3vw,82px) * .39 - 22px);left:calc(50% - 23px);
+  display:grid;place-items:center;width:46px;height:46px;z-index:1;
+  border-radius:50%;background:var(--paper);color:#215e4c;font-size:23px;
+  box-shadow:0 4px 16px #473c2321;
+}
+.down svg {transition:transform .28s}
+.down:hover svg {transform:translateY(3px)}
+[data-design="02"] .therapyAreas {margin:0;padding:clamp(36px,3vw,58px) 0 12px}
+.sectionTitle {
+  display:flex;align-items:center;justify-content:center;gap:15px;
+  font-size:clamp(22px,2.1vw,34px);line-height:1.6;
+  margin-bottom:clamp(22px,2vw,36px);
+}
+.sectionTitle svg {width:1.1em;color:#96a571}
+.sectionTitle svg:first-child {transform:scaleX(-1)}
+[data-design="02"] .areasGrid {
+  gap:clamp(12px,1.3vw,22px);padding:0;background:none;border:0;box-shadow:none;
+}
+[data-design="02"] .areaCard {
+  --art:0 0;
+  gap:14px;padding:20px 4px;
+  background:#edf5e9;border-radius:24px;border:2px solid transparent;
+  font-size:clamp(15px,1.25vw,19px);color:#203e34;
+  transition:transform .3s,box-shadow .3s,border-color .3s;
+}
+[data-design="02"] .areaCard::after {display:none}
+[data-design="02"] .areaCard:nth-child(2) {background:#feeee5;--art:50% 0}
+[data-design="02"] .areaCard:nth-child(3) {background:#f3eef9;--art:100% 0}
+[data-design="02"] .areaCard:nth-child(4) {background:#fff3d9;--art:0 100%}
+[data-design="02"] .areaCard:nth-child(5) {background:#e8f4fa;--art:50% 100%}
+[data-design="02"] .areaCard:nth-child(6) {background:#e6f4f0;--art:100% 100%}
+[data-design="02"] .areaArt {
+  display:block;width:clamp(78px,7.6vw,112px);aspect-ratio:1;
+  background:url("/images/Landing_Background/specialties.webp") var(--art) / 300% 200% no-repeat;
+  mix-blend-mode:multiply;
+}
+[data-design="02"] .areaCard[aria-pressed=true] {border-color:#196552}
+[data-design="02"] .areaCard[aria-pressed=true]::after {
+  content:"";display:block;position:absolute;top:10px;right:10px;border-radius:50%;
+  width:10px;height:10px;background:#196552;border:0;
+}
+[data-design="02"] .whyTherapy {
+  text-align:start;max-width:none;justify-self:stretch;
+  border-radius:30px;background:#174d41;color:white;overflow:hidden;
+}
+[data-design="02"] .whyTherapy img {width:100%;aspect-ratio:2.1;object-fit:cover;display:block}
+[data-design="02"] .whyTherapy div {padding:clamp(20px,2.2vw,34px)}
+[data-design="02"] .whyTherapy p {color:#edf5ee}
+[data-design="02"] .whyTherapy a {background:#ffe4b9}
+@media(hover:hover) {
+  [data-design="02"] .areaCard:not([aria-pressed=true]):hover {transform:translateY(-4px);box-shadow:0 10px 22px #253d3210;border-color:#1c624630}
+  [data-design="02"] .areaCard:hover .areaArt {transform:scale(1.05) rotate(-3deg)}
+}
+@media(min-width:1900px){
+  [data-design="02"] .hero {background-size:100% 100%}
+}
+@media(min-width:801px) and (max-width:1100px){
+  [data-design="02"] .hero {background-position:62% center}
+  [data-design="02"] .heroContent {width:42%}
+  [data-design="02"] .heroButtons {gap:10px}
+  [data-design="02"] .heroButtons a {min-height:48px;padding-inline:14px;font-size:15px}
+}
+@media(max-width:950px){
+  [data-design="02"] .areasGrid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  [data-design="02"] .areaCard {padding:12px 3px;gap:8px;border-radius:18px}
+}
+@media(max-width:800px){
+  [data-design="02"] .hero {background:#fff2df;padding:0;min-height:auto;text-align:center}
+  [data-design="02"] .hero::after {
+    content:"";height:67.5vw;max-height:410px;
+    background:url("/images/Landing_Background/meadow-small.webp") left 30% / 170% auto no-repeat;
+    mask-image:linear-gradient(transparent,black 17%);
+  }
+  [data-design="02"] .hero .container {width:100%;padding:32px 16px 0;z-index:1}
+  [data-design="02"] .heroContent {width:100%;margin:auto}
+  [data-design="02"] :is(.eyebrow,.heroButtons) {justify-content:center}
+  [data-design="02"] .eyebrow svg {width:24px}
+  [data-design="02"] .hero h1 {font-size:clamp(28px,8.35vw,46px);margin:14px 0 20px}
+  [data-design="02"] .hero h1 span {display:inline-block}
+  [data-design="02"] .hero .intro {font-size:16px;text-wrap:balance;margin:auto}
+  [data-design="02"] .heroButtons {gap:10px;margin-bottom:12px}
+  [data-design="02"] .whyTherapy {border-radius:20px}
+  .waveDivider {height:34px}
+}
+@media(max-width:600px){
+  [data-design="02"] .areasGrid {gap:9px}
+  [data-design="02"] .areaCard {font-size:clamp(12px,3.35vw,15px);line-height:1.65}
+  [data-design="02"] .areaArt {width:clamp(54px,17vw,80px)}
+  .sectionTitle {gap:9px}
+  .sectionTitle svg {width:23px}
 }

@@ -1,6 +1,7 @@
-import {Link} from "react-router-dom";
+import Link from "./DesignLink";
 import PropTypes from "prop-types";
 import {FiSearch,FiChevronLeft,FiArrowLeft,FiHeadphones,FiUsers} from "react-icons/fi";
+import PageArtwork from "./PageArtwork";
 import s from "./Library.module.css";
 
 export default function LibraryHeader({home,kind,query,onSearch,detail}){
@@ -18,7 +19,7 @@ export default function LibraryHeader({home,kind,query,onSearch,detail}){
   if(detail) return crumbs;
   return <header className={workshops?s.courseHero:s.radioHero}>
     <div className={s.scene}>
-      <img alt="" src={workshops?"/images/Landing_Background/group-session.webp":"/images/Landing_Background/listening.webp"} />
+      <PageArtwork section={kind} />
     </div>
     <div className={s.lead}>
       <span className={s.kicker}>{workshops?<><FiUsers/> یادگیری در کنار هم</>:<><FiHeadphones/> فرصتی برای مکث</>}</span>

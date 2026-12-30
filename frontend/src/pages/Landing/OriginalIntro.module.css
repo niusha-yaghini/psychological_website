@@ -1,0 +1,522 @@
+.container {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 56px);
+}
+.landing .hero {
+  position:relative;display:grid;align-items:center;min-height:43vw;padding-block:3vw 7vw;
+  background:#efdfcb url("/images/Landing_Background/background5.png") left top / cover no-repeat;
+}
+.hero .container {width:100%;padding-inline:6% 45%}
+.heroContent {max-width:760px;margin:auto}
+.heroContent p {max-width:35em;font-size:clamp(16px,1.12vw,20px);color:#504939}
+.heroContent .eyebrow {display:flex;gap:12px;align-items:center;color:#456342;font-size:clamp(16px,1.15vw,20px);font-weight:500;margin-bottom:10px}
+.eyebrow::before {content:"";width:34px;height:2px;background:currentColor}
+.heroContent .intro {font-weight:500;font-size:clamp(19px,1.55vw,27px);margin:8px 0 14px;color:#385537}
+.heroButtons {gap:26px;margin-top:clamp(18px,2vw,34px);font-weight:500}
+.heroButtons .primary {padding:14px 28px;font-size:17px}
+.waveDivider {position:absolute;inset:auto 0 -1px;pointer-events:none;line-height:0}
+.waveDivider svg {width:100%;height:5vw}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-right: 0;
+}
+
+.sectionHeader h2 {
+  font-size: clamp(26px, 2.3vw, 34px);
+  color: #193e35;
+  font-weight: 700;
+}
+.howItWorks {
+  padding: clamp(48px, 5vw, 90px) 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f8f6f3d5 100%);
+  background-size: 100% auto;
+  background-position: center;
+  background-repeat: no-repeat;
+  padding-bottom: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.sectionDescription {
+  font-size: 18px;
+  color: #526661;
+  max-width: 600px;
+  margin: 12px 0 24px;
+  line-height: 1.9;
+}
+.stepsContainer {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 32px;
+  position: relative;
+  padding: 0;
+}
+.stepWrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+}
+.stepWrapper:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -32px;
+  width: 32px;
+  height: 2px;
+  background: #a6c9b9;
+  z-index: 0;
+}
+.stepWrapper:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 5px);
+  left: -22px;
+  width: 12px;
+  height: 12px;
+  background: #508671;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  z-index: 2;
+}
+.stepCard {
+  background: #ffffff;
+  padding: 36px 23px 30px;
+  border-radius: 20px;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(45, 125, 110, 0.08);
+  box-shadow: 0 4px 20px rgba(45, 125, 110, 0.06);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (hover:hover) {
+  .stepCard, .areaCard {
+    transition:transform .55s cubic-bezier(.22,.7,.25,1),box-shadow .5s,border-color .5s;
+  }
+  .stepCard:hover, .areaCard:hover {
+    transform:translateY(-3px);
+    box-shadow:0 8px 24px #22584210;
+    border-color:#296e591f;
+  }
+}
+.stepNumber {
+  position: absolute;
+  top: -14px;
+  right: 20px;
+  background: linear-gradient(135deg, #18594de7, #80ad6b);
+  color: white;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 4px 15px rgba(45, 125, 110, 0.25);
+  z-index: 3;
+}
+.stepIcon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 18px;
+  background: #e5f4ea;
+  color: #20664f;
+  border-radius: 52% 48% 62% 38% / 58% 57% 43% 42%;
+  font-size: 28px;
+}
+.stepWrapper:nth-child(2) .stepIcon {background: #fff0dc; color: #a66333}
+.stepWrapper:nth-child(3) .stepIcon {background: #f2ecf9; color: #73558e}
+.stepWrapper:nth-child(4) .stepIcon {background: #e3f2f4; color: #2b7080}
+.stepCard h3 {
+  font-size: 21px;
+  color: #164c40;
+  margin-bottom: 10px;
+}
+.stepCard p {
+  font-size: 16px;
+  color: #526762;
+  line-height: 1.95;
+  margin: 0;
+  text-wrap: pretty;
+}
+@media (max-width: 992px) {
+  .stepsContainer {
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    padding: 0;
+  }
+
+  .stepWrapper {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .stepWrapper:not(:last-child)::after {
+    display: none;
+  }
+
+  .stepWrapper:not(:last-child)::before {
+    display: none;
+  }
+
+  .stepCard {
+    max-width: 400px;
+  }
+
+  .stepCard p {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .stepCard {
+    padding: 24px 16px 20px;
+  }
+
+  .stepNumber {
+    top: -12px;
+    right: 16px;
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+  }
+
+  .stepIcon {
+    font-size: 26px;
+  }
+
+  .stepCard h3 {
+    font-size: 18px;
+  }
+}
+.therapyAreas {
+  padding: clamp(48px, 5vw, 90px) 0;
+  background: linear-gradient(180deg, #f8f6f3d5 0%, #f9fffb 100%);
+  position: relative;
+}
+.areasGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+  margin-bottom: 60px;
+}
+.areaCard {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 32px 26px 26px;
+  display:flex;
+  flex-direction:column;
+  border: 1px solid rgba(45, 125, 110, 0.06);
+  position: relative;
+  overflow: hidden;
+}
+.areaCardHeader {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.2vw, 34px);
+  margin-bottom: 16px;
+}
+
+.areaCardHeader h3 {
+  font-size: clamp(20px, 1.65vw, 25px);
+  color: #124735;
+  margin: 0;
+  font-weight: 700;
+  padding-bottom: 0;
+  transition: all 0.3s ease;
+}
+.areaIconWrapper {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  margin-bottom: 6px;
+  flex:none;
+}
+
+.areaIcon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #e8e0d8;
+  display: flex;
+  margin-right: 5%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.areaIconImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.iconRing {
+  position: absolute;
+  top: -7.5px;
+  right: -4px;
+  width: 88px;
+  height: 88px;
+  border: 2px dashed rgba(45, 125, 110, 0.15);
+  border-radius: 22px;
+  transform: rotate(17deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .iconRing {
+    animation: rotateRing 20s linear infinite;
+  }
+}
+
+@keyframes rotateRing {
+  to { transform: rotate(377deg); }
+}
+.areaContent {
+  display:flex;
+  flex-direction:column;
+  flex:1;
+  position: relative;
+  z-index: 2;
+}
+
+.areaContent p {
+  font-size: 15px;
+  color: #042e25bd;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+
+.areaTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top:auto;
+}
+
+.areaTags span {
+  background: #f8f6f3;
+  color: #247645;
+  padding: 6px 16px;
+  border-radius: 50px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+.whyTherapy {
+  background:linear-gradient(108deg,#154d43,#286d59);color:#fffaf0;
+  position:relative;overflow:hidden;border-radius:26px;
+}
+.whyTherapy::before {
+  content:"";position:absolute;width:160px;height:200px;left:-30px;bottom:-65px;
+  background:url("/images/Landing_Background/leaf3.png") center/contain no-repeat;
+  filter:brightness(0) invert(1);opacity:.14;transform:rotate(40deg);
+}
+.whyTherapyContent {display:flex;align-items:center;justify-content:space-between;gap:24px;position:relative}
+.whyTherapyContent h3 {font-size:clamp(20px,2vw,26px);margin-bottom:6px}
+.whyTherapyContent p {line-height:2.1;color:#edf6ef;max-width:840px;font-size:17px;text-wrap:pretty}
+.whyTherapyContent a {white-space:nowrap;display:inline-flex;align-items:center;gap:14px;border-radius:15px;
+  text-decoration:none;padding:14px 24px;color:#16483c;background:#ffedcc;font-weight:600}
+.whyTherapyContent a:hover {background:#fff2d9}
+@media (max-width: 992px) {
+  .areasGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
+  .sectionTitle {
+    font-size: 34px;
+  }
+
+  .whyTherapy {
+    padding: 40px 30px;
+  }
+}
+
+@media (max-width: 768px) {
+  .therapyAreas {
+    padding: 70px 0;
+  }
+
+  .areasGrid {
+    grid-template-columns: 1fr;
+    max-width: 500px;
+    margin: 0 auto 40px;
+  }
+
+  .sectionTitle {
+    font-size: 28px;
+  }
+
+  .sectionDescription {
+    font-size: 16px;
+  }
+
+  .areaCard {
+    padding: 32px 24px;
+  }
+
+  .whyTherapy {
+    padding: 36px 24px;
+    border-radius: 20px;
+  }
+
+  .whyTherapyContent h3 {
+    font-size: 24px;
+  }
+
+  .whyTherapyContent p {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .areaIconWrapper {
+    width: 64px;
+    height: 64px;
+  }
+
+  .areaIcon {
+    font-size: 30px;
+    margin-right:0;
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+  }
+
+  .iconRing {
+    top:-4px;
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+  }
+
+  .areaContent h3 {
+    font-size: 19px;
+  }
+}
+
+.sectionTitle {
+  font-size: 42px;
+  font-weight: 800;
+  color: #2d3a4a;
+  margin-bottom: 16px;
+}
+
+.sectionTitle span {
+  background: linear-gradient(135deg, #258263, #176350);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  position: relative;
+}
+
+.sectionTitle span::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(90deg, #4caf84, #2d7d6e);
+  border-radius: 2px;
+  opacity: 0.3;
+}
+@media(max-width:900px){
+}
+
+.howItWorks {padding-top: clamp(36px, 4vw, 68px)}
+.howItWorks, .therapyAreas {scroll-margin-top: 78px}
+.areasGrid > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 993px) and (max-width: 1200px) {
+  .stepCard {padding-inline: 14px}
+}
+@media (min-width: 601px) and (max-width: 992px) {
+  .stepsContainer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch}
+  .stepCard {height:100%; max-width:none}
+}
+@media (max-width: 900px) {
+  .sectionHeader h2 {font-size:clamp(23px,4vw,30px)}
+}
+@media (max-width: 960px) {
+  .landing .hero {padding:0;text-align:center;background:#f3e6d5}
+  .hero .container {padding:36px 5% 12px}
+  .heroContent .eyebrow,.heroButtons {justify-content:center}
+  .heroContent p {margin-inline:auto}
+  .hero::after {content:"";height:min(82vw,390px);background:linear-gradient(#f3e6d5,transparent 18%),url("/images/Landing_Background/background5.png") left center / auto 100% no-repeat}
+  .waveDivider svg {height:min(9vw,48px)}
+}
+@media (max-width: 480px) {
+  .hero .container {padding-inline:16px}
+  .heroButtons a {font-size: 14px}
+
+  .sectionHeader {padding:0}
+}
+
+.hero {color:#163f36;line-height:1.9}
+.hero .container {max-width:none}
+.hero h1 {margin:0;font-size:clamp(32px,3.35vw,62px);line-height:1.6;letter-spacing:-.025em}
+.heroContent p {margin:0}
+.heroButtons {display:flex;align-items:center;flex-wrap:wrap}
+.heroButtons a {color:inherit;text-decoration:none}
+.heroButtons .primary {
+  display:inline-flex;align-items:center;gap:10px;border-radius:14px;
+  background:#176651;color:white;line-height:1.6
+}
+.heroButtons .primary:hover {background:#104c3e}
+.landing :focus-visible {outline: 3px solid #b57932; outline-offset: 3px}
+.heroButtons .primary {box-shadow: 0 6px 18px #124e3821; transition: background .2s}
+.heroButtons a + a {border-bottom: 1px solid #17665166}
+.heroButtons a + a:hover {border-color: currentColor}
+.therapyAreas {padding-bottom:24px}
+.therapyAreas .areasGrid {margin-bottom:0}
+.howItWorks .whyTherapy {margin-top:clamp(26px,3vw,44px);padding:clamp(24px,3vw,42px) clamp(26px,4vw,60px)}
+@media(max-width:900px){
+  .whyTherapyContent {flex-direction:column;align-items:start;gap:24px}
+  .whyTherapy .whyTherapyContent p {font-size:16px}
+}
+@media(max-width:768px){
+  .heroContent .intro,.heroContent h1,.sectionDescription {text-wrap:balance}
+  .sectionHeader .sectionDescription {padding:0;margin:8px 0 12px}
+
+}
+@media(max-width:640px){
+  .heroButtons {gap:16px}
+  .heroButtons .primary {padding:12px 18px;font-size:15px}
+}
+@media (max-width: 600px) {
+  .stepCard {max-width: none; text-align: start; padding: 22px 18px 18px}
+  .stepCard h3 {margin: 0 34px 12px 54px; line-height: 28px}
+  .stepNumber {top: 22px; right: 16px; width: 26px; height: 26px}
+  .stepIcon {position: absolute; left: 14px; top: 22px; width: 50px; height: 50px}
+  .stepWrapper:not(:last-child)::before {display:none}
+  .stepsContainer {gap: 16px}
+  .therapyAreas {padding-block: 44px 22px}
+  .stepCard p {padding-top: 10px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing *, .landing *::after, .landing *::before {
+    transition-duration: 0s !important;
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}

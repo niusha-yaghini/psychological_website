@@ -1,62 +1,19 @@
-import { FiArrowLeft, FiArrowUp,
-  FiEdit3, FiMessageCircle, FiClipboard, FiTrendingUp, FiInstagram, FiYoutube, FiSend } from "react-icons/fi";
+import { FiArrowUp, FiInstagram, FiYoutube, FiSend } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
 import { useState, useEffect } from "react";
+import Home from "./Home";
+import { previewHref, usePreviewVersion } from "./design";
 import Doctors from "./Doctors";
 import Workshops from "./Workshops";
 import Podcasts from "./Podcasts";
 import PropTypes from "prop-types";
-import { Link } from "react-router-dom";
+import Link from "./DesignLink";
 import styles from "./Landing.module.css";
 
 import { getLandingData } from "../../services/landing.service";
 
 import PublicHeader from "./PublicHeader";
 import { dashboardPath } from "./content";
-
-import individual_therapy from "../../../public/images/avatar/Individual_Therapy.png";
-import couple_therapy from "../../../public/images/avatar/Couple_Therapy.png";
-import teenage_therapy from "../../../public/images/avatar/Teenage_Therapy.png";
-
-const specialties = [
-  {
-    title: "درمان فردی", image: individual_therapy,
-    description: "جلسات اختصاصی و عمیق برای کشف ریشه‌های چالش‌های زندگی، شکوفایی استعدادها و دستیابی به آرامش درونی.",
-    tags: ["اضطراب", "افسردگی", "استرس", "اعتماد به نفس"],
-  },
-  {
-    title: "زوج‌درمانی", image: couple_therapy,
-    description: "بازسازی اعتماد، بهبود ارتباط و افزایش صمیمیت برای ساختن رابطه‌ای مستحکم‌تر و پایدارتر در کنار هم.",
-    tags: ["ارتباط مؤثر", "حل تعارض", "صمیمیت", "اعتماد"],
-  },
-  {
-    title: "درمان نوجوانان", image: teenage_therapy,
-    description: "همراهی نوجوانان در مسیر شناخت هویت، گفت‌وگو دربارهٔ تغییرات دوران بلوغ و کنار آمدن با فشارهای تحصیلی.",
-    tags: ["اعتماد به نفس", "مشکلات تحصیلی", "هویت‌یابی"],
-  },
-  {
-    title: "مشاوره خانواده", image: "/images/avatar/family.svg",
-    description: "فرصتی برای شنیدن حرف‌های یکدیگر، شناخت الگوهای تکراری اختلاف و توافق دربارهٔ مرزها و مسئولیت‌ها در خانواده.",
-    tags: ["گفت‌وگو", "مرزبندی", "روابط خانوادگی"],
-  },
-  {
-    title: "روان‌شناسی کودک", image: "/images/avatar/child.svg",
-    description: "شناخت دنیای کودک از راه بازی و گفت‌وگو و همراهی والدین برای درک احساسات و نیازهای پشت رفتارهای او.",
-    tags: ["بازی", "تنظیم هیجان", "فرزندپروری"],
-  },
-  {
-    title: "مدیریت اضطراب", image: "/images/avatar/calm.svg",
-    description: "شناخت موقعیت‌هایی که نگرانی را بیشتر می‌کنند و تمرین راه‌هایی برای مواجهه با افکار مضطرب‌کننده در زندگی روزمره.",
-    tags: ["نگرانی", "تنش", "آرام‌سازی"],
-  },
-];
-
-const steps = [
-  [FiEdit3, "ارزیابی اولیه", "در فرم اولیه از دغدغه‌هایتان می‌گویید و مشخص می‌کنید از مشاوره چه انتظاری دارید."],
-  [FiMessageCircle, "جلسات مشاوره", "با روان‌شناس دربارهٔ آنچه تجربه می‌کنید حرف می‌زنید و برای جلسات بعد هدف می‌گذارید."],
-  [FiClipboard, "پرسشنامه", "اگر به ارزیابی بیشتری نیاز باشد، پرسشنامه را تکمیل می‌کنید و نتیجه را با هم مرور می‌کنید."],
-  [FiTrendingUp, "پیگیری و تداوم", "آنچه در جلسه آموخته‌اید در زندگی روزمره تمرین می‌کنید و از تجربه‌تان در جلسهٔ بعد می‌گویید."],
-];
 
 const networks = [
   ["instagram", "اینستاگرام", FiInstagram],
@@ -66,6 +23,9 @@ const networks = [
 ];
 
 function Landing({ account, page = "home" }) {
+  const preview = usePreviewVersion();
+  const version = preview ?? "04";
+  const homeUrl = previewHref("/", preview);
   const home = page === "home";
   const dashboard = dashboardPath(account);
   const isWorkshopPage = page === "workshops";
@@ -105,8 +65,8 @@ function Landing({ account, page = "home" }) {
     if (loading) return;
     const target = document.getElementById(window.location.hash.slice(1));
     if (target) target.scrollIntoView();
-    else window.scrollTo(0, 0);
-  }, [loading]);
+    else window.scrollTo({ top: 0, behavior: "instant" });
+  }, [loading, version]);
 
   if (loading) {
     return (
@@ -142,122 +102,13 @@ function Landing({ account, page = "home" }) {
   const doctors = Array.isArray(data.doctors) ? data.doctors : [];
   const clinics = Array.isArray(data.clinics) ? data.clinics : [];
   return (
-    <div className={styles.landing}>
+    <div className={styles.landing} data-design={version}>
       {/* ======== HEADER ======== */}
       <PublicHeader page={page} account={account} />
       {data.announcements?.map(item=><p className={styles.announcement} key={item.id}>{item.message}</p>)}
 
-      {/* ======== HERO ======== */}
-      {home && <>
-      <section className={styles.hero}>
-        <div className={styles.container}>
-          <div className={styles.heroContent}>
-            <p className={styles.eyebrow}>کلینیک آنلاین روان‌کوک</p>
-            <h1>فضایی برای شنیده شدن</h1>
-            <p className={styles.intro}>مشاوره و روان‌درمانی آنلاین، متناسب با نیاز شما</p>
-            <p>برای شروع، لازم نیست همه‌چیز را از قبل بدانید. می‌توانید از همان موضوعی بگویید که این روزها ذهنتان را مشغول کرده است.</p>
-            <div className={styles.heroButtons}>
-              <Link to={account ? dashboard : "/signup"} className={styles.primary}>
-                {account?"ورود به پنل":"شروع مشاوره"} <FiArrowLeft/>
-              </Link>
-              <a href="#howItWorks">مراحل مشاوره</a>
-            </div>
-          </div>
-        </div>
-        <div className={styles.waveDivider} aria-hidden="true">
-          <svg viewBox="0 0 1200 120" preserveAspectRatio="none">
-            <path
-              d="M0,0 C300,100 600,100 1200,0 L1200,120 L0,120 Z"
-              fill="white"
-            />
-          </svg>
-        </div>
-      </section>
-
-      {/* ======== HOW IT WORKS - مراحل درمان ======== */}
-      <section id="howItWorks" className={styles.howItWorks}>
-        <div className={styles.container}>
-          <div className={styles.sectionHeader}>
-            <div>
-              <h2 className={styles.sectionTitle}>
-                مسیر <span>درمان</span>
-              </h2>
-              <p className={styles.sectionDescription}>
-                از اولین گفت‌وگو تا پیگیری تغییرات، چه مراحلی پیش رو دارید؟
-              </p>
-            </div>
-          </div>
-
-          <div className={styles.stepsContainer}>
-            {steps.map(([Icon, title, text], index) => (
-              <div className={styles.stepWrapper} key={title}>
-                <div className={styles.stepCard}>
-                  <div className={styles.stepNumber}>{(index + 1).toLocaleString("fa-IR")}</div>
-                  <div className={styles.stepIcon}><Icon aria-hidden="true" /></div>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* ===== چرا تراپی؟ ===== */}
-          <div className={styles.whyTherapy}>
-            <div className={styles.whyTherapyContent}>
-              <div>
-                <h3>چرا مسیر درمان را انتخاب کنیم؟</h3>
-                <p>
-                  شاید برایتان پیش آمده باشد که بخواهید از ناراحتی‌تان حرف بزنید، اما هر بار سکوت کنید یا گفت‌وگو به دلخوری بکشد.
-                  در جلسات درمان، همراه روان‌شناس به سراغ همین موقعیت‌ها می‌روید تا بهتر بفهمید چه احساسی دارید و چه چیزی برایتان مهم است.
-                  بعد می‌توانید راه‌های تازه‌ای برای بیان خواسته‌هایتان پیدا کنید و بین جلسات، آن‌ها را در زندگی روزمره تمرین کنید.
-                </p>
-              </div>
-              <Link to={account ? dashboard : "/signup"}>{account ? "ورود به پنل" : "شروع مشاوره"} <FiArrowLeft /></Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ======== THERAPY AREAS - حوزه‌های تخصصی ======== */}
-      <section id="theapyArea" className={styles.therapyAreas}>
-        <div className={styles.container}>
-          <div className={styles.sectionHeader}>
-            <div>
-              <h2 className={styles.sectionTitle}>
-                حوزه‌های <span>تخصصی</span>
-              </h2>
-              <p className={styles.sectionDescription}>
-                با بهره‌گیری از روش‌های علمی و تخصصی، در کنار شما هستیم.
-              </p>
-            </div>
-          </div>
-
-          <div className={styles.areasGrid}>
-            {specialties.map(area => (
-              <article className={styles.areaCard} key={area.title}>
-                <div className={styles.areaCardHeader}>
-                  <div className={styles.areaIconWrapper}>
-                    <div className={styles.areaIcon}>
-                      <img src={area.image} alt="" className={styles.areaIconImage} />
-                    </div>
-                    <div className={styles.iconRing} />
-                  </div>
-                  <h3>{area.title}</h3>
-                </div>
-                <div className={styles.areaContent}>
-                  <p>{area.description}</p>
-                  <div className={styles.areaTags}>
-                    {area.tags.map(tag => <span key={tag}>{tag}</span>)}
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-      </>}
-
-      {(home || page === "doctors") && <Doctors items={doctors} home={home} />}
+      {home && <Home key={version} account={account} doctors={doctors} />}
+      {page === "doctors" && <Doctors items={doctors} />}
       {(home || isWorkshopPage) && <Workshops items={workshops} home={home} account={account} phone={socialMedia.phone} />}
       {(home || page === "podcasts") && <Podcasts items={data.podcasts} home={home} />}
 
@@ -299,9 +150,9 @@ function Landing({ account, page = "home" }) {
             <div className={styles.footerLinks}>
               <div className={styles.linkGroup}>
                 <h4>دسترسی سریع</h4>
-                <a href="/">خانه</a>
-                <a href="/#howItWorks">مسیر درمان</a>
-                <a href="/#theapyArea">خدمات تخصصی</a>
+                <a href={homeUrl}>خانه</a>
+                <a href={homeUrl + "#howItWorks"}>مسیر درمان</a>
+                <a href={homeUrl + "#theapyArea"}>خدمات تخصصی</a>
               </div>
               <div className={styles.linkGroup}>
                 <h4>یادگیری</h4>
@@ -320,7 +171,7 @@ function Landing({ account, page = "home" }) {
                 <h4>ارتباط</h4>
                 {socialMedia.phone && <a href={"tel:" + socialMedia.phone}>تماس با ما</a>}
                 {socialMedia.email && <a href={"mailto:" + socialMedia.email}>ایمیل</a>}
-                {clinics.length > 0 && <a href="/#clinics">کلینیک‌ها</a>}
+                {clinics.length > 0 && <a href={homeUrl + "#clinics"}>کلینیک‌ها</a>}
               </div>}
             </div>
           </div>

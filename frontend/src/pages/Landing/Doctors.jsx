@@ -1,8 +1,9 @@
 import {useState} from "react";
-import {Link} from "react-router-dom";
+import Link from "./DesignLink";
 import PropTypes from "prop-types";
-import {FiUsers,FiSearch,FiHeart,FiArrowLeft,FiStar,FiBriefcase} from "react-icons/fi";
+import {FiUsers,FiSearch,FiHeart,FiArrowLeft,FiStar,FiBriefcase,FiX} from "react-icons/fi";
 import {number,mediaUrl,matches} from "./content";
+import PageArtwork from "./PageArtwork";
 import s from "./Library.module.css";
 
 function DoctorCard({doctor,home}){
@@ -27,23 +28,27 @@ function DoctorCard({doctor,home}){
 }
 DoctorCard.propTypes={doctor:PropTypes.object.isRequired,home:PropTypes.bool};
 
-export default function Doctors({items,home}){
+export default function Doctors({items,home,area,onClear}){
   const [query,setQuery]=useState("");
   const [order,setOrder]=useState("name");
   const [specialty,setSpecialty]=useState("");
   const specialties=[...new Set(items.map(d=>d.specialty).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa"));
-  const visible=items.filter(d=>typeof d?.fullName==="string" && (!specialty || d.specialty===specialty) && matches({title:d.fullName,tags:[d.specialty]},query));
+  const filter = home ? area?.title : specialty;
+  const visible=items.filter(d=>typeof d?.fullName==="string" && (!filter || d.specialty===filter) && matches({title:d.fullName,tags:[d.specialty]},query));
   visible.sort((a,b)=>order==="experience"?b.experienceYears-a.experienceYears:
     order==="price"?(a.pricePerHour||Infinity)-(b.pricePerHour||Infinity):a.fullName.localeCompare(b.fullName,"fa"));
   return <section id="doctors" className={home?s.strip:s.page}>
     <div className={s.wrap}>
-      {home ? <div className={s.heading}>
-        <h2>روان‌شناسان <em>روان‌کوک</em></h2>
-        <Link to="/doctors">دیدن همه <FiArrowLeft/></Link>
-      </div> : <>
+      {home ? (
+        <div className={s.heading}>
+          <h2 aria-live="polite">{area ? area.title : <>روان‌شناسان <em>روان‌کوک</em></>}</h2>
+          {area ? <button className={s.clearArea} onClick={onClear}><FiX />حذف فیلتر</button>
+            : <Link to="/doctors">دیدن همه <FiArrowLeft/></Link>}
+        </div>
+      ) : <>
         <header className={s.directoryHero}>
           <div className={s.scene}>
-            <img src="/images/Landing_Background/consultation.webp" alt="" />
+            <PageArtwork section="doctors" />
           </div>
           <div className={s.lead}>
             <span className={s.kicker}><FiHeart/> همراه شما در مسیر درمان</span>
@@ -68,14 +73,24 @@ export default function Doctors({items,home}){
           </div>
         </div>
       </>}
-      {visible.length ? <div className={s.grid}>
-        {(home?visible.slice(0,3):visible).map(doctor=><DoctorCard key={doctor.id} doctor={doctor} home={home}/>)}
-      </div> : <div className={s.noDoctors} role="status">
-        <FiUsers/>
-        {query || specialty ? <>نتیجه‌ای برای این جست‌وجو پیدا نشد. <button onClick={()=>{setQuery("");setSpecialty("")}}>پاک کردن جست‌وجو</button></>
-          : "در حال حاضر پروفایلی برای نمایش عمومی وجود ندارد."}
-      </div>}
+      <div className={s.results} data-single={area && visible.length === 1}>
+        {area && <div className={s.areaInfo}>
+          <p>{area.description}</p>
+          <div className={s.tags}>{area.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+          <Link to="/doctors">همهٔ روان‌شناسان <FiArrowLeft /></Link>
+        </div>}
+        {visible.length ? <div className={s.grid}>
+          {(home ? visible.slice(0,3) : visible).map(doctor =>
+            <DoctorCard key={doctor.id} doctor={doctor} home={home}/>
+          )}
+        </div> : <div className={s.noDoctors} role="status">
+          <FiUsers/>
+          {area ? "در حال حاضر روان‌شناسی در این حوزه برای نمایش وجود ندارد." : query || specialty
+            ? <>نتیجه‌ای برای این جست‌وجو پیدا نشد. <button onClick={()=>{setQuery("");setSpecialty("")}}>پاک کردن جست‌وجو</button></>
+            : "در حال حاضر پروفایلی برای نمایش عمومی وجود ندارد."}
+        </div>}
+      </div>
     </div>
   </section>;
 }
-Doctors.propTypes={home:PropTypes.bool,items:PropTypes.array.isRequired};
+Doctors.propTypes={area:PropTypes.object,onClear:PropTypes.func,home:PropTypes.bool,items:PropTypes.array.isRequired};
