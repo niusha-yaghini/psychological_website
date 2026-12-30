@@ -35,91 +35,6 @@
   margin: 0;
 }
 
-/* ===== Session Stats ===== */
-
-.sessionStats {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  background: var(--gray-light);
-  padding: 8px 20px;
-  border-radius: 30px;
-}
-
-.statItem {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.statNumber {
-  font-size: 18px;
-  font-weight: 700;
-  color: #2d7d6e;
-}
-
-.statLabel {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.statDivider {
-  color: #d5d0ca;
-}
-
-/* ===== Filter Tabs ===== */
-
-.filterTabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 24px;
-  padding: 4px;
-  background: var(--gray-light);
-  border-radius: 30px;
-  width: fit-content;
-}
-
-.filterTab {
-  padding: 8px 20px;
-  border: none;
-  border-radius: 30px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: transparent;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.filterTab:hover {
-  color: var(--text-dark);
-}
-
-.filterTab.active {
-  background: var(--white);
-  color: #2d7d6e;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-}
-
-.filterCount {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  background: rgba(45, 125, 110, 0.1);
-  color: #2d7d6e;
-  border-radius: 30px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.filterTab.active .filterCount {
-  background: rgba(45, 125, 110, 0.15);
-}
-
 /* ===== Sessions List ===== */
 
 .sessionsList {
@@ -268,10 +183,10 @@
   align-items: center;
   gap: 6px;
   padding: 8px 20px;
-  background: #fdfcfc;
-  color: #c62828;
-  border: 1.5px solid #c62828;
-  border-radius: 30px;
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent);
+  border-radius: 11px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -280,10 +195,8 @@
 }
 
 .btnCancelSession:hover {
-  background: #c62828;
-  color: white;
-  transform: scale(1.03);
-  box-shadow: 0 4px 16px rgba(198, 40, 40, 0.2);
+  background: #c8503810;
+  border-color: var(--danger);
 }
 
 .btnCancelDisabled {
@@ -305,10 +218,11 @@
 /* ===== Next Session Banner ===== */
 
 .nextSessionBanner {
-  background: linear-gradient(135deg, #1b3a5ccf, #2d7d6ed4);
+  background: linear-gradient(118deg, #153f3c, #277763);
   border-radius: var(--radius-lg);
   padding: 28px 32px;
   display: flex;
+  gap: 16px;
   justify-content: space-between;
   align-items: center;
   color: white;
@@ -323,7 +237,7 @@
 
 .nextSessionLabel {
   font-size: 13px;
-  opacity: 0.7;
+  opacity: 0.94;
 }
 
 .nextSessionContent h3 {
@@ -343,12 +257,13 @@
   display: flex;
   gap: 16px;
   font-size: 14px;
-  opacity: 0.7;
+  opacity: 0.94;
   margin-top: 4px;
 }
 
 .nextSessionTimerEnterContainer {
   text-align: left;
+  flex-shrink: 0;
 }
 
 .btnNextSession {
@@ -370,7 +285,7 @@
 }
 
 .btnNextSession:hover {
-  transform: scale(1.05) translateX(-4px);
+  transform: translateX(-2px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
@@ -379,7 +294,7 @@
 }
 
 .btnNextSession:hover span {
-  transform: translateX(4px);
+  transform: translateX(-2px);
 }
 
 .btnNextSessionDisabled {
@@ -387,8 +302,8 @@
   align-items: center;
   gap: 12px;
   padding: 12px 32px;
-  background: rgba(255, 255, 255, 0.3);
-  color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.14);
+  color: #effaf6;
   border: none;
   border-radius: 30px;
   font-size: 15px;
@@ -396,7 +311,7 @@
   cursor: not-allowed;
   font-family: inherit;
   flex-shrink: 0;
-  opacity: 0.7;
+  opacity: 0.94;
 }
 
 .btnNextSessionDisabled span {
@@ -405,9 +320,9 @@
 
 .btnNextSessionOngoing {
   background: white !important;
-  color: #c62828 !important;
+  color: var(--solid) !important;
   font-weight: 800 !important;
-  animation: sessionsPulseButton 1.5s ease-in-out infinite;
+  box-shadow: var(--shadow-sm);
 }
 
 /* ===== Next Session Timer ===== */
@@ -415,6 +330,7 @@
 .nextSessionTimer {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   margin-top: 12px;
   padding: 8px 16px;
@@ -425,7 +341,7 @@
 
 .timerLabel {
   font-size: 13px;
-  color: var(--text-muted);
+  color: #eaf6f2;
 }
 
 .timerDigits {
@@ -438,56 +354,31 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 4px 8px;
-  background: #1b3a5c;
+  padding: 5px;
+  white-space: nowrap;
+  background: rgba(0, 0, 0, 0.24);
   color: white;
   border-radius: 8px;
   font-size: 20px;
   font-weight: 700;
-  min-width: 36px;
+  min-width: 42px;
 }
 
 .timerUnit {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 400;
-  opacity: 0.7;
+  opacity: 0.94;
 }
 
 .timerSeparator {
   font-size: 20px;
   font-weight: 700;
-  color: var(--text-muted);
-}
-
-.nextSessionTimer .timerLabel {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.nextSessionTimer .timerDigit {
-  padding: 4px 10px;
-  background: rgba(0, 0, 0, 0.3);
-  color: white;
-  min-width: 40px;
-}
-
-.nextSessionTimer .timerSeparator {
   color: rgba(255, 255, 255, 0.5);
 }
 
 .nextSessionOngoing {
-  background: linear-gradient(135deg, #ce2525dd, #c82a27ca) !important;
+  background: linear-gradient(120deg, #17564e, #17775a);
   animation: sessionsPulseOngoing 2s ease-in-out infinite;
-}
-
-.nextSessionOngoing .timerDigit {
-  background: rgba(0, 0, 0, 0.4) !important;
-}
-
-.nextSessionOngoing .timerLabel {
-  color: #fff !important;
-  font-weight: 700;
-  font-size: 14px !important;
 }
 
 /* ===== Empty State ===== */
@@ -826,7 +717,7 @@
   justify-content: center;
   gap: 8px;
   padding: 12px 32px;
-  background: linear-gradient(135deg, #2d7d6e, #4caf84);
+  background: var(--solid);
   color: white;
   border: none;
   border-radius: 30px;
@@ -996,13 +887,18 @@
   .nextSessionBanner {
     flex-direction: column;
     text-align: center;
-    gap: 16px;
-    padding: 24px;
+    padding: 20px 14px;
   }
 
-  .btnNextSession {
+  .nextSessionTimerEnterContainer, .btnNextSession, .btnNextSessionDisabled {
     width: 100%;
     justify-content: center;
+  }
+
+  .nextSessionTimer {
+    padding-inline: 4px;
+    gap: 6px;
+    flex-wrap: wrap;
   }
 
   .nextSessionTime {
@@ -1010,21 +906,11 @@
     flex-wrap: wrap;
   }
 
-  .sessionStats {
-    padding: 6px 16px;
-    gap: 12px;
-  }
-
-  .statNumber {
-    font-size: 16px;
-  }
-
-  .statLabel {
-    font-size: 12px;
-  }
 }
 
 @media (max-width: 480px) {
+  .nextSessionTimer { flex-direction: column; }
+
   .sessionMeta {
     flex-direction: column;
     gap: 8px;

@@ -1,0 +1,248 @@
+.intro, .form, .field, .upload {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.intro {gap: 6px}
+.title, .brand, .title a, .status h2, .status button, .form legend span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+.brand {color: #775e36; font-weight: 500}
+.brand svg {width: 62px; margin: 0}
+.intro h1 {
+  margin: 0;
+  font-size: clamp(29px, 2.45vw, 40px);
+  line-height: 1.5;
+}
+.intro h1 em {font-style: normal; color: #21795b}
+.intro p, .follow, .status p {margin: 0; color: var(--muted)}
+.title a, .title button, .status button, .follow a {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: var(--green);
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline transparent;
+  text-underline-offset: 5px;
+  transition: text-decoration-color .28s;
+}
+.title a:hover, .title button:hover, .status button:hover, .follow a:hover {
+  text-decoration-color: currentColor;
+}
+.title a, .title button, .status button {min-height: 38px}
+.form {
+  container-type: inline-size;
+  gap: var(--gap);
+}
+.steps {
+  display: flex;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.steps li {
+  position: relative;
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  right: calc(50% + 24px);
+  width: calc(100% - 48px);
+  height: 2px;
+  background: var(--edge);
+  border-radius: 2px;
+  transition: background-color .35s;
+}
+.steps li span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #c9d8cf;
+  font-size: 16px;
+  transition: color .3s, border-color .3s, background-color .3s, box-shadow .3s;
+}
+.steps [aria-current], .steps [data-done=true] {color: var(--green)}
+.steps [aria-current] {font-weight: 600}
+.steps [aria-current] span {
+  background: var(--green);
+  border-color: var(--green);
+  box-shadow: 0 0 0 5px #e6efe8;
+  color: white;
+}
+.steps [data-done=true] span {background: #e6efe8; border-color: #d2e7d7}
+.steps [data-done=true]:not(:last-child)::after {background: #7aaa94}
+.form fieldset, .form legend {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+  width: 100%;
+}
+.form legend span {
+  margin-bottom: 14px;
+  justify-content: space-between;
+  outline: none;
+  font-size: 19px;
+  font-weight: 600;
+}
+.form legend small {font-size: 14px; color: var(--muted); font-weight: 400}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 18px 16px;
+}
+.field:has([name=fullName], [name=specialty], [name=pricePerHour]) {grid-column: 1 / -1}
+.actions {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+.back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #b6cfc0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-weight: 500;
+  padding-inline: 22px;
+  cursor: pointer;
+  transition: background-color .3s;
+}
+.back:hover:enabled {background: #edf5ed}
+.back:disabled {cursor: default; opacity: .55}
+.field, .upload {
+  min-width: 0;
+  align-content: start;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.field small, .upload span {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.control {
+  display: flex;
+  align-items: center;
+  background: white;
+  border: 1px solid #c7d5cc;
+  border-radius: 8px;
+  transition: border-color .3s, box-shadow .3s;
+}
+.control:focus-within {
+  border-color: #217859;
+  box-shadow: 0 0 0 4px #48846518;
+}
+.control:has([aria-invalid=true]) {border-color: #b54837}
+.control:has(input:read-only) {background: #f2f2eb}
+.control input {
+  background: none;
+  min-width: 0;
+  width: 100%;
+  min-height: 50px;
+  padding: 9px 12px;
+  border: 0;
+  color: var(--ink);
+  font: 400 16px/1.6 Shabnam, sans-serif;
+  text-align: right;
+  scroll-margin-block: 96px;
+}
+.control input:focus-visible {outline: none}
+.control input::placeholder {color: #778981; font-size: 14px; direction: rtl}
+.unit {
+  flex: none;
+  white-space: nowrap;
+  border-inline-start: 1px solid var(--edge);
+  padding-inline: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.consent {
+  text-wrap: balance;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 15px;
+}
+.consent input {
+  flex: none;
+  margin-top: 4px;
+  height: 19px;
+  width: 19px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+.follow {font-size: 15px; text-align: center}
+.follow a {margin-inline-start: 5px; font-weight: 600}
+.status, .upload {
+  background: #eef4ed;
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+.status h2 {margin: 0; font-size: 20px}
+.status p, .status button {margin-top: 8px}
+.upload input {min-width: 0; max-width: 100%; font: inherit; cursor: pointer}
+.upload input::file-selector-button {
+  background: #fff;
+  color: var(--green);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  font: inherit;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.error {color: #9b3328; margin: 0; font-size: 14px}
+
+@container (max-width: 400px) {
+  .grid {gap: 12px}
+  .field:has([name=degree], [name=field]) {grid-column: 1 / -1}
+  .steps li {font-size: 13px}
+  .form legend span {font-size: 17px; margin-bottom: 10px}
+  .form legend small {font-size: 13px}
+  .back {padding-inline: 12px; gap: 5px}
+  .actions button {font-size: 15px; gap: 6px}
+}
+@container (max-width: 325px) {
+  .field:has([name=membership], [name=license]) {grid-column: 1 / -1}
+  .actions {gap: 8px}
+  .actions button {padding-inline: 8px; font-size: 14px}
+}
+@media (max-height: 800px), (max-width: 760px) {
+  .form {gap: 18px}
+  .intro {gap: 2px}
+  .title {margin-bottom: 0}
+  .field {gap: 4px}
+  .consent {font-size: 14px}
+}
+@media (max-width: 760px) {
+  .title {font-size: 14px}
+  .title a {gap: 4px}
+  .intro h1 {font-size: 27px}
+  .follow {font-size: 14px}
+}

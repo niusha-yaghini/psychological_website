@@ -1,625 +1,153 @@
-/* ============================================
-   DASHBOARD OVERVIEW
-============================================ */
-
-.dashboardContent {
+.overview {
   display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 24px;
-  animation: fadeIn 0.4s ease;
+  grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr);
+  align-items: start;
+  gap: clamp(16px, 1.5vw, 24px);
 }
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ===== Columns ===== */
-
-.mainColumn {
-  display: flex;
-  flex-direction: column;
-}
-
-.pendingColumn {
-  display: flex;
-  flex-direction: column;
-}
-
-/* ===== Section Card ===== */
-
-.sectionCard {
-  background: var(--white);
-  border-radius: var(--radius);
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
-  height: 100%;
-}
-
-.sectionCard h3 {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text-dark);
-  margin: 0 0 16px;
-}
-
-/* ===== Welcome Banner ===== */
-
-.welcomeBanner {
-  height: 200px;
-  background:
-    linear-gradient(135deg, rgba(27, 58, 92, 0.253), rgba(45, 125, 110, 0.332)),
-    url("/images/Patient_Panel/welcome_box_background3.png");
-
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  border-radius: var(--radius-lg);
-  padding: 32px 40px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: white;
-  box-shadow: var(--shadow-sm);
-}
-
-.welcomeText {
-  padding-right: 30%;
-}
-
-.welcomeText h2 {
-  font-size: 30px;
-  font-weight: 600;
-  margin-bottom: 15px;
-}
-
-.welcomeText p {
-  font-size: 16px;
-  opacity: 0.8;
-  margin: 0;
-  color: #ffffffb6;
-}
-
-/* ===== Statistics ===== */
-
-.statsGrid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-bottom: 20px;
-  margin-top: 20px;
-}
-
-.statCard {
-  background: var(--white);
-  border-radius: var(--radius);
-  padding: 24px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  box-shadow: var(--shadow-sm);
-  transition: var(--transition);
-}
-
-.statCard:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-md);
-}
-
-.statIcon {
-  width: 15px;
-  height: 15px;
-  border-radius: var(--radius);
+.overview :is(button, a) {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
-  flex-shrink: 0;
-}
-
-.statInfo {
-  display: flex;
-  flex-direction: column;
-}
-
-.statValue {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text-dark);
-}
-
-.statLabel {
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-/* ===== Today's Sessions ===== */
-
-.todaySessions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.sessionRow {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
-  background: var(--gray-light);
-  border-radius: var(--radius);
-}
-
-.sessionTime {
-  font-weight: 700;
-  color: var(--text-dark);
-  min-width: 60px;
-}
-
-.sessionPatient {
-  flex: 1;
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-
-.sessionStatus {
-  padding: 4px 14px;
-  border-radius: 30px;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.sessionStatus.pending {
-  background: #fff3e0;
-  color: #e65100;
-}
-
-.sessionStatus.confirmed {
-  background: #e8f5e9;
-  color: #2e7d32;
-}
-
-.sessionStatus.completed {
-  background: #e3f2fd;
-  color: #0d47a1;
-}
-
-.sessionAction {
-  padding: 6px 16px;
-  border: none;
-  border-radius: 30px;
-  background: linear-gradient(135deg, #2d7d6e, #4caf84);
-  color: white;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.sessionAction:hover {
-  transform: scale(1.05);
-}
-
-/* ===== Section Header ===== */
-
-.sectionHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18px;
-}
-
-.sectionHeader h3 {
-  margin: 0;
-}
-
-.sectionDescription {
-  margin: 5px 0 0;
-  color: #888;
-  font-size: 13px;
-}
-
-.sectionCount {
-  min-width: 28px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 14px;
-  background: #fff3e0;
-  color: #f57c00;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* ===== Pending Sessions ===== */
-
-.pendingSessions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.pendingSessionCard {
-  padding: 14px 16px;
-  background: #fcfbf8;
-  border-radius: var(--radius);
-  border-right: 4px solid #e5deca;
-  transition: var(--transition);
-}
-
-.pendingSessionCard:hover {
-  background: #f6f5ef;
-}
-
-.pendingSessionTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.pendingSessionBottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.sessionType {
-  font-size: 12px;
-  background: rgba(231, 231, 231, 0.812);
-  padding: 4px 8px;
-  border-radius: 6px;
-  color: var(--text-muted);
-}
-
-.sessionDateTime {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #777;
-  font-size: 13px;
-}
-
-.dateDivider {
-  color: #d5d0ca;
-}
-
-.pendingActions {
-  display: flex;
-  gap: 6px;
-}
-
-/* ===== Empty State ===== */
-
-.emptyState {
-  text-align: center;
-  padding: 20px;
-  color: var(--text-muted);
-}
-
-/* ===== Confirm / Reject Buttons ===== */
-
-.btnConfirm {
-  padding: 4px 16px;
-  background: #f9faf9;
-  color: #2e7d32;
-  border: 1.5px solid #2e7d32;
-  border-radius: 30px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.btnConfirm:hover {
-  background: #2e7d32;
-  color: white;
-}
-
-.btnReject {
-  padding: 4px 16px;
-  background: #fbe9e7;
-  color: #c62828;
-  border: none;
-  border-radius: 30px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.btnReject:hover {
-  background: #c62828;
-  color: white;
-}
-
-/* ============================================
-   CONFIRM / REJECT MODALS
-============================================ */
-
-.modalOverlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-}
-
-.confirmModal {
-  background: var(--white);
-  border-radius: var(--radius-lg);
-  max-width: 440px;
-  width: 100%;
-  padding: 32px;
-  animation: modalSlideUp 0.3s ease;
-}
-
-@keyframes modalSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* ===== Modal Header ===== */
-
-.modalHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.modalHeader h3 {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text-dark);
-  margin: 0;
-}
-
-.modalClose {
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 50%;
-  background: var(--gray-light);
-  color: var(--text-muted);
-  font-size: 16px;
-  cursor: pointer;
-  transition: var(--transition);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.modalClose:hover {
-  background: #e74c3c;
-  color: white;
-  transform: rotate(90deg);
-}
-
-/* ===== Modal Body ===== */
-
-.modalBody {
-  margin-bottom: 24px;
-}
-
-.confirmText,
-.rejectText {
-  font-size: 16px;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin: 0 0 16px;
-}
-
-.confirmText strong {
-  color: var(--text-dark);
-}
-
-.rejectText strong {
-  color: #c62828;
-}
-
-/* ===== Modal Details ===== */
-
-.confirmDetails {
-  background: var(--gray-light);
-  border-radius: var(--radius);
-  padding: 16px;
-}
-
-.confirmRow {
-  display: flex;
-  justify-content: space-between;
-  padding: 4px 0;
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-
-.confirmRow span:last-child {
-  font-weight: 600;
-  color: var(--text-dark);
-}
-
-/* ===== Modal Footer ===== */
-
-.modalFooter {
-  display: flex;
-  gap: 12px;
-}
-
-.btnCancelModal {
-  flex: 1;
-  padding: 12px;
+  gap: 8px;
   background: transparent;
-  color: var(--text-muted);
-  border: 1.5px solid var(--gray-light);
-  border-radius: 30px;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.btnCancelModal:hover {
-  border-color: #e74c3c;
-  color: #e74c3c;
-}
-
-.btnConfirmModal {
-  flex: 1;
-  padding: 12px;
-  background: linear-gradient(135deg, #2d7d6e, #4caf84);
-  color: white;
+  color: var(--brand);
   border: none;
-  border-radius: 30px;
-  font-size: 15px;
-  font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
+  font-weight: 600;
   transition: var(--transition);
-  font-family: inherit;
 }
-
-.btnConfirmModal:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 20px rgba(45, 125, 110, 0.3);
+.welcome {
+  grid-column: 1 / -1;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(to right, transparent 39%, #e4efe6 69%), url("./study.svg") left center / auto 100% no-repeat #e4efe6;
+  min-height: 198px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 26px clamp(24px, 2.9vw, 44px) 26px 48%;
+  box-shadow: inset 0 0 0 1px #15443308;
 }
-
-/* ===== Reject Reason ===== */
-
-.rejectReasonContainer {
-  margin-top: 16px;
+.welcome h2 { font-size: clamp(22px, 1.85vw, 28px); color: #163e33; margin: 0; }
+.welcome p { font-size: 15px; color: #3d5b50; margin: 8px 0 18px; }
+.overview .primary {
+  background: var(--solid);
+  color: white;
+  font-size: 15px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 12px;
 }
-
-.rejectLabel {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-muted);
-  margin-bottom: 6px;
-}
-
-.rejectTextarea {
-  width: 100%;
-  padding: 10px 14px;
-  border: 2px solid var(--gray-light);
-  border-radius: var(--radius);
-  font-size: 14px;
-  font-family: inherit;
-  color: var(--text-dark);
-  resize: vertical;
-  transition: var(--transition);
+.overview .primary:hover { background: #0b5142; }
+.primary svg { font-size: 17px; }
+.card {
   background: var(--white);
+  border-radius: var(--radius);
+  border: 1px solid var(--gray-light);
+  box-shadow: var(--shadow-sm);
+  padding: clamp(16px, 1.6vw, 24px);
+  min-width: 0;
 }
-
-.rejectTextarea:focus {
-  border-color: #e74c3c;
-  box-shadow: 0 0 0 4px rgba(231, 76, 60, 0.08);
-  outline: none;
+.card header { display: flex; justify-content: space-between; align-items: center; min-height: 34px; margin-bottom: 16px; }
+.card h3 { font-size: 18px; margin: 0; }
+.card .all { font-size: 13px; padding: 8px 0; }
+.all:hover { text-decoration: underline; text-underline-offset: 4px; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
+.week button {
+  flex-direction: column;
+  background: var(--paper);
+  border-radius: 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  gap: 2px;
+  padding: 10px 0 7px;
+  font-weight: 400;
+  white-space: nowrap;
 }
-
-.rejectTextarea::placeholder {
-  color: #b5b0aa;
+.week strong { font-size: 18px; }
+.week button::after { content: ""; width: 5px; height: 5px; border-radius: 50%; }
+.week [data-busy="true"]::after { background: currentColor; }
+.week button:hover, .card .manage { color: var(--brand); background: var(--brand-soft); }
+.week [aria-pressed="true"], .week [aria-pressed="true"]:hover, .card .manage:hover { color: white; background: var(--solid); }
+.date, .empty { font-size: 13px; color: var(--text-muted); }
+.date { margin: 22px 0 8px; }
+.empty { margin: 24px 0 8px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.empty svg { font-size: 16px; }
+.card ul { margin: 0; list-style: none; padding: 0; }
+.session { display: flex; align-items: center; gap: 18px; padding: 16px 0; border-top: 1px solid var(--gray-light); }
+.session:last-child { padding-bottom: 0; }
+.time, .person { display: grid; gap: 5px; font-size: 16px; }
+.time { border-inline-end: 2px solid var(--brand-soft); padding-inline-end: 18px; color: var(--brand); }
+.person { flex: 1; }
+.session span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--text-muted); }
+.person b { color: var(--brand); }
+.card .manage { padding: 10px 13px; font-size: 13px; border-radius: 11px; }
+.card .stat {
+  padding: 19px 0;
+  width: 100%;
+  gap: 12px;
+  border-top: 1px solid var(--gray-light);
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-weight: 500;
 }
-
-.btnRejectModal {
-  flex: 1;
-  padding: 12px;
-  background: linear-gradient(135deg, #c62828, #e74c3c);
-  color: white;
-  border: none;
-  border-radius: 30px;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
+.stat span {
+  border-radius: 14px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
 }
-
-.btnRejectModal:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 20px rgba(198, 40, 40, 0.3);
+.stat:nth-of-type(2) span { background: #e9f1fa; color: #426789; }
+.stat:nth-of-type(3) span { background: #fbefdb; color: #99662c; }
+.stat strong { font-size: 21px; margin-inline-start: auto; color: var(--text-dark); }
+.stat > svg { color: var(--text-muted); font-size: 17px; transition: var(--transition); }
+.stat:hover { color: var(--brand); }
+.stat:hover > svg { transform: translateX(-3px); }
+.stat:last-child { padding-bottom: 4px; }
+[data-night="true"] .welcome {
+  background-image: linear-gradient(to right, #16352d45 30%, #23453c 67%), url("./study.svg");
+  background-color: #23453c;
 }
-
-/* ============================================
-   RESPONSIVE
-============================================ */
-
-@media (max-width: 992px) {
-  .pendingSessionBottom {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .pendingActions {
-    justify-content: center;
-  }
-
-  .statsGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+[data-night="true"] .welcome :is(h2,p) { color: var(--text-dark); }
+@media (max-width: 980px) {
+  .overview { grid-template-columns: minmax(0, 1fr); }
+  .welcome { min-height: 175px; padding-inline-end: 40%; }
+  .card .stat { padding-block: 12px; }
+  .stat:last-child { padding-bottom: 0; }
 }
-
-@media (max-width: 900px) {
-  .dashboardContent {
-    grid-template-columns: 1fr;
+@media (max-width: 650px) {
+  .welcome {
+    min-height: 158px;
+    background-image: linear-gradient(to right, transparent 26%, #e4efe6 54%), url("./study.svg");
+    background-position: center, 16% center;
+    padding: 20px 16px 20px 37%;
   }
-
-  .pendingColumn {
-    order: 2;
+  [data-night="true"] .welcome {
+    background-image: linear-gradient(to right, #16352d45 22%, #23453c 53%), url("./study.svg");
   }
-
-  .mainColumn {
-    order: 1;
-  }
+  .welcome h2 { font-size: 18px; }
+  .welcome p { font-size: 13px; margin-block: 6px 13px; }
+  .overview .primary { min-height: 39px; font-size: 13px; padding: 7px 13px; }
+  .card { padding: 14px; }
+  .card h3 { font-size: 16px; }
+  .card header { margin-bottom: 12px; }
+  .week { gap: 4px; }
+  .week button { border-radius: 10px; font-size: 10px; }
+  .week strong { font-size: 16px; }
+  .session { gap: 10px; }
+  .session .manage, .session .primary { font-size: 12px; padding: 10px; }
+  .manage svg { display: none; }
+  .time, .person { font-size: 14px; }
+  .time { padding-inline-end: 10px; }
+  .session span { font-size: 12px; }
 }
-
-@media (max-width: 768px) {
-  .statsGrid {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-
-  .welcomeBanner {
-    padding: 24px;
-    flex-direction: column;
-    text-align: center;
-  }
-
-  .welcomeText {
-    padding-right: 0;
-  }
-
-  .sessionRow {
-    flex-wrap: wrap;
-  }
-
-  .confirmModal {
-    padding: 24px;
-  }
+@media (max-width: 379px) {
+  .week { gap: 2px; }
+  .week button { font-size: 9px; }
+  .card { padding: 12px; }
 }

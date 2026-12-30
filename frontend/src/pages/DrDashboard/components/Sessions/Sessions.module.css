@@ -1,452 +1,66 @@
-/* ============================================
-   SESSIONS MANAGEMENT
-============================================ */
-
-/* ===== Animations ===== */
-
-@keyframes sessionsFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes sessionsModalSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
-/* ===== Common Page Styles ===== */
-
-.pageContent {
-  animation: sessionsFadeIn 0.4s ease;
-}
-
-.pageHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.headerInfo h2 {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text-dark);
-  margin: 0;
-}
-
-.headerInfo p {
-  font-size: 15px;
-  color: var(--text-muted);
-  margin: 4px 0 0;
-}
-
-/* ===== Session Stats ===== */
-
-.sessionStats {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  background: var(--gray-light);
-  padding: 8px 20px;
-  border-radius: 30px;
-}
-
-.statItem {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.statNumber {
-  font-size: 18px;
-  font-weight: 700;
-  color: #2d7d6e;
-}
-
-.statLabel {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.statDivider {
-  color: #d5d0ca;
-}
-
-/* ===== Filter Tabs ===== */
-
-.filterTabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 24px;
-  padding: 4px;
-  background: var(--gray-light);
-  border-radius: 30px;
-  width: fit-content;
-}
-
-.filterTab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 20px;
-  border: none;
-  border-radius: 30px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: transparent;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.filterTab:hover {
-  color: var(--text-dark);
-}
-
-.filterTab.active {
-  background: var(--white);
-  color: #2d7d6e;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-}
-
-.filterCount {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  background: rgba(45, 125, 110, 0.1);
-  color: #2d7d6e;
-  border-radius: 30px;
-  font-size: 11px;
-  font-weight: 700;
-  margin-right: 4px;
-}
-
-.filterTab.active .filterCount {
-  background: rgba(45, 125, 110, 0.15);
-}
-
-/* ===== Sessions List ===== */
-
-.sessionsList {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 16px;
-}
-
-/* ===== Next Session Banner ===== */
-
+.pageContent > h2 { margin: 0 0 20px; font-size: clamp(20px, 2vw, 24px); }
+.sessionsList { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .nextSessionBanner {
-  background: linear-gradient(135deg, #1b3a5ccf, #2d7d6ed4);
-  border-radius: var(--radius-lg);
-  padding: 28px 32px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  background: linear-gradient(110deg, #164a41, #1d6957);
   color: white;
-  box-shadow: var(--shadow-md);
-}
-
-.nextSessionOngoing {
-  background: linear-gradient(135deg, #8e2424, #c62828);
-}
-
-.nextSessionContent {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.nextSessionLabel {
-  font-size: 13px;
-  opacity: 0.7;
-}
-
-.nextSessionContent h3 {
-  font-size: 20px;
-  font-weight: 700;
-  margin: 0;
-}
-
-.nextSessionContent p {
-  font-size: 15px;
-  opacity: 0.8;
-  margin: 0;
-  color: rgba(255, 255, 255, 0.887);
-}
-
-.nextSessionTime {
-  display: flex;
-  gap: 16px;
-  font-size: 14px;
-  opacity: 0.7;
-  margin-top: 4px;
-}
-
-/* ===== Next Session Actions ===== */
-
-.nextSessionActions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-/* ===== Meeting Link Display ===== */
-
-.meetingLinkDisplay {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 30px;
-  width: 350px;
-}
-
-.meetingLinkIcon {
-  font-size: 14px;
-  flex-shrink: 0;
-}
-
-.meetingLinkText {
-  color: rgba(255, 255, 255, 0.95);
-  direction: ltr;
-  font-family: monospace;
-  font-size: 12px;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.btnEditLink {
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  color: white;
-  cursor: pointer;
-  transition: var(--transition);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  flex-shrink: 0;
-}
-
-.btnEditLink:hover {
-  background: rgba(255, 255, 255, 0.35);
-  transform: scale(1.1);
-}
-
-/* ===== No Link Warning ===== */
-
-.noLinkWarning {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  background: rgba(255, 193, 7, 0.15);
-  border: 1px dashed rgba(255, 193, 7, 0.5);
-  border-radius: 30px;
-  font-size: 13px;
-  color: #ffecb3;
-  font-weight: 500;
-}
-
-/* ===== Add Link Button ===== */
-
-.btnAddLink {
-  padding: 10px 24px;
-  background: rgba(255, 255, 255, 0.15);
-  color: white;
-  border: 1.5px dashed rgba(255, 255, 255, 0.5);
-  border-radius: 30px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.btnAddLink:hover {
-  background: rgba(255, 255, 255, 0.25);
-  border-color: rgba(255, 255, 255, 0.8);
-  transform: translateY(-2px);
-}
-
-/* ===== Inline Link Form ===== */
-
-.inlineLinkForm {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 30px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.4);
-  width: 350px;
-}
-
-.inlineLinkInput {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: white;
-  font-family: monospace;
-  font-size: 12px;
-  direction: ltr;
-  padding: 4px 8px;
-  min-width: 0;
-}
-
-.inlineLinkInput::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-  font-family: inherit;
-}
-
-.btnSaveLink {
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 50%;
-  background: #4caf84;
-  color: white;
-  cursor: pointer;
-  transition: var(--transition);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.btnSaveLink:hover {
-  background: #2d7d6e;
-  transform: scale(1.1);
-}
-
-.btnCancelLink {
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.8);
-  cursor: pointer;
-  transition: var(--transition);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  flex-shrink: 0;
-}
-
-.btnCancelLink:hover {
-  background: rgba(255, 255, 255, 0.3);
-  color: white;
-}
-
-/* ===== Next Session Timer ===== */
-
-.nextSessionTimer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-  padding: 8px 16px;
-  background: rgba(255, 255, 255, 0.1);
   border-radius: var(--radius);
-  backdrop-filter: blur(10px);
-}
-
-.nextSessionTimer .timerLabel {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.timerLabel {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.timerDigits {
+  padding: clamp(20px, 2vw, 32px);
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 22px;
 }
-
-.nextSessionTimer .timerDigit {
+.nextSessionContent { min-width: 0; }
+.nextSessionContent h3 { font-size: 22px; margin: 10px 0 2px; }
+.nextSessionContent p { margin: 0; font-size: 15px; }
+.nextSessionLabel { font-size: 14px; color: #c6e7dc; }
+.nextSessionOngoing .nextSessionLabel { border-radius: 10px; background: #ffffff24; padding: 4px 10px; color: white; }
+.nextSessionTime, .inlineLinkForm, .meetingLinkDisplay, .nextSessionTimer, .timerDigits {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 4px 10px;
-  background: rgba(0, 0, 0, 0.3);
-  color: white;
-  border-radius: 8px;
-  font-size: 20px;
-  font-weight: 700;
+  gap: 10px;
+  font-size: 14px;
+}
+.nextSessionTime { margin-top: 16px; flex-wrap: wrap; color: #deeee9; }
+.nextSessionActions { display: flex; flex-direction: column; align-items: end; gap: 18px; min-width: 0; }
+.nextSessionBanner button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  background: white;
+  color: var(--solid);
+  border: none;
+  border-radius: 11px;
+  min-height: 40px;
   min-width: 40px;
+  font-size: 15px;
+  font-weight: 600;
+  transition: var(--transition);
 }
-
-.timerDigit {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 4px 8px;
-  background: #1b3a5c;
-  color: white;
-  border-radius: 8px;
-  font-size: 20px;
-  font-weight: 700;
-  min-width: 36px;
+.nextSessionBanner :is(.btnAddLink, .btnJoinSession) { padding: 10px 18px; }
+.nextSessionBanner button:hover { background: #d9eee5; }
+.nextSessionBanner button:focus-visible { outline-color: white; }
+.meetingLinkDisplay, .inlineLinkForm { max-width: 100%; }
+.inlineLinkInput {
+  width: 260px;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px;
+  min-height: 40px;
+  font-size: 14px;
+  background: var(--white);
+  color: var(--text-dark);
 }
-
-.timerUnit {
-  font-size: 9px;
-  font-weight: 400;
-  opacity: 0.7;
-}
-
-.timerSeparator {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.nextSessionTimer .timerSeparator {
-  color: rgba(255, 255, 255, 0.5);
-}
+.meetingLinkText { direction: ltr; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.meetingLinkIcon { display: flex; }
+.timerLabel { color: #deeee9; font-size: 13px; }
+.timerDigit { text-align: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 32px; }
+.timerUnit { display: block; font-size: 11px; color: #deeee9; font-weight: 400; }
+.timerSeparator { color: #ffffff80; padding-bottom: 16px; }
 
 /* ===== Session Card ===== */
 
@@ -457,12 +71,6 @@
   box-shadow: var(--shadow-sm);
   transition: var(--transition);
   border: 1px solid rgba(0, 0, 0, 0.04);
-}
-
-.sessionCard:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
-  border-color: rgba(45, 125, 110, 0.08);
 }
 
 /* ===== Card Header ===== */
@@ -510,44 +118,9 @@
   display: inline-block;
 }
 
-.sessionUpcoming {
-  background: #e8f5e9;
-  color: #2e7d32;
-}
-
-.sessionUpcoming .statusDot {
-  background: #2e7d32;
-}
-
-.sessionOngoing {
-  background: #fce4ec;
-  color: #c62828;
-  animation: pulse 1.5s ease-in-out infinite;
-}
-
-.sessionOngoing .statusDot {
-  background: #c62828;
-}
-
-.sessionCompleted {
-  background: #e3f2fd;
-  color: #0d47a1;
-}
-
-.sessionCompleted .statusDot {
-  background: #0d47a1;
-}
-
-.sessionCancelled {
-  background: #fbe9e7;
-  color: #c62828;
-}
-
-.sessionCancelled .statusDot {
-  background: #c62828;
-}
-
-/* ===== Session Details ===== */
+.sessionUpcoming, .sessionOngoing { color: var(--brand); background: var(--brand-soft); }
+.sessionCompleted { color: var(--text-secondary); background: var(--paper); }
+.sessionStatus .statusDot { background: currentColor; }
 
 .sessionFooter {
   display: flex;
@@ -592,59 +165,28 @@
   flex-wrap: wrap;
 }
 
-/* ===== Join Session Button ===== */
-
-.btnJoinSession {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 24px;
-  background: linear-gradient(135deg, #2d7d6ee7, #4caf84df);
-  color: white;
-  border: none;
-  border-radius: 30px;
+.sessionActions button {
+  background: transparent;
+  color: var(--brand);
+  border: 1px solid currentColor;
+  border-radius: 11px;
+  padding: 9px 16px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: var(--transition);
-  font-family: inherit;
 }
-
-.btnJoinSession:hover {
-  transform: scale(1.05);
-  box-shadow: 0 4px 16px rgba(45, 125, 110, 0.3);
-}
-
-/* ===== Cancel Session Button ===== */
-
-.btnCancelSession {
-  padding: 8px 20px;
-  background: #fdfcfc;
-  color: #c62828;
-  border: 1.5px solid #c62828;
-  border-radius: 30px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.btnCancelSession:hover {
-  background: #c62828;
-  color: white;
-  transform: scale(1.03);
-  box-shadow: 0 4px 16px rgba(198, 40, 40, 0.2);
-}
-
-/* ===== Session Notes ===== */
+.sessionActions .btnCancelSession { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+.sessionActions .btnCancelSession:hover { background: color-mix(in srgb, var(--danger) 9%, transparent); }
+.sessionActions .btnJoinSession, .btnNote:hover { color: white; background: var(--solid); border-color: var(--solid); }
+.sessionActions > span { font-size: 13px; color: var(--text-muted); }
 
 .sessionNoteDisplay {
-  background: linear-gradient(135deg, #f8f9fa 0%, #f0f4f7 100%);
+  background: var(--paper);
   border-radius: var(--radius);
   padding: 14px 16px;
   margin-bottom: 12px;
-  border-right: 3px solid #2d7d6e;
+  border-right: 3px solid var(--brand);
 }
 
 .sessionNoteHeader {
@@ -657,7 +199,7 @@
 .sessionNoteLabel {
   font-size: 13px;
   font-weight: 700;
-  color: #2d7d6e;
+  color: var(--brand);
 }
 
 .sessionNoteDate {
@@ -674,48 +216,6 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
-
-.btnNote {
-  padding: 8px 20px;
-  background: transparent;
-  color: #2d7d6e;
-  border: 1.5px solid #2d7d6e;
-  border-radius: 30px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.btnNote:hover {
-  background: #2d7d6e;
-  color: white;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(45, 125, 110, 0.25);
-}
-
-.btnViewRecord {
-  padding: 8px 20px;
-  background: transparent;
-  color: #0d47a1;
-  border: 1.5px solid #0d47a1;
-  border-radius: 30px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.btnViewRecord:hover {
-  background: #0d47a1;
-  color: white;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px #0d48a14d;
-}
-
-/* ===== Empty State ===== */
 
 .emptyState {
   text-align: center;
@@ -835,7 +335,7 @@
 .btnConfirmModal {
   flex: 1;
   padding: 12px;
-  background: linear-gradient(135deg, #2d7d6e, #4caf84);
+  background: var(--solid);
   color: white;
   border: none;
   border-radius: 30px;
@@ -867,7 +367,7 @@
 }
 
 .noteSessionInfo strong {
-  color: #2d7d6e;
+  color: var(--brand);
   font-weight: 700;
 }
 
@@ -905,7 +405,7 @@
 }
 
 .noteTextarea:focus {
-  border-color: #2d7d6e;
+  border-color: var(--brand);
   box-shadow: 0 0 0 4px rgba(45, 125, 110, 0.08);
   outline: none;
 }
@@ -930,7 +430,7 @@
   padding: 10px 14px;
   border-radius: var(--radius);
   margin: 16px 0 0;
-  border-right: 3px solid #2d7d6e;
+  border-right: 3px solid var(--brand);
   line-height: 1.6;
 }
 
@@ -939,119 +439,20 @@
 ============================================ */
 
 @media (max-width: 768px) {
-  .pageHeader {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .nextSessionBanner {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 24px;
-    padding: 24px;
-  }
-
-  .nextSessionActions {
-    align-items: center;
-    width: 100%;
-  }
-
-  .meetingLinkDisplay,
-  .inlineLinkForm {
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  .btnAddLink {
-    width: 100%;
-  }
-
-  .sessionCard {
-    padding: 16px;
-  }
-
-  .sessionCardHeader {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .sessionDoctor {
-    width: 100%;
-  }
-
-  .sessionActions {
-    width: 100%;
-  }
-
-  .sessionActions button {
-    flex: 1;
-    justify-content: center;
-    min-width: 120px;
-  }
-
-  .sessionStats {
-    padding: 6px 16px;
-    gap: 12px;
-  }
-
-  .statNumber {
-    font-size: 16px;
-  }
-
-  .statLabel {
-    font-size: 12px;
-  }
-
-  .noteModal {
-    padding: 24px;
-    margin: 0 16px;
-  }
-
-  .filterTabs {
-    width: 100%;
-    overflow-x: auto;
-  }
+  .nextSessionBanner { flex-direction: column; align-items: stretch; gap: 16px; }
+  .nextSessionActions { align-items: stretch; }
+  .nextSessionTimer { justify-content: space-between; }
+  .sessionCard { padding: 16px; }
+  .sessionCardHeader { gap: 8px; flex-wrap: wrap; }
+  .sessionActions { width: 100%; }
+  .sessionActions button { flex: 1; }
+  .sessionMeta { gap: 8px; }
+  .noteModal { padding: 20px; }
 }
-
 @media (max-width: 480px) {
-  .sessionMeta {
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .nextSessionTime {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .timerDigits {
-    gap: 2px;
-  }
-
-  .timerDigit,
-  .nextSessionTimer .timerDigit {
-    min-width: 30px;
-    padding: 4px 6px;
-    font-size: 16px;
-  }
-
-  .nextSessionTimer {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .sessionStats {
-    width: fit-content;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-
-  .noteModal {
-    padding: 20px;
-  }
-
-  .modalFooter {
-    flex-direction: column;
-  }
+  .nextSessionTimer, .modalFooter { flex-direction: column; }
+  .timerDigits { gap: 6px; }
+  .sessionMeta > span { display: none; }
+  .sessionMeta { gap: 8px 14px; }
+  .metaGroup { font-size: 13px; }
 }

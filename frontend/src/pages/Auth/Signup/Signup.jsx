@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import PropTypes from "prop-types";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import styles from "./Signup.module.css";
+import { apiRequest } from "../../../services/api";
 
 import face_emoji_1 from "../../../../public/images/SignUp_Login/face_emojies/face_emoji_1.png";
 import face_emoji_2 from "../../../../public/images/SignUp_Login/face_emojies/face_emoji_2.png";
@@ -8,151 +10,125 @@ import face_emoji_3 from "../../../../public/images/SignUp_Login/face_emojies/fa
 import face_emoji_4 from "../../../../public/images/SignUp_Login/face_emojies/face_emoji_4.png";
 import face_emoji_5 from "../../../../public/images/SignUp_Login/face_emojies/face_emoji_5.png";
 
-import welcome_background from "../../../../public/images/SignUp_Login/welcome_background3.png";
-import before_questions from "../../../../public/images/SignUp_Login/before_questions2.png";
+import AuthLayout, { AccountLinks, AuthHeading } from "../AuthLayout";
+import PhoneVerification from "../PhoneVerification/PhoneVerification";
+import controls from "../Login/Login.module.css";
+import { FiClock, FiLock, FiArrowLeft } from "react-icons/fi";
 
-import clock from "../../../../public/images/SignUp_Login/clock.png";
-import lock from "../../../../public/images/SignUp_Login/lock.png";
-import purpose from "../../../../public/images/SignUp_Login/purpose.png";
+const sliderImages = [face_emoji_1, face_emoji_2, face_emoji_3, face_emoji_4, face_emoji_5];
+const types = { SINGLE: "single", MULTIPLE: "multi", SCALE: "slider" };
 
-const QUESTIONS = [
-  {
-    id: 1,
-    title: "به خاطر چی اینجایی؟",
-    subtitle: "چه چیزی باعث شد امروز به فکر شروع درمان بیوفتی؟",
-    type: "single",
-    options: [
-      { id: "anxiety", label: "اضطراب و نگرانی بیش از حد" },
-      { id: "depression", label: "احساس غم و افسردگی" },
-      { id: "relationship", label: "مشکلات ارتباطی با دیگران" },
-      { id: "stress", label: "استرس شغلی یا تحصیلی" },
-      { id: "growth", label: "فقط میخوام خودم رو بهتر بشناسم" },
-      { id: "other", label: "مورد دیگه" },
-    ],
-  },
-  {
-    id: 2,
-    title: "چقدر روی زندگی‌ات تأثیر گذاشته؟",
-    subtitle:
-      "از ۱ تا 5، این مشکل چقدر کار، تحصیل یا روابطت رو تحت تأثیر قرار داده؟",
-    type: "slider",
-    min: 1,
-    max: 5,
-    images: [
-      { src: face_emoji_1, label: "خیلی کم" },
-      { src: face_emoji_2, label: "کم" },
-      { src: face_emoji_3, label: "متوسط" },
-      { src: face_emoji_4, label: "زیاد" },
-      { src: face_emoji_5, label: "خیلی زیاد" },
-    ],
-  },
-  {
-    id: 3,
-    title: "تجربه قبلی داری؟",
-    subtitle: "آیا قبلاً تجربه مشاوره یا درمان روانشناسی داشتی؟",
-    type: "single",
-    options: [
-      { id: "never", label: "نه، اولین بارمه" },
-      { id: "short", label: "بله، یک بار کوتاه مدت" },
-      { id: "medium", label: "بله، چند جلسه" },
-      { id: "long", label: "بله، درمان بلندمدت" },
-    ],
-  },
-  {
-    id: 4,
-    title: "چند نفر رو در کنار خودت داری؟",
-    subtitle: "چند نفر رو میشناسی که میتونی راحت باهاشون درد و دل کنی؟",
-    type: "single",
-    options: [
-      { id: "none", label: "هیچکس" },
-      { id: "one", label: "یک نفر" },
-      { id: "two_three", label: "دو یا سه نفر" },
-      { id: "many", label: "گروه حمایتی بزرگ" },
-    ],
-  },
-  {
-    id: 5,
-    title: "اولویت در جلسه اول؟",
-    subtitle: "انتظار داری دکتر در اولین جلسه بیشتر روی چه چیزی تمرکز کنه؟",
-    type: "multi",
-    options: [
-      { id: "listening", label: "گوش دادن و درک عمیق" },
-      { id: "solution", label: "ارائه راهکار و تکنیک" },
-      { id: "diagnosis", label: "تشخیص دقیق مشکل" },
-      { id: "safety", label: "ایجاد احساس امنیت و اعتماد" },
-    ],
-  },
-];
+function toQuestion(record) {
+  const options = Array.isArray(record.options) ? record.options : [];
+  return {
+    ...record,
+    type: types[record.type],
+    options,
+    min: record.minValue,
+    max: record.maxValue,
+    images: options.map(({ label }, index) => ({ label, src: sliderImages[index] })),
+  };
+}
 
-function Signup() {
+function Signup({ onComplete, verification }) {
+  const [validationError, setValidationError] = useState("");
+  const [version, setVersion] = useState();
+  const [questions, setQuestions] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [currentStep, setCurrentStep] = useState(-1);
   const [answers, setAnswers] = useState({});
   const [selectedOption, setSelectedOption] = useState(null);
   const [selectedMulti, setSelectedMulti] = useState([]);
   const [sliderValue, setSliderValue] = useState(5);
-  const [isComplete, setIsComplete] = useState(false);
   const navigate = useNavigate();
 
-  const currentQuestion = QUESTIONS[currentStep];
-  const isLast = currentStep === QUESTIONS.length - 1;
+  useEffect(() => {
+    let active = true;
+    apiRequest("/onboarding").then(({ data, version }) => {
+      if (!Array.isArray(data)) throw new Error("Invalid questionnaire");
+      if (active) { setVersion(version); setQuestions(data.map(toQuestion)); }
+    }).catch(() => {
+      if (active) setLoadError(true);
+    });
+    return () => { active = false; };
+  }, [attempt]);
 
-  // ===== صفحه خوش‌آمدگویی =====
+  const currentQuestion = questions?.[currentStep];
+  const isLast = currentStep === (questions?.length ?? 0) - 1;
+
+  const finishOnboarding = (finalAnswers) => {
+    onComplete({ answers: finalAnswers, version });
+    navigate("/signup/details");
+  };
+
+  const moveToNextQuestion = (updatedAnswers) => {
+    setValidationError("");
+    setAnswers(updatedAnswers);
+    if (isLast) {
+      finishOnboarding(updatedAnswers);
+      return;
+    }
+    setCurrentStep((step) => step + 1);
+    const next = questions[currentStep + 1];
+    const saved = updatedAnswers[next.id];
+    setSelectedOption(next.type === "single" ? saved ?? null : null);
+    setSelectedMulti(next.type === "multi" ? saved ?? [] : []);
+    setSliderValue(next.type === "slider" ? saved ?? next.max : 5);
+  };
+
+  const handleSkipQuestion = () => {
+    const updatedAnswers = { ...answers };
+    delete updatedAnswers[currentQuestion.id];
+    moveToNextQuestion(updatedAnswers);
+  };
+
+  const skipAllButton = (
+    <button type="button" className={styles.skipAllButton} onClick={() => finishOnboarding({})}>
+      رد کردن همه سؤالات
+    </button>
+  );
+
+  if (questions?.length === 0) {
+    return <PhoneVerification mode="signup" {...verification} />;
+  }
+
   if (currentStep === -1) {
     return (
-      <div className={styles.page}>
-        <img src={welcome_background} className={styles.leftImage} alt="" />
-
-        <header className={styles.header}>
-          <div className={styles.logo}>روان کوک</div>
-        </header>
-
-        <main className={styles.container}>
-          <div className={styles.containerTitle}>
-            <img
-              src={before_questions}
-              className={styles.beforeQuestions}
-              alt=""
-            />
-
-            <h1>قبل از شروع، چند کلمه با شما</h1>
-          </div>
-          <p>
-            برای اینکه بتوانیم تجربه‌ای دقیق‌تر و شخصی‌سازی‌شده‌تر برای شما
-            ایجاد کنیم، چند سوال کوتاه از شما می‌پرسیم. پاسخ‌های شما کمک می‌کند
-            مسیر مناسب‌تری برای شما پیشنهاد دهیم. نگران نباشید هر زمان که
-            بخواهید می‌توانید به سوالات پاسخ دهید.
-          </p>
-
-          <div className={styles.features}>
-            <div className={styles.feature}>
-              <div>
-                <img src={purpose} className={styles.featureimg} alt="" />
-                <strong>چند سوال ساده</strong>
-                <small>برای شناخت بهتر شما</small>
-              </div>
+      <AuthLayout>
+        {!questions && !loadError ? (
+          <p role="status">در حال دریافت پرسش‌نامه…</p>
+        ) : loadError ? (
+          <>
+            <p role="alert">دریافت پرسش‌نامه امکان‌پذیر نیست. می‌توانید بدون آن ادامه دهید.</p>
+            <button className={controls.btnVerification} onClick={() => finishOnboarding({})}>
+              ادامه و ساخت حساب <FiArrowLeft aria-hidden="true"/>
+            </button>
+            <button type="button" className={controls.btnBack} onClick={() => {
+              setLoadError(false);
+              setAttempt(value => value + 1);
+            }}>تلاش دوباره</button>
+          </>
+        ) : (
+          <>
+            <AuthHeading description="چند پرسش کوتاه به ما کمک می‌کند با نیازهایتان آشنا شویم. پاسخ دادن به هر سؤال اختیاری است.">
+              ثبت‌نام در <em>روان‌کوک</em>
+            </AuthHeading>
+            <div className={styles.features}>
+              <span><FiClock/>۳ تا ۵ دقیقه</span>
+              <span><FiLock/>ذخیرهٔ پاسخ‌ها با انتخاب شما</span>
             </div>
-
-            <div className={styles.feature}>
-              <div>
-                <img src={lock} className={styles.featureimg} alt="" />
-                <strong>کاملاً محرمانه</strong>
-                <small>اطلاعات شما محفوظ است</small>
-              </div>
+            <div className={styles.welcomeActions}>
+              <button className={controls.btnVerification}
+                onClick={() => { setSliderValue(questions[0].max ?? 5); setCurrentStep(0); }}>
+                شروع پاسخ به سوالات <FiArrowLeft aria-hidden="true"/>
+              </button>
+              {skipAllButton}
             </div>
-
-            <div className={styles.feature}>
-              <div>
-                <img src={clock} className={styles.featureimg} alt="" />
-                <strong>۳ تا ۵ دقیقه</strong>
-                <small>زمان مورد نیاز</small>
-              </div>
-            </div>
-          </div>
-          <button className={styles.button} onClick={() => setCurrentStep(0)}>
-            شروع پاسخ به سوالات
-          </button>
-        </main>
-      </div>
+          </>
+        )}
+        <AccountLinks signup/>
+      </AuthLayout>
     );
   }
 
@@ -160,104 +136,50 @@ function Signup() {
     const questionId = currentQuestion.id;
     let answer = null;
 
-    if (currentQuestion.type === "single") {
-      answer = selectedOption;
-    } else if (currentQuestion.type === "multi") {
-      answer = selectedMulti;
-    } else if (currentQuestion.type === "slider") {
-      answer = sliderValue;
-    }
+    if (currentQuestion.type === "single") answer = selectedOption;
+    if (currentQuestion.type === "multi") answer = selectedMulti;
+    if (currentQuestion.type === "slider") answer = sliderValue;
 
     if (answer === null || (Array.isArray(answer) && answer.length === 0)) {
-      alert("لطفاً یک گزینه رو انتخاب کن");
+      setValidationError(
+        "لطفاً یک گزینه انتخاب کنید یا از گزینه «رد کردن سؤال» استفاده کنید.",
+      );
       return;
     }
 
-    const updatedAnswers = { ...answers, [questionId]: answer };
-    setAnswers(updatedAnswers);
-
-    if (isLast) {
-      // ===== ذخیره اطلاعات =====
-      const userPhone = localStorage.getItem("signupPhone") || "";
-
-      // ذخیره در sessionStorage (موقت)
-      sessionStorage.setItem(
-        "tempUserData",
-        JSON.stringify({
-          phone: userPhone,
-          answers: updatedAnswers,
-          timestamp: Date.now(),
-          completedAt: new Date().toISOString(),
-        }),
-      );
-
-      // ذخیره در localStorage (دائمی)
-      localStorage.setItem(
-        "userOnboardingAnswers",
-        JSON.stringify(updatedAnswers),
-      );
-      localStorage.setItem("userOnboardingComplete", "true");
-      localStorage.setItem("userPhone", userPhone);
-
-      // ===== مهم: فلگ برای لاگین =====
-      localStorage.setItem("fromSignup", "true");
-
-      // اگر شماره وجود داشت، برای لاگین ذخیره کن
-      if (userPhone) {
-        localStorage.setItem("signupPhone", userPhone);
-      }
-
-      console.log("✅ اطلاعات کاربر ذخیره شد:", {
-        phone: userPhone,
-        answers: updatedAnswers,
-      });
-
-      // هدایت به صفحه لاگین
-      navigate("/login", { state: { fromSignup: true } });
-    } else {
-      setCurrentStep(currentStep + 1);
-      setSelectedOption(null);
-      setSelectedMulti([]);
-      setSliderValue(5);
-    }
+    moveToNextQuestion({ ...answers, [questionId]: answer });
   };
 
   const handlePrev = () => {
+    setValidationError("");
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1);
-      const prevAnswer = answers[QUESTIONS[currentStep - 1].id];
-      const prevQuestion = QUESTIONS[currentStep - 1];
+      const prevAnswer = answers[questions[currentStep - 1].id];
+      const prevQuestion = questions[currentStep - 1];
       if (prevQuestion.type === "single") {
         setSelectedOption(prevAnswer || null);
       } else if (prevQuestion.type === "multi") {
         setSelectedMulti(prevAnswer || []);
       } else if (prevQuestion.type === "slider") {
-        setSliderValue(prevAnswer || 5);
+        setSliderValue(prevAnswer ?? prevQuestion.max ?? 5);
       }
     }
   };
 
   return (
-    <div className={styles.onboardingContainer}>
-      {/* Progress Bar */}
+    <AuthLayout questionnaire>
       <div className={styles.progressWrapper}>
-        <div className={styles.progressBar}>
-          <div
-            className={styles.progressFill}
-            style={{
-              width: `${((currentStep + 1) / QUESTIONS.length) * 100}%`,
-            }}
-          />
+        <div className={styles.progressText}>
+          <span>سؤال {(currentStep + 1).toLocaleString("fa-IR")} از {questions.length.toLocaleString("fa-IR")}</span>
+          {skipAllButton}
         </div>
-        <span className={styles.progressText}>
-          {currentStep + 1} از {QUESTIONS.length}
-        </span>
+        <div className={styles.progressBar}>
+          <div className={styles.progressFill} style={{width: ((currentStep + 1) / questions.length) * 100 + "%"}}/>
+        </div>
       </div>
-
-      {/* Question Card */}
       <div className={styles.questionCard}>
         <div className={styles.questionHeader}>
-          <h2 className={styles.questionTitle}>{currentQuestion.title}</h2>
+          <h1 className={styles.questionTitle}>{currentQuestion.title}</h1>
           <p className={styles.questionSubtitle}>{currentQuestion.subtitle}</p>
         </div>
 
@@ -342,9 +264,10 @@ function Signup() {
                 })}
               </div>
 
+              {!currentQuestion.images.length && <output>{sliderValue.toLocaleString("fa-IR")}</output>}
               <div className={styles.sliderTrackWrapper}>
                 <input
-                  type="range"
+                  aria-label={currentQuestion.title} type="range"
                   min={currentQuestion.min}
                   max={currentQuestion.max}
                   value={sliderValue}
@@ -353,10 +276,10 @@ function Signup() {
                   style={{
                     background: `linear-gradient(to right, #e8e0d8 0%, #e8e0d8 ${
                       100 -
-                      ((sliderValue - 1) / (currentQuestion.max - 1)) * 100
+                      ((sliderValue - currentQuestion.min) / (currentQuestion.max - currentQuestion.min)) * 100
                     }%, #2d7d6e ${
                       100 -
-                      ((sliderValue - 1) / (currentQuestion.max - 1)) * 100
+                      ((sliderValue - currentQuestion.min) / (currentQuestion.max - currentQuestion.min)) * 100
                     }%, #2d7d6e 100%)`,
                   }}
                 />
@@ -370,6 +293,7 @@ function Signup() {
           )}
         </div>
 
+        {validationError && <p role="alert">{validationError}</p>}
         {/* Navigation Buttons */}
         <div className={styles.navigationButtons}>
           <button
@@ -388,32 +312,41 @@ function Signup() {
             </svg>
             قبلی
           </button>
-          <button
-            onClick={handleNext}
-            className={`${styles.btnNav} ${styles.btnNext}`}
-          >
-            {isLast ? "مشاهده نتیجه" : "بعدی"}
-            {!isLast && (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M15 19L8 12L15 5"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            )}
-          </button>
+          <div className={styles.questionActions}>
+            <button
+              type="button"
+              onClick={handleSkipQuestion}
+              className={styles.skipQuestionButton}
+            >
+              رد کردن این سؤال
+            </button>
+            <button
+              onClick={handleNext}
+              className={`${styles.btnNav} ${styles.btnNext}`}
+            >
+              {isLast ? "ادامه و ثبت پاسخ‌ها" : "بعدی"}
+              {!isLast && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M15 19L8 12L15 5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+            </button>
+          </div>
         </div>
       </div>
-
-      {/* Decorative Elements */}
-      <div className={styles.decorativeCircle1} />
-      <div className={styles.decorativeCircle2} />
-      <div className={styles.decorativeCircle3} />
-    </div>
+    </AuthLayout>
   );
 }
+
+Signup.propTypes = {
+  onComplete: PropTypes.func.isRequired,
+  verification: PropTypes.shape({ onRequestCode: PropTypes.func, onVerified: PropTypes.func }),
+};
 
 export default Signup;

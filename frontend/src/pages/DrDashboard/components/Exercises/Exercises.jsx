@@ -1,8 +1,12 @@
-import React, { useState, useMemo } from "react";
+import DialogOverlay from "../../../../components/DialogOverlay";
+import { notify } from "../../../../components/notify";
+import { appointmentShape, exerciseShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useState, useMemo } from "react";
 
 import styles from "./Exercises.module.css";
 
-import { FaPlus } from "react-icons/fa";
+import { FiCheckSquare, FiPlus, FiUser } from "react-icons/fi";
 
 // ============================================
 // COMPONENT: Exercises Management (Doctor Panel)
@@ -213,14 +217,14 @@ function ExercisesManagement({
   };
 
   // ===== حذف تمرین =====
-  const handleDeleteExercise = (exercise) => {
+  const handleDeleteExercise = async (exercise) => {
     if (
       !window.confirm(`آیا از حذف تمرین "${exercise.title}" اطمینان دارید؟`)
     ) {
       return;
     }
 
-    setAppointments((prev) =>
+    if (await setAppointments((prev) =>
       prev.map((app) => {
         if (app.id !== exercise.appointmentId) return app;
 
@@ -231,7 +235,7 @@ function ExercisesManagement({
           ),
         };
       }),
-    );
+    ) === false) return;
   };
 
   // ==========================================
@@ -243,27 +247,18 @@ function ExercisesManagement({
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
           <h2>تمارین بیماران</h2>
-          <p>برای جلسات برگزار شده می‌توانید برای بیمار تمرین طراحی کنید.</p>
+          <p>برای طراحی تمرین، بیمار و یکی از جلسات برگزارشده را انتخاب کنید.</p>
         </div>
         <button className={styles.newBtn} onClick={handleOpenCreateModal}>
-          <FaPlus /> طراحی تمرین جدید
+          <FiPlus /> طراحی تمرین جدید
         </button>
       </div>
 
-      {/* ===== راهنمای بالا ===== */}
-      <div className={styles.exercisesHint}>
-        <p>
-          تمرین‌ها همیشه به یک <strong>جلسه‌ی برگزار شده</strong> متصل هستند.
-          برای طراحی تمرین، ابتدا بیمار و جلسه را انتخاب کنید. بیمار می‌تواند
-          تیک انجام تمرین را در پنل خود بزند.
-        </p>
-      </div>
-
       {/* ===== فیلترها ===== */}
-      <div className={styles.exercisesFilters}>
+      {patientsWithExercises.length > 0 && <div className={styles.exercisesFilters}>
         <div className={styles.exerciseFilterGroup}>
-          <label>بیمار:</label>
-          <select
+          <label htmlFor="exercise-patient">بیمار</label>
+          <select id="exercise-patient"
             className={styles.formSelect}
             value={filterPatientId}
             onChange={(e) => setFilterPatientId(e.target.value)}
@@ -278,8 +273,17 @@ function ExercisesManagement({
         </div>
 
         <div className={styles.exerciseFilterGroup}>
-          <label>نوع:</label>
-          <select
+          <label htmlFor="exercise-status">وضعیت</label>
+          <select id="exercise-status" className={styles.formSelect} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+            <option value="all">همه</option>
+            <option value="pending">در انتظار</option>
+            <option value="completed">انجام‌شده</option>
+            <option value="overdue">عقب‌افتاده</option>
+          </select>
+        </div>
+        <div className={styles.exerciseFilterGroup}>
+          <label htmlFor="exercise-type">نوع</label>
+          <select id="exercise-type"
             className={styles.formSelect}
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
@@ -290,7 +294,7 @@ function ExercisesManagement({
             <option value="one-time">یک‌باره</option>
           </select>
         </div>
-      </div>
+      </div>}
 
       {/* ===== لیست تمرین‌ها با ساختار بیمار ← جلسه ← تمرین ===== */}
       <div className={styles.exercisesList}>
@@ -318,7 +322,7 @@ function ExercisesManagement({
                     })
                   }
                 >
-                  <span className={styles.patientExercisesAvatar}>👤</span>
+                  <span className={styles.patientExercisesAvatar}><FiUser /></span>
                   <span className={styles.patientExercisesName}>
                     {group.patientName}
                   </span>
@@ -554,11 +558,8 @@ function ExercisesManagement({
           })
         ) : (
           <div className={styles.emptyState}>
-            <h3>هیچ تمرینی ثبت نشده</h3>
-            <p>برای طراحی تمرین، روی دکمه «طراحی تمرین جدید» کلیک کنید.</p>
-            <button className={styles.emptyBtn} onClick={handleOpenCreateModal}>
-              + طراحی اولین تمرین
-            </button>
+            <FiCheckSquare />
+            <h3>{patientsWithExercises.length ? "تمرینی با این فیلترها پیدا نشد." : "هنوز تمرینی ثبت نکرده‌اید."}</h3>
           </div>
         )}
       </div>
@@ -601,7 +602,6 @@ function ExercisesManagement({
 // COMPONENT: Patient Appointment Select Modal
 // ============================================
 function PatientAppointmentSelectModal({
-  patients,
   appointments,
   onClose,
   onSelect,
@@ -653,7 +653,7 @@ function PatientAppointmentSelectModal({
   }, [groupedByPatient, searchQuery]);
 
   return (
-    <div className={styles.modalOverlay}>
+    <DialogOverlay label="انتخاب جلسه" className={styles.modalOverlay}>
       <div className={styles.patientSelectModal}>
         <div className={styles.modalHeader}>
           <h3>انتخاب بیمار و جلسه</h3>
@@ -699,7 +699,7 @@ function PatientAppointmentSelectModal({
                         )
                       }
                     >
-                      <div className={styles.patientSelectAvatar}>👤</div>
+                      <div className={styles.patientSelectAvatar}><FiUser /></div>
                       <span className={styles.patientSelectName}>
                         {group.patientName}
                       </span>
@@ -758,7 +758,7 @@ function PatientAppointmentSelectModal({
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   );
 }
 
@@ -770,7 +770,6 @@ function ExerciseDesignModal({
   appointmentInfo,
   existingExercise,
   appointmentId,
-  appointments,
   setAppointments,
   onClose,
   doctorName,
@@ -831,29 +830,15 @@ function ExerciseDesignModal({
   };
 
   // ===== ذخیره =====
-  const handleSave = () => {
+  const handleSave = async () => {
     // ===== اعتبارسنجی =====
     if (!form.title.trim()) {
-      alert("لطفاً عنوان تمرین را وارد کنید.");
+      notify("لطفاً عنوان تمرین را وارد کنید.");
       return;
     }
-    // if (!form.description.trim()) {
-    //   alert("لطفاً توضیحات تمرین را وارد کنید.");
-    //   return;
-    // }
-    // if (!form.dueDate) {
-    //   alert("لطفاً مهلت انجام را انتخاب کنید.");
-    //   return;
-    // }
-
     const cleanInstructions = form.instructions
       .map((i) => i.trim())
       .filter((i) => i.length > 0);
-
-    // if (cleanInstructions.length === 0) {
-    //   alert("لطفاً حداقل یک مرحله دستورالعمل وارد کنید.");
-    //   return;
-    // }
 
     const dueDateStr = form.dueDate || existingExercise?.dueDate || "";
 
@@ -875,7 +860,7 @@ function ExerciseDesignModal({
     };
 
     // ===== آپدیت appointment =====
-    setAppointments((prev) =>
+    if (await setAppointments((prev) =>
       prev.map((app) => {
         if (app.id !== appointmentId) return app;
 
@@ -893,20 +878,15 @@ function ExerciseDesignModal({
           };
         } else {
           // ایجاد جدید
-          const newId =
-            currentExercises.length > 0
-              ? Math.max(...currentExercises.map((e) => e.id)) + 1
-              : 1;
-
           return {
             ...app,
-            exercises: [...currentExercises, { ...exerciseData, id: newId }],
+            exercises: [...currentExercises, exerciseData],
           };
         }
       }),
-    );
+    ) === false) return;
 
-    alert(
+    notify(
       mode === "edit"
         ? "تمرین با موفقیت ویرایش شد."
         : "تمرین با موفقیت طراحی شد.",
@@ -915,7 +895,7 @@ function ExerciseDesignModal({
   };
 
   return (
-    <div className={styles.modalOverlay}>
+    <DialogOverlay label="طراحی تمرین" className={styles.modalOverlay}>
       <div className={styles.exerciseDesignModal}>
         <div className={styles.modalHeader}>
           <h3>{mode === "edit" ? " ویرایش تمرین" : "طراحی تمرین جدید"}</h3>
@@ -1070,8 +1050,40 @@ function ExerciseDesignModal({
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   );
 }
+
+ExercisesManagement.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  moment: PropTypes.func.isRequired,
+  toEnglishDigits: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  doctorName: PropTypes.string,
+};
+
+PatientAppointmentSelectModal.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  onClose: PropTypes.func.isRequired,
+  onSelect: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+};
+
+ExerciseDesignModal.propTypes = {
+  mode: PropTypes.string.isRequired,
+  appointmentInfo: PropTypes.shape({ patientName: PropTypes.string, appointmentDate: PropTypes.string, appointmentTime: PropTypes.string, appointmentType: PropTypes.string }),
+  existingExercise: exerciseShape,
+  appointmentId: PropTypes.number,
+  setAppointments: PropTypes.func.isRequired,
+  onClose: PropTypes.func.isRequired,
+  doctorName: PropTypes.string,
+  moment: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+};
 
 export default ExercisesManagement;

@@ -1,6 +1,10 @@
-import React, { useState, useMemo, useEffect } from "react";
+import { FiArrowRight, FiFolder, FiSearch, FiUser } from "react-icons/fi";
+import DialogOverlay from "../../../../components/DialogOverlay";
+import { notify } from "../../../../components/notify";
+import { patientShape, appointmentShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useState, useMemo, useEffect, useRef } from "react";
 
-import { FaPlus } from "react-icons/fa";
 import styles from "./PatientsList.module.css";
 
 import DatePicker from "react-multi-date-picker";
@@ -23,6 +27,8 @@ function PatientsList({
   doctorName,
 }) {
   const [selectedPatientId, setSelectedPatientId] = useState(null);
+  const returnButton = useRef(null);
+  const patientButton = useRef(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("info"); // info | sessions | notes | general
 
@@ -48,18 +54,6 @@ function PatientsList({
     prescribedBy: "",
     notes: "",
     status: "active",
-  });
-
-  const [showPatientModal, setShowPatientModal] = useState(false);
-  const [patientForm, setPatientForm] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    gender: "male",
-    birthDate: "",
-    address: "",
-    emergencyContact: "",
-    emergencyRelation: "",
   });
 
   // ==========================================
@@ -113,7 +107,7 @@ function PatientsList({
     ).length;
 
     const noShow = patientAppointments.filter(
-      (a) => getDisplayStatus(a) === "no-show",
+      (a) => ["no-show", "legacy-no-show"].includes(getDisplayStatus(a)),
     ).length;
 
     return {
@@ -123,7 +117,7 @@ function PatientsList({
       noShow,
     };
     // }, [patientAppointments]);
-  }, [patientAppointments, getDisplayStatus]);
+  }, [patientAppointments, getDisplayStatus, selectedPatient]);
 
   // ===== یادداشت‌های بیمار (از جلسات) =====
   const patientSessionNotes = useMemo(() => {
@@ -133,7 +127,8 @@ function PatientsList({
   // ==========================================
   // توابع
   // ==========================================
-  const handleSelectPatient = (patientId) => {
+  const handleSelectPatient = (patientId, trigger) => {
+    patientButton.current = trigger;
     setSelectedPatientId(patientId);
     setActiveTab("info");
     setExpandedAppointmentId(null);
@@ -144,6 +139,15 @@ function PatientsList({
     setSelectedPatientId(null);
   };
 
+  useEffect(() => {
+    if (returnButton.current?.getClientRects().length) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      returnButton.current.focus({ preventScroll: true });
+    } else if (!selectedPatientId) {
+      patientButton.current?.focus();
+    }
+  }, [selectedPatientId]);
+
   // ===== باز کردن مودال یادداشت =====
   const handleOpenNoteModal = (appointment) => {
     setSelectedAppointmentForNote(appointment);
@@ -152,13 +156,13 @@ function PatientsList({
   };
 
   // ===== ذخیره یادداشت =====
-  const handleSaveNote = () => {
+  const handleSaveNote = async () => {
     if (!noteInput.trim()) {
-      alert("لطفاً متن یادداشت را وارد کنید.");
+      notify("لطفاً متن یادداشت را وارد کنید.");
       return;
     }
 
-    setAppointments((prev) =>
+    if (await setAppointments((prev) =>
       prev.map((item) =>
         item.id === selectedAppointmentForNote.id
           ? {
@@ -173,19 +177,19 @@ function PatientsList({
             }
           : item,
       ),
-    );
+    ) === false) return;
 
     setShowNoteModal(false);
     setNoteInput("");
     setSelectedAppointmentForNote(null);
-    alert("یادداشت با موفقیت ذخیره شد.");
+    notify("یادداشت با موفقیت ذخیره شد.");
   };
 
   // ===== ذخیره توضیحات کلی =====
-  const handleSaveGeneralNotes = () => {
+  const handleSaveGeneralNotes = async () => {
     if (!selectedPatient) return;
 
-    setPatients((prev) =>
+    if (await setPatients((prev) =>
       prev.map((p) =>
         p.id === selectedPatient.id
           ? {
@@ -197,9 +201,9 @@ function PatientsList({
             }
           : p,
       ),
-    );
+    ) === false) return;
 
-    alert("توضیحات با موفقیت ذخیره شد.");
+    notify("توضیحات با موفقیت ذخیره شد.");
   };
 
   // ===== وقتی بیمار عوض میشه، مقدار textarea رو ست کن =====
@@ -210,6 +214,14 @@ function PatientsList({
       setGeneralNotesInput("");
     }
   }, [selectedPatient]);
+
+  const changeMedication = async (med, status) => {
+    const label = status === "completed" ? "اتمام دوره" : "قطع مصرف";
+    if (!window.confirm("آیا " + label + " برای «" + med.name + "» ثبت شود؟")) return;
+    await setPatients(prev => prev.map(p => p.id !== selectedPatient.id ? p : {
+      ...p, medications: p.medications.map(item => item.id === med.id ? { ...item, status } : item),
+    }));
+  };
 
   const handleOpenMedicationModal = () => {
     setMedicationForm({
@@ -226,40 +238,33 @@ function PatientsList({
     setShowMedicationModal(true);
   };
 
-  const handleSaveMedication = () => {
+  const handleSaveMedication = async () => {
     if (!selectedPatient) return;
 
     // اعتبارسنجی
     if (!medicationForm.name.trim()) {
-      alert("لطفاً نام دارو را وارد کنید.");
+      notify("لطفاً نام دارو را وارد کنید.");
       return;
     }
     if (!medicationForm.dosage.trim()) {
-      alert("لطفاً دوز دارو را وارد کنید.");
+      notify("لطفاً دوز دارو را وارد کنید.");
       return;
     }
     if (!medicationForm.frequency.trim()) {
-      alert("لطفاً نحوه‌ی مصرف را وارد کنید.");
+      notify("لطفاً نحوه‌ی مصرف را وارد کنید.");
       return;
     }
     if (!medicationForm.startDate) {
-      alert("لطفاً تاریخ شروع را انتخاب کنید.");
+      notify("لطفاً تاریخ شروع را انتخاب کنید.");
       return;
     }
     if (!medicationForm.prescribedBy.trim()) {
-      alert("لطفاً نام تجویزکننده را وارد کنید.");
+      notify("لطفاً نام تجویزکننده را وارد کنید.");
       return;
     }
 
     // ===== ساخت آبجکت دارو =====
-    const currentMeds = selectedPatient.medications || [];
-    const newId =
-      currentMeds.length > 0
-        ? Math.max(...currentMeds.map((m) => m.id)) + 1
-        : 1;
-
     const newMedication = {
-      id: newId,
       name: medicationForm.name.trim(),
       dosage: medicationForm.dosage.trim(),
       frequency: medicationForm.frequency.trim(),
@@ -273,7 +278,7 @@ function PatientsList({
     };
 
     // ===== آپدیت patient =====
-    setPatients((prev) =>
+    if (await setPatients((prev) =>
       prev.map((p) =>
         p.id === selectedPatient.id
           ? {
@@ -282,63 +287,12 @@ function PatientsList({
             }
           : p,
       ),
-    );
+    ) === false) return;
 
     setShowMedicationModal(false);
-    alert("دارو با موفقیت اضافه شد.");
+    notify("دارو با موفقیت اضافه شد.");
   };
 
-  const handleOpenPatientModal = () => {
-    setPatientForm({
-      name: "",
-      phone: "",
-      email: "",
-      gender: "male",
-      birthDate: "",
-      address: "",
-      emergencyContact: "",
-      emergencyRelation: "",
-    });
-    setShowPatientModal(true);
-  };
-
-  const handleSavePatient = () => {
-    // اعتبارسنجی
-    if (!patientForm.name.trim()) {
-      alert("لطفاً نام بیمار را وارد کنید.");
-      return;
-    }
-    if (!patientForm.phone.trim()) {
-      alert("لطفاً شماره تماس را وارد کنید.");
-      return;
-    }
-
-    // ===== id جدید =====
-    const maxId =
-      patients.length > 0 ? Math.max(...patients.map((p) => p.id)) : 100;
-    const newId = maxId + 1;
-
-    const newPatient = {
-      id: newId,
-      name: patientForm.name.trim(),
-      phone: patientForm.phone.trim(),
-      email: patientForm.email.trim(),
-      gender: patientForm.gender,
-      birthDate: patientForm.birthDate.trim(),
-      joinDate: toPersianDigits(moment().format("jYYYY/jMM/jDD")),
-      status: "active",
-      emergencyContact: patientForm.emergencyContact.trim(),
-      emergencyRelation: patientForm.emergencyRelation.trim(),
-      address: patientForm.address.trim(),
-      doctorNotes: "",
-      doctorNotesUpdatedAt: null,
-      medications: [],
-    };
-
-    setPatients((prev) => [...prev, newPatient]);
-    setShowPatientModal(false);
-    alert(`بیمار ${newPatient.name} با موفقیت اضافه شد.`);
-  };
 
   // ==========================================
   // رندر تب‌ها
@@ -360,24 +314,23 @@ function PatientsList({
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
           <h2>بیماران من</h2>
-          <p>لیست بیماران و پرونده‌های آنها</p>
+          {!selectedPatient && <p>برای دیدن پرونده، نام بیمار را انتخاب کنید.</p>}
         </div>
-        <button className={styles.newBtn} onClick={handleOpenPatientModal}>
-          <FaPlus /> افزودن بیمار
-        </button>
       </div>
 
       {/* ===== Split Layout ===== */}
       <div className={styles.patientsLayout}>
         <div
           className={`${styles.patientSidebar} ${
-            selectedPatientId ? styles.sidebarHiddenMobile : ""
+            selectedPatient ? styles.sidebarHiddenMobile : ""
           }`}
         >
           {/* جستجو */}
           <div className={styles.patientSearchBox}>
+            <FiSearch />
             <input
               type="text"
+              aria-label="جستجو در بیماران"
               className={styles.patientSearchInput}
               placeholder="جستجو در بیماران..."
               value={searchQuery}
@@ -416,9 +369,10 @@ function PatientsList({
                     className={`${styles.patientListItem} ${
                       isSelected ? styles.patientListItemActive : ""
                     }`}
-                    onClick={() => handleSelectPatient(patient.id)}
+                    aria-pressed={isSelected}
+                    onClick={event => handleSelectPatient(patient.id, event.currentTarget)}
                   >
-                    <div className={styles.patientListAvatar}>👤</div>
+                    <div className={styles.patientListAvatar}><FiUser /></div>
                     <div className={styles.patientListInfo}>
                       <span className={styles.patientListName}>
                         {patient.name}
@@ -445,19 +399,19 @@ function PatientsList({
               {/* دکمه بستن (فقط موبایل) */}
               <button
                 className={styles.patientRecordCloseBtn}
+                ref={returnButton}
                 onClick={handleCloseRecord}
-                title="بازگشت به لیست"
+                aria-label="بازگشت به لیست"
               >
-                ←
+                <FiArrowRight />
               </button>
 
-              <div className={styles.patientRecordAvatar}>👤</div>
+              <div className={styles.patientRecordAvatar}><FiUser /></div>
 
               <div className={styles.patientRecordHeaderInfo}>
                 <h3>{selectedPatient.name}</h3>
                 <div className={styles.patientRecordMeta}>
-                  <span>شماره تماس: {selectedPatient.phone}</span>
-                  <span>•</span>
+                  {selectedPatient.phone && <span><bdi dir="ltr">{toPersianDigits(selectedPatient.phone)}</bdi> · </span>}
                   <span>{toPersianDigits(patientStats.total)} جلسه</span>
                 </div>
               </div>
@@ -471,17 +425,16 @@ function PatientsList({
                   className={`${styles.patientRecordTab} ${
                     activeTab === tab.id ? styles.patientRecordTabActive : ""
                   }`}
+                  aria-pressed={activeTab === tab.id}
                   onClick={() => setActiveTab(tab.id)}
                 >
-                  <span className={styles.patientRecordTabLabel}>
-                    {tab.label}
-                  </span>
+                  {tab.label}
                 </button>
               ))}
             </div>
 
             {/* محتوای تب */}
-            <div className={styles.patientRecordContent}>
+            <div key={selectedPatient.id + activeTab} className={styles.patientRecordContent}>
               {/* ===== تب 1: اطلاعات فردی ===== */}
               {activeTab === "info" && (
                 <div className={styles.patientInfoTab}>
@@ -493,12 +446,12 @@ function PatientsList({
                     <div className={styles.infoItem}>
                       <label>جنسیت</label>
                       <p>
-                        {selectedPatient.gender === "male" ? "آقا" : "خانم"}
+                        {selectedPatient.gender === "male" ? "آقا" : selectedPatient.gender === "female" ? "خانم" : "—"}
                       </p>
                     </div>
                     <div className={styles.infoItem}>
                       <label>شماره تماس</label>
-                      <p>{selectedPatient.phone}</p>
+                      <p>{selectedPatient.phone ? toPersianDigits(selectedPatient.phone) : "—"}</p>
                     </div>
                     <div className={styles.infoItem}>
                       <label>ایمیل</label>
@@ -510,7 +463,7 @@ function PatientsList({
                     </div>
                     <div className={styles.infoItem}>
                       <label>تاریخ عضویت</label>
-                      <p>{selectedPatient.joinDate}</p>
+                      <p>{selectedPatient.joinDate || "—"}</p>
                     </div>
                     <div className={styles.infoItemFull}>
                       <label>آدرس</label>
@@ -640,6 +593,10 @@ function PatientsList({
                                 <label>تجویزکننده</label>
                                 <p>{med.prescribedBy}</p>
                               </div>
+                              {med.status === "active" && <div className={styles.medicationItemFull}>
+                                <button className={styles.btnAddMedication} onClick={() => changeMedication(med, "completed")}>ثبت اتمام دوره</button>
+                                <button className={styles.btnAddMedication} onClick={() => changeMedication(med, "stopped")}>ثبت قطع مصرف</button>
+                              </div>}
                               {med.notes && (
                                 <div className={styles.medicationItemFull}>
                                   <label>توضیحات</label>
@@ -714,7 +671,7 @@ function PatientsList({
                         const displayStatus = getDisplayStatus(appointment);
                         const isCompleted = displayStatus === "completed";
                         const isCancelled = displayStatus === "cancelled";
-                        const isNoShow = displayStatus === "no-show";
+                        const isNoShow = displayStatus === "no-show" || displayStatus === "legacy-no-show";
 
                         return (
                           <div
@@ -746,13 +703,7 @@ function PatientsList({
                                         : styles.statusInfo
                                 }`}
                               >
-                                {isCompleted && "برگزار شده"}
-                                {isCancelled && "کنسل شده"}
-                                {isNoShow && "برگزار نشده"}
-                                {!isCompleted &&
-                                  !isCancelled &&
-                                  !isNoShow &&
-                                  getDisplayStatusInfo(displayStatus).label}
+                                {getDisplayStatusInfo(displayStatus).label}
                               </span>
                             </div>
 
@@ -996,16 +947,16 @@ function PatientsList({
           </div>
         ) : (
           <div className={styles.patientRecordEmpty}>
-            {/* <span className={styles.patientRecordEmptyIcon}>👈</span> */}
+            <FiFolder />
             <h3>یک بیمار را انتخاب کنید</h3>
-            <p>برای مشاهده‌ی پرونده، روی نام بیمار کلیک کنید.</p>
+
           </div>
         )}
       </div>
 
       {/* ===== مودال یادداشت جلسه ===== */}
       {showNoteModal && selectedAppointmentForNote && (
-        <div className={styles.modalOverlay}>
+        <DialogOverlay label="یادداشت جلسه" className={styles.modalOverlay}>
           <div className={styles.noteModal}>
             <div className={styles.modalHeader}>
               <h3>📝 یادداشت جلسه</h3>
@@ -1076,11 +1027,11 @@ function PatientsList({
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
       {/* ===== مودال افزودن دارو ===== */}
       {showMedicationModal && selectedPatient && (
-        <div className={styles.modalOverlay}>
+        <DialogOverlay label="افزودن دارو" className={styles.modalOverlay}>
           <div className={styles.addModal}>
             <div className={styles.modalHeader}>
               <h3>افزودن دارو</h3>
@@ -1194,13 +1145,7 @@ function PatientsList({
                     type="text"
                     className={styles.formInput}
                     placeholder="نام پزشک"
-                    value={medicationForm.prescribedBy}
-                    onChange={(e) =>
-                      setMedicationForm((prev) => ({
-                        ...prev,
-                        prescribedBy: e.target.value,
-                      }))
-                    }
+                    value={medicationForm.prescribedBy} readOnly
                   />
                 </div>
                 <div className={styles.formGroup}>
@@ -1255,184 +1200,24 @@ function PatientsList({
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
 
-      {/* ===== مودال افزودن بیمار ===== */}
-      {showPatientModal && (
-        <div className={styles.modalOverlay}>
-          <div className={styles.addModal}>
-            <div className={styles.modalHeader}>
-              <h3>👤 افزودن بیمار جدید</h3>
-              <button
-                className={styles.modalClose}
-                onClick={() => setShowPatientModal(false)}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className={styles.modalBody}>
-              {/* نام و جنسیت */}
-              <div className={styles.formRow}>
-                <div className={styles.formGroup}>
-                  <label>نام و نام خانوادگی *</label>
-                  <input
-                    type="text"
-                    className={styles.formInput}
-                    placeholder="مثلاً: احمد محمدی"
-                    value={patientForm.name}
-                    onChange={(e) =>
-                      setPatientForm((prev) => ({
-                        ...prev,
-                        name: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-                <div className={styles.formGroup}>
-                  <label>جنسیت</label>
-                  <select
-                    className={styles.formSelect}
-                    value={patientForm.gender}
-                    onChange={(e) =>
-                      setPatientForm((prev) => ({
-                        ...prev,
-                        gender: e.target.value,
-                      }))
-                    }
-                  >
-                    <option value="male">آقا</option>
-                    <option value="female">خانم</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* تماس و ایمیل */}
-              <div className={styles.formRow}>
-                <div className={styles.formGroup}>
-                  <label>شماره تماس *</label>
-                  <input
-                    type="text"
-                    className={styles.formInput}
-                    placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-                    value={patientForm.phone}
-                    onChange={(e) =>
-                      setPatientForm((prev) => ({
-                        ...prev,
-                        phone: e.target.value,
-                      }))
-                    }
-                    dir="ltr"
-                  />
-                </div>
-                <div className={styles.formGroup}>
-                  <label>ایمیل (اختیاری)</label>
-                  <input
-                    type="email"
-                    className={styles.formInput}
-                    placeholder="example@email.com"
-                    value={patientForm.email}
-                    onChange={(e) =>
-                      setPatientForm((prev) => ({
-                        ...prev,
-                        email: e.target.value,
-                      }))
-                    }
-                    dir="ltr"
-                  />
-                </div>
-              </div>
-
-              {/* تاریخ تولد */}
-              <div className={styles.formGroup}>
-                <label>تاریخ تولد (اختیاری)</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  placeholder="۱۳۷۵/۰۳/۱۵"
-                  value={patientForm.birthDate}
-                  onChange={(e) =>
-                    setPatientForm((prev) => ({
-                      ...prev,
-                      birthDate: e.target.value,
-                    }))
-                  }
-                />
-              </div>
-
-              {/* آدرس */}
-              <div className={styles.formGroup}>
-                <label>آدرس (اختیاری)</label>
-                <textarea
-                  className={styles.formInput}
-                  placeholder="آدرس محل سکونت"
-                  value={patientForm.address}
-                  onChange={(e) =>
-                    setPatientForm((prev) => ({
-                      ...prev,
-                      address: e.target.value,
-                    }))
-                  }
-                  rows="2"
-                />
-              </div>
-
-              {/* تماس اضطراری */}
-              <div className={styles.formRow}>
-                <div className={styles.formGroup}>
-                  <label>تماس اضطراری (اختیاری)</label>
-                  <input
-                    type="text"
-                    className={styles.formInput}
-                    placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-                    value={patientForm.emergencyContact}
-                    onChange={(e) =>
-                      setPatientForm((prev) => ({
-                        ...prev,
-                        emergencyContact: e.target.value,
-                      }))
-                    }
-                    dir="ltr"
-                  />
-                </div>
-                <div className={styles.formGroup}>
-                  <label>نسبت</label>
-                  <input
-                    type="text"
-                    className={styles.formInput}
-                    placeholder="مثلاً: همسر"
-                    value={patientForm.emergencyRelation}
-                    onChange={(e) =>
-                      setPatientForm((prev) => ({
-                        ...prev,
-                        emergencyRelation: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className={styles.modalFooter}>
-              <button
-                className={styles.btnCancelModal}
-                onClick={() => setShowPatientModal(false)}
-              >
-                انصراف
-              </button>
-              <button
-                className={styles.btnConfirmModal}
-                onClick={handleSavePatient}
-              >
-                افزودن بیمار
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
+
+PatientsList.propTypes = {
+  patients: PropTypes.arrayOf(patientShape).isRequired,
+  setPatients: PropTypes.func.isRequired,
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  moment: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getDisplayStatusInfo: PropTypes.func.isRequired,
+  doctorName: PropTypes.string,
+};
 
 export default PatientsList;

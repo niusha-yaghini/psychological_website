@@ -1,4 +1,9 @@
-import React, { useState, useMemo } from "react";
+import FilterTabs from "../../../../components/Dashboard/FilterTabs";
+import { FiUser } from "react-icons/fi";
+import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
+import { appointmentShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useState, useMemo, useCallback } from "react";
 import styles from "./FinancialView.module.css";
 
 import {
@@ -32,21 +37,21 @@ function FinancialView({
   // DATE HELPERS
   // ============================================
   // ساخت ابتدای یک ماه شمسی
-  const getJalaliMonthStart = (year, month) => {
+  const getJalaliMonthStart = useCallback((year, month) => {
     const absoluteMonth = year * 12 + (month - 1);
 
     const targetYear = Math.floor(absoluteMonth / 12);
     const targetMonth = (absoluteMonth % 12) + 1;
 
-    return moment(
+    return moment.utc(
       `${targetYear}/${String(targetMonth).padStart(2, "0")}/01`,
       "jYYYY/jMM/jDD",
     ).startOf("day");
-  };
+  }, [moment]);
 
   // محاسبه بازه انتخاب‌شده
   const periodBounds = useMemo(() => {
-    const now = moment();
+    const now = moment.utc(clinicWallTime());
 
     switch (dateRange) {
       case "thisWeek": {
@@ -80,11 +85,11 @@ function FinancialView({
       case "thisYear": {
         const targetYear = now.jYear() + periodOffset;
 
-        const start = moment(`${targetYear}/01/01`, "jYYYY/jMM/jDD").startOf(
+        const start = moment.utc(`${targetYear}/01/01`, "jYYYY/jMM/jDD").startOf(
           "day",
         );
 
-        const end = moment(`${targetYear + 1}/01/01`, "jYYYY/jMM/jDD").startOf(
+        const end = moment.utc(`${targetYear + 1}/01/01`, "jYYYY/jMM/jDD").startOf(
           "day",
         );
 
@@ -98,7 +103,7 @@ function FinancialView({
       default:
         return null;
     }
-  }, [dateRange, periodOffset, moment]);
+  }, [dateRange, periodOffset, moment, getJalaliMonthStart]);
 
   // عنوان بازه انتخاب‌شده
   const periodTitle = useMemo(() => {
@@ -152,7 +157,7 @@ function FinancialView({
   // MONTHLY / WEEKLY / DAILY REVENUE CHART
   // ============================================
   const monthlyRevenue = useMemo(() => {
-    const appointmentsWithDates = completedAppointments
+    const appointmentsWithDates = completedAppointments.filter(item => item.isPaid)
       .map((appointment) => ({
         appointment,
         date: getAppointmentMoment(appointment),
@@ -168,7 +173,7 @@ function FinancialView({
 
         if (!isInRange) return sum;
 
-        return sum + (Number(item.appointment.price) || 0);
+        return sum + (Number(item.appointment.paidAmount ?? item.appointment.price) || 0);
       }, 0);
     };
 
@@ -254,7 +259,7 @@ function FinancialView({
         });
       }
 
-      monthlyData.get(key).revenue += Number(appointment.price) || 0;
+      monthlyData.get(key).revenue += Number(appointment.paidAmount ?? appointment.price) || 0;
     });
 
     return Array.from(monthlyData.values()).sort(
@@ -262,6 +267,7 @@ function FinancialView({
     );
   }, [
     completedAppointments,
+    getJalaliMonthStart,
     dateRange,
     periodBounds,
     getAppointmentMoment,
@@ -337,7 +343,7 @@ function FinancialView({
     ).length;
 
     const noShow = filteredByRange.filter(
-      (appointment) => getDisplayStatus(appointment) === "no-show",
+      (appointment) => ["no-show", "legacy-no-show"].includes(getDisplayStatus(appointment)),
     ).length;
 
     const cancelled = filteredByRange.filter(
@@ -348,12 +354,12 @@ function FinancialView({
       const status = getDisplayStatus(appointment);
 
       return (
-        status === "pending" || status === "confirmed" || status === "ongoing"
+        status === "confirmed" || status === "ongoing"
       );
     }).length;
 
-    const totalRevenue = completedAppointments.reduce(
-      (sum, appointment) => sum + (Number(appointment.price) || 0),
+    const totalRevenue = completedAppointments.filter(item => item.isPaid).reduce(
+      (sum, appointment) => sum + (Number(appointment.paidAmount ?? appointment.price) || 0),
       0,
     );
 
@@ -396,7 +402,7 @@ function FinancialView({
               ...item,
               isPaid: !item.isPaid,
               paidAt: !item.isPaid
-                ? toPersianDigits(moment().format("jYYYY/jMM/jDD"))
+                ? toPersianDigits(moment.utc(clinicWallTime()).format("jYYYY/jMM/jDD"))
                 : null,
             }
           : item,
@@ -439,12 +445,13 @@ function FinancialView({
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
           <h2>مالی</h2>
-          <p>گزارش درآمد و وضعیت پرداخت جلسات</p>
+          <p>درآمد بر اساس جلسات برگزارشده محاسبه می‌شود.</p>
         </div>
 
         <div className={styles.financialRangeFilter}>
           <select
             className={styles.formSelect}
+            aria-label="بازه گزارش مالی"
             value={dateRange}
             onChange={(e) => handleRangeChange(e.target.value)}
           >
@@ -458,9 +465,7 @@ function FinancialView({
 
       {/* ===== FINANCIAL STATISTICS ===== */}
       <div className={styles.financialStatsGrid}>
-        <div
-          className={`${styles.financialStatCard} ${styles.finStatCompleted}`}
-        >
+        <div className={styles.financialStatCard}>
           <div className={styles.finStatContent}>
             <span className={styles.finStatNumber}>
               {toPersianDigits(stats.completed)}
@@ -469,7 +474,7 @@ function FinancialView({
           </div>
         </div>
 
-        <div className={`${styles.financialStatCard} ${styles.finStatNoShow}`}>
+        <div className={styles.financialStatCard}>
           <div className={styles.finStatContent}>
             <span className={styles.finStatNumber}>
               {toPersianDigits(stats.noShow + stats.cancelled)}
@@ -478,7 +483,7 @@ function FinancialView({
           </div>
         </div>
 
-        <div className={`${styles.financialStatCard} ${styles.finStatPending}`}>
+        <div className={styles.financialStatCard}>
           <div className={styles.finStatContent}>
             <span className={styles.finStatNumber}>
               {toPersianDigits(stats.pending)}
@@ -795,59 +800,16 @@ function FinancialView({
         )}
       </div>
 
-      {/* ===== FINANCIAL HINT ===== */}
-      <div className={styles.financialHint}>
-        <p>
-          درآمد فقط از جلسات <strong>برگزار شده</strong> محاسبه می‌شود. برای هر
-          جلسه، وضعیت پرداخت بیمار را تایید کنید.
-        </p>
-      </div>
-
       {/* ===== TRANSACTIONS ===== */}
 
       <div className={styles.financialTransactionsSection}>
         <div className={styles.financialTransHeader}>
-          <div>
-            <h3>تراکنش‌ها</h3>
-
-            <p className={styles.financialTransSubtitle}>
-              {toPersianDigits(paidCount)} پرداخت شده •{" "}
-              {toPersianDigits(unpaidCount)} پرداخت نشده
-            </p>
-          </div>
-
-          {/* Payment Filters */}
-
-          <div className={styles.financialFilterTabs}>
-            <button
-              className={`${styles.financialFilterTab} ${
-                paymentFilter === "all" ? styles.financialFilterTabActive : ""
-              }`}
-              onClick={() => setPaymentFilter("all")}
-            >
-              همه ({toPersianDigits(transactions.length)})
-            </button>
-
-            <button
-              className={`${styles.financialFilterTab} ${
-                paymentFilter === "paid" ? styles.financialFilterTabActive : ""
-              }`}
-              onClick={() => setPaymentFilter("paid")}
-            >
-              پرداخت شده ({toPersianDigits(paidCount)})
-            </button>
-
-            <button
-              className={`${styles.financialFilterTab} ${
-                paymentFilter === "unpaid"
-                  ? styles.financialFilterTabActive
-                  : ""
-              }`}
-              onClick={() => setPaymentFilter("unpaid")}
-            >
-              پرداخت نشده ({toPersianDigits(unpaidCount)})
-            </button>
-          </div>
+          <h3>تراکنش‌ها</h3>
+          <FilterTabs label="وضعیت پرداخت" value={paymentFilter} onChange={setPaymentFilter} options={[
+            { id: "all", label: "همه", count: completedAppointments.length },
+            { id: "paid", label: "پرداخت شده", count: paidCount },
+            { id: "unpaid", label: "پرداخت نشده", count: unpaidCount },
+          ]} />
         </div>
 
         {/* Transaction List */}
@@ -878,7 +840,7 @@ function FinancialView({
                 {/* Patient */}
 
                 <div className={styles.finTransPatient}>
-                  <span className={styles.finTransAvatar}>👤</span>
+                  <span className={styles.finTransAvatar}><FiUser /></span>
 
                   <div>
                     <span className={styles.finTransName}>
@@ -903,7 +865,7 @@ function FinancialView({
 
                 <div className={styles.finTransAmount}>
                   {toPersianDigits(
-                    (Number(appointment.price) || 0).toLocaleString("en-US"),
+                    (Number(appointment.paidAmount ?? appointment.price) || 0).toLocaleString("en-US"),
                   )}
 
                   <span className={styles.finTransAmountUnit}>تومان</span>
@@ -918,9 +880,11 @@ function FinancialView({
                         ? styles.finTransPayBtnPaid
                         : styles.finTransPayBtnUnpaid
                     }`}
+                    disabled={appointment.paymentLocked}
                     onClick={() => handleTogglePaid(appointment)}
                     title={
-                      appointment.isPaid ? "لغو تایید پرداخت" : "تایید پرداخت"
+                      appointment.paymentLocked ? "وضعیت پرداخت توسط سامانه تعیین می‌شود" :
+                        appointment.isPaid ? "لغو تایید پرداخت" : "تایید پرداخت"
                     }
                   >
                     {appointment.isPaid ? "پرداخت شده" : "پرداخت نشده"}
@@ -939,5 +903,14 @@ function FinancialView({
     </div>
   );
 }
+
+FinancialView.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  moment: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+};
 
 export default FinancialView;

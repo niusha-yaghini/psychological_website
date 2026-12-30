@@ -1,10 +1,16 @@
-import React, { useState, useMemo } from "react";
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import DialogOverlay from "../../../../components/DialogOverlay";
+import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
+import { appointmentShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useLayoutEffect, useRef, useState, useMemo } from "react";
 import styles from "./CalendarView.module.css";
 
 // ============================================
 // COMPONENT: Calendar View (Weekly)
 // ============================================
 function CalendarView({
+  onAppointments,
   appointments,
   moment,
   toEnglishDigits,
@@ -15,6 +21,7 @@ function CalendarView({
   // ===== State ها =====
   const [weekOffset, setWeekOffset] = useState(0); // 0 = این هفته
   const [selectedAppointment, setSelectedAppointment] = useState(null);
+  const calendar = useRef(null);
 
   // ===== ساعت‌های تقویم (۸:۰۰ تا ۲۱:۳۰) =====
   const CALENDAR_HOURS = useMemo(() => {
@@ -27,11 +34,11 @@ function CalendarView({
   }, []);
 
   // ===== روزهای هفته =====
+  const todayJalali = moment.utc(clinicWallTime()).format("jYYYY/jMM/jDD");
   const weekDays = useMemo(() => {
-    const todayJalali = moment().format("jYYYY/jMM/jDD");
     const [y, m, d] = toEnglishDigits(todayJalali).split("/").map(Number);
 
-    const todayDate = moment(`${y}/${m}/${d}`, "jYYYY/jMM/jDD");
+    const todayDate = moment.utc(`${y}/${m}/${d}`, "jYYYY/jMM/jDD");
 
     // ===== تبدیل روز هفته میلادی به ترتیب ایرانی =====
     const gregorianDayOfWeek = todayDate.day();
@@ -70,7 +77,16 @@ function CalendarView({
     }
 
     return days;
-  }, [weekOffset]);
+  }, [weekOffset, moment, toEnglishDigits, toPersianDigits, todayJalali]);
+
+  useLayoutEffect(() => {
+    const grid = calendar.current;
+    const today = grid.querySelector('[aria-current="date"]');
+    grid.scrollLeft = 0;
+    if (!today || grid.scrollWidth <= grid.clientWidth) return;
+    const cell = today.getBoundingClientRect();
+    grid.scrollLeft = cell.left + cell.width / 2 - grid.getBoundingClientRect().left - grid.clientWidth / 2;
+  }, [weekDays]);
 
   // ===== بازه‌ی نمایش هفته =====
   const weekRangeLabel = useMemo(() => {
@@ -90,19 +106,19 @@ function CalendarView({
     });
 
     return map;
-  }, [appointments, weekDays]);
+  }, [appointments, weekDays, toPersianDigits]);
 
   // ===== گرفتن رنگ بر اساس وضعیت =====
   const getStatusColorClass = (appointment) => {
     const displayStatus = getDisplayStatus(appointment);
 
-    if (displayStatus === "cancelled" || displayStatus === "no-show") {
+    if (["cancelled", "legacy-no-show", "legacy-pending"].includes(displayStatus)) {
       return styles.calendarCellCancelled;
     }
     if (displayStatus === "completed") {
       return styles.calendarCellCompleted;
     }
-    if (displayStatus === "pending") {
+    if (["awaiting-confirmation", "no-show"].includes(displayStatus)) {
       return styles.calendarCellPending;
     }
     // confirmed یا ongoing یا awaiting-confirmation
@@ -151,7 +167,7 @@ function CalendarView({
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
           <h2>تقویم من</h2>
-          <p>نمای کلی جلسات هفتگی</p>
+          <p>برای لغو یا ثبت نتیجه، به <button onClick={onAppointments}>نوبت‌ها</button> بروید.</p>
         </div>
 
         {/* ناوبری هفته */}
@@ -159,19 +175,19 @@ function CalendarView({
           <button
             className={styles.calendarNavBtn}
             onClick={() => setWeekOffset(weekOffset - 1)}
-            title="هفته قبل"
+            aria-label="هفته قبل" title="هفته قبل"
           >
-            ‹
+            <FiChevronRight />
           </button>
 
-          <span className={styles.calendarWeekLabel}>{weekRangeLabel}</span>
+          <span className={styles.calendarWeekLabel}>{toPersianDigits(weekRangeLabel)}</span>
 
           <button
             className={styles.calendarNavBtn}
             onClick={() => setWeekOffset(weekOffset + 1)}
-            title="هفته بعد"
+            aria-label="هفته بعد" title="هفته بعد"
           >
-            ›
+            <FiChevronLeft />
           </button>
 
           {weekOffset !== 0 && (
@@ -183,15 +199,6 @@ function CalendarView({
             </button>
           )}
         </div>
-      </div>
-
-      {/* ===== راهنما ===== */}
-      <div className={styles.calendarHint}>
-        {/* <span className={styles.calendarHintIcon}>💡</span> */}
-        <p>
-          برای مدیریت نوبت‌ها (تأیید، لغو، افزودن) به بخش{" "}
-          <strong>«نوبت‌ها»</strong> بروید.
-        </p>
       </div>
 
       {/* ===== راهنمای رنگ‌ها ===== */}
@@ -206,7 +213,7 @@ function CalendarView({
           <span
             className={`${styles.legendDot} ${styles.legendPending}`}
           ></span>
-          در انتظار
+          در انتظار ثبت انجام
         </span>
         <span className={styles.calendarLegendItem}>
           <span
@@ -223,7 +230,7 @@ function CalendarView({
       </div>
 
       {/* ===== گرید تقویم ===== */}
-      <div className={styles.calendarWrapper}>
+      <div ref={calendar} className={styles.calendarWrapper} role="region" aria-label="تقویم هفتگی" tabIndex={0}>
         <div className={styles.calendarGrid}>
           {/* ===== ردیف هدر (روزها) ===== */}
           <div className={styles.calendarHeaderRow}>
@@ -231,6 +238,7 @@ function CalendarView({
             {weekDays.map((day) => (
               <div
                 key={day.date}
+                aria-current={day.isToday ? "date" : undefined}
                 className={`${styles.calendarDayHeader} ${
                   day.isToday ? styles.calendarDayHeaderToday : ""
                 }`}
@@ -247,7 +255,7 @@ function CalendarView({
             <div className={styles.calendarTimeColumn}>
               {CALENDAR_HOURS.map((hour) => (
                 <div key={hour} className={styles.calendarTimeCell}>
-                  {hour.endsWith(":۰۰") ? hour : ""}
+                  {hour.endsWith(":۰۰") ? toPersianDigits(hour) : ""}
                 </div>
               ))}
             </div>
@@ -273,7 +281,7 @@ function CalendarView({
                         const colorClass = getStatusColorClass(appointment);
 
                         return (
-                          <div
+                          <button
                             key={appointment.id}
                             className={`${styles.calendarEvent} ${colorClass}`}
                             style={{ top: `${top}px`, height: `${height}px` }}
@@ -288,7 +296,7 @@ function CalendarView({
                                   appointment.time.split(" - ")[0],
                               )}
                             </span>
-                          </div>
+                          </button>
                         );
                       },
                     )}
@@ -328,7 +336,7 @@ function CalendarAppointmentModal({
   const statusInfo = getDisplayStatusInfo(displayStatus);
 
   return (
-    <div className={styles.modalOverlay} onClick={onClose}>
+    <DialogOverlay label="جزئیات جلسه" className={styles.modalOverlay} onClick={onClose}>
       <div
         className={styles.calendarAppointmentModal}
         onClick={(e) => e.stopPropagation()}
@@ -381,7 +389,7 @@ function CalendarAppointmentModal({
               className={`${styles.calendarModalStatus} ${
                 displayStatus === "confirmed"
                   ? styles.statusConfirmed
-                  : displayStatus === "pending"
+                  : ["awaiting-confirmation", "no-show"].includes(displayStatus)
                     ? styles.statusPending
                     : displayStatus === "completed"
                       ? styles.statusCompleted
@@ -406,8 +414,26 @@ function CalendarAppointmentModal({
           </button>
         </div>
       </div>
-    </div>
+    </DialogOverlay>
   );
 }
+
+CalendarView.propTypes = {
+  onAppointments: PropTypes.func.isRequired,
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  moment: PropTypes.func.isRequired,
+  toEnglishDigits: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getDisplayStatusInfo: PropTypes.func.isRequired,
+};
+
+CalendarAppointmentModal.propTypes = {
+  appointment: appointmentShape.isRequired,
+  onClose: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getDisplayStatusInfo: PropTypes.func.isRequired,
+};
 
 export default CalendarView;

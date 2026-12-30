@@ -1,0 +1,81 @@
+import {useState} from "react";
+import {Link} from "react-router-dom";
+import PropTypes from "prop-types";
+import {FiUsers,FiSearch,FiHeart,FiArrowLeft,FiStar,FiBriefcase} from "react-icons/fi";
+import {number,mediaUrl,matches} from "./content";
+import s from "./Library.module.css";
+
+function DoctorCard({doctor,home}){
+  const [failed,setFailed] = useState(false);
+  const image = mediaUrl(doctor.image);
+  const initials = doctor.fullName.trim().split(/\s+/).slice(-2).map(word=>word[0]).join(" ");
+  return <article className={s.doctor}>
+    <div className={s.intro}>
+      <div className={s.portrait} aria-hidden="true">
+        {image && !failed ? <img src={image} alt="" onError={()=>setFailed(true)}/> : initials}
+      </div>
+      <div><h3>{doctor.fullName}</h3><p>{doctor.specialty}</p></div>
+    </div>
+    <div className={s.meta}>
+      {doctor.experienceYears>0 && <span><FiBriefcase/>{number(doctor.experienceYears)} سال تجربه</span>}
+      {image?.startsWith("/images/preview/") && <span>پروفایل آزمایشی</span>}
+      {doctor.ratingCount>0 && <span><FiStar/>{number(doctor.averageRating)} از ۵ ({number(doctor.ratingCount)} امتیاز)</span>}
+    </div>
+    {doctor.bio && <p className={home?s.shortBio:s.bio}>{doctor.bio}</p>}
+    {doctor.pricePerHour>0 && <div className={s.cost}>جلسهٔ ۶۰ دقیقه‌ای <strong>{number(doctor.pricePerHour)} <small>تومان</small></strong></div>}
+  </article>;
+}
+DoctorCard.propTypes={doctor:PropTypes.object.isRequired,home:PropTypes.bool};
+
+export default function Doctors({items,home}){
+  const [query,setQuery]=useState("");
+  const [order,setOrder]=useState("name");
+  const [specialty,setSpecialty]=useState("");
+  const specialties=[...new Set(items.map(d=>d.specialty).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa"));
+  const visible=items.filter(d=>typeof d?.fullName==="string" && (!specialty || d.specialty===specialty) && matches({title:d.fullName,tags:[d.specialty]},query));
+  visible.sort((a,b)=>order==="experience"?b.experienceYears-a.experienceYears:
+    order==="price"?(a.pricePerHour||Infinity)-(b.pricePerHour||Infinity):a.fullName.localeCompare(b.fullName,"fa"));
+  return <section id="doctors" className={home?s.strip:s.page}>
+    <div className={s.wrap}>
+      {home ? <div className={s.heading}>
+        <h2>روان‌شناسان <em>روان‌کوک</em></h2>
+        <Link to="/doctors">دیدن همه <FiArrowLeft/></Link>
+      </div> : <>
+        <header className={s.directoryHero}>
+          <div className={s.scene}>
+            <img src="/images/Landing_Background/consultation.webp" alt="" />
+          </div>
+          <div className={s.lead}>
+            <span className={s.kicker}><FiHeart/> همراه شما در مسیر درمان</span>
+            <h1>روان‌شناسان <em>روان‌کوک</em></h1>
+            <p>با رویکرد و تجربهٔ هر روان‌شناس آشنا شوید و کسی را پیدا کنید که با نیاز شما هم‌خوانی دارد.</p>
+            <label className={s.search}><FiSearch/><input type="search" aria-label="جست‌وجوی روان‌شناس"
+              placeholder="جست‌وجوی نام یا تخصص" value={query} onChange={e=>setQuery(e.target.value)} /></label>
+          </div>
+        </header>
+        <div className={s.tools}>
+          <h2 aria-live="polite">روان‌شناسان <span className={s.count}>({number(visible.length)})</span></h2>
+          <div className={s.filters}>
+          <select value={specialty} aria-label="حوزهٔ تخصصی" onChange={e=>setSpecialty(e.target.value)}>
+            <option value="">همهٔ تخصص‌ها</option>
+            {specialties.map(value=><option key={value}>{value}</option>)}
+          </select>
+          <select value={order} aria-label="مرتب‌سازی روان‌شناسان" onChange={e=>setOrder(e.target.value)}>
+            <option value="name">به ترتیب نام</option>
+            <option value="experience">بیشترین تجربه</option>
+            <option value="price">کمترین هزینه</option>
+          </select>
+          </div>
+        </div>
+      </>}
+      {visible.length ? <div className={s.grid}>
+        {(home?visible.slice(0,3):visible).map(doctor=><DoctorCard key={doctor.id} doctor={doctor} home={home}/>)}
+      </div> : <div className={s.noDoctors} role="status">
+        <FiUsers/>
+        {query || specialty ? <>نتیجه‌ای برای این جست‌وجو پیدا نشد. <button onClick={()=>{setQuery("");setSpecialty("")}}>پاک کردن جست‌وجو</button></>
+          : "در حال حاضر پروفایلی برای نمایش عمومی وجود ندارد."}
+      </div>}
+    </div>
+  </section>;
+}
+Doctors.propTypes={home:PropTypes.bool,items:PropTypes.array.isRequired};

@@ -1,0 +1,2 @@
+.notice { position:fixed; z-index:100000; inset-block-end:1rem; inset-inline:1rem; margin:auto; width:fit-content; max-width: min(32rem,calc(100vw - 2rem)); display:flex; gap:.75rem; align-items:center; padding:.8rem 1rem; color:white; background:#163f50; border-radius:.85rem; box-shadow:0 8px 32px #12233140; line-height:1.9; overflow-wrap:anywhere; }
+.notice button { color:white; font-size:1.4rem; background:transparent; border:none; cursor:pointer; min-width:32px; }

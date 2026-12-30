@@ -1,5 +1,13 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import DialogOverlay from "../../../../components/DialogOverlay";
+import { notify } from "../../../../components/notify";
+import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
+import { appointmentShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { canCancelAppointment } from "../../../../demo/appointmentLifecycle";
+import { useState, useEffect } from "react";
+import moment from "moment-jalaali";
 import styles from "./Sessions.module.css";
+import FilterTabs from "../../../../components/Dashboard/FilterTabs";
 
 // ============================================
 // COMPONENT: Sessions Content
@@ -8,6 +16,7 @@ import styles from "./Sessions.module.css";
 function SessionsManagement({
   appointments,
   setAppointments,
+  changeAppointmentStatus,
   getDisplayStatus,
   getAppointmentMoment,
   isSessionOngoing,
@@ -46,17 +55,16 @@ function SessionsManagement({
   };
 
   // ===== ثبت نظر =====
-  const handleSubmitReview = () => {
+  const handleSubmitReview = async () => {
     if (!rating) {
-      alert("لطفاً امتیاز خود را انتخاب کنید.");
+      notify("لطفاً امتیاز خود را انتخاب کنید.");
       return;
     }
 
     setIsSubmitting(true);
 
-    // ===== شبیه‌سازی ارسال به سرور =====
-    setTimeout(() => {
-      setAppointments((prev) =>
+    try {
+      if (await setAppointments((prev) =>
         prev.map((item) =>
           item.id === selectedSession.id
             ? {
@@ -66,7 +74,7 @@ function SessionsManagement({
                   id: Date.now(),
                   rating: rating,
                   comment: comment.trim() || "", // ← خالی قبول میشه
-                  date: toPersianDigits(moment().format("jYYYY/jMM/jDD")),
+                  date: toPersianDigits(moment.utc(clinicWallTime()).format("jYYYY/jMM/jDD")),
                   doctorId: item.doctorId,
                   doctorName: item.doctor,
                   isApproved: false,
@@ -74,122 +82,67 @@ function SessionsManagement({
               }
             : item,
         ),
-      );
+      ) === false) return;
 
-      setIsSubmitting(false);
-      alert("نظر شما با موفقیت ثبت شد و پس از تأیید نمایش داده می‌شود.");
+      notify("نظر شما ثبت شد.");
       handleCloseReviewModal();
-    }, 1500);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  // ============================================
-  // فیلتر کردن جلسات
-  // ============================================
-  // ===== جلسات پیش‌رو (شامل در حال برگزاری) =====
+  const [, setClockTick] = useState(0);
+  const now = moment.utc(clinicWallTime());
+
   const upcomingSessions = appointments
-    .filter((app) => {
-      const displayStatus = getDisplayStatus(app);
+    .filter((appointment) => getDisplayStatus(appointment, now) === "confirmed")
+    .map((session) => ({ session, start: getAppointmentMoment(session) }))
+    .filter(({ session, start }) => {
+      if (!start.isValid()) return true;
 
-      // جلساتی که تأیید شده و هنوز تموم نشدن
-      if (displayStatus !== "confirmed") return false;
-
-      const startMoment = getAppointmentMoment(app);
-      if (!startMoment.isValid()) return false;
-
-      const now = moment();
-      const durationMinutes = (app.duration || 1) * 60;
-      const endMoment = startMoment.clone().add(durationMinutes, "minutes");
-
-      // اگه هنوز تموم نشده (چه شروع نشده، چه در حال برگزاری)
-      return now.isBefore(endMoment);
+      const end = start.clone().add((session.duration || 1) * 60, "minutes");
+      return now.isBefore(end);
     })
     .sort((a, b) => {
-      const momentA = getAppointmentMoment(a);
-      const momentB = getAppointmentMoment(b);
-      return momentA - momentB; // نزدیک‌ترین اول
+      const aTime = a.start.isValid() ? a.start.valueOf() : Infinity;
+      const bTime = b.start.isValid() ? b.start.valueOf() : Infinity;
+      return aTime === bTime ? 0 : aTime - bTime;
     });
 
-  // ===== تاریخچه (completed) =====
   const pastSessions = appointments
-    .filter((app) => app.status === "completed")
+    .filter((appointment) => appointment.status === "completed")
+    .map((session) => ({ session, start: getAppointmentMoment(session) }))
     .sort((a, b) => {
-      const momentA = getAppointmentMoment(a);
-      const momentB = getAppointmentMoment(b);
-      return momentB - momentA; // جدیدترین اول
+      const aTime = a.start.isValid() ? a.start.valueOf() : -Infinity;
+      const bTime = b.start.isValid() ? b.start.valueOf() : -Infinity;
+      return aTime === bTime ? 0 : bTime - aTime;
     });
 
-  // ===== جلسه بعدی =====
-  // const nextSession = upcomingSessions[0] || null;
-  const nextSession = upcomingSessions[0] || null;
-  const isNextOngoing = nextSession ? isSessionOngoing(nextSession) : false;
-
-  // ============================================
-  // تایمر شمارش معکوس
-  // ============================================
-  const [timeLeft, setTimeLeft] = useState(null);
+  const next = upcomingSessions.find(({ start }) => start.isValid());
+  const nextSession = next?.session;
+  const isNextOngoing = nextSession ? isSessionOngoing(nextSession, now) : false;
+  const meetingLink = nextSession?.meetingLink;
+  const canJoin = isNextOngoing && /^https?:\/\/[^\s]+$/i.test(meetingLink ?? "");
+  const hasNextSession = Boolean(nextSession);
 
   useEffect(() => {
-    if (!nextSession) return;
+    if (!hasNextSession) return;
 
-    const targetMoment = getAppointmentMoment(nextSession);
-    if (!targetMoment.isValid()) return;
-
-    const updateTimer = () => {
-      const now = moment();
-      const diff = targetMoment.diff(now, "seconds");
-
-      // ===== اگه جلسه شروع شده یا در حال برگزاریه =====
-      if (diff <= 0) {
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-        return true; // ← همچنان تایمر رو آپدیت کن (برای تشخیص پایان جلسه)
-      }
-
-      const days = Math.floor(diff / (60 * 60 * 24));
-      const hours = Math.floor((diff % (60 * 60 * 24)) / (60 * 60));
-      const minutes = Math.floor((diff % (60 * 60)) / 60);
-      const seconds = diff % 60;
-
-      setTimeLeft({ days, hours, minutes, seconds });
-      return true;
-    };
-
-    updateTimer();
-    const interval = setInterval(() => {
-      if (!updateTimer()) {
-        clearInterval(interval);
-      }
-    }, 1000);
-
+    const interval = setInterval(() => setClockTick((tick) => tick + 1), 1000);
     return () => clearInterval(interval);
-  }, [nextSession?.id]);
+  }, [hasNextSession]);
 
-  // ============================================
-  // توابع کمکی
-  // ============================================
-
-  // ===== بررسی امکان لغو =====
-  const canCancelSession = (appointment) => {
-    const displayStatus = getDisplayStatus(appointment);
-    if (displayStatus !== "confirmed") return false;
-
-    const appointmentMoment = getAppointmentMoment(appointment);
-    if (!appointmentMoment.isValid()) return false;
-
-    const diffHours = appointmentMoment.diff(moment(), "hours", true);
-    return diffHours >= 24;
+  const secondsUntilStart = next
+    ? Math.max(0, Math.ceil(next.start.diff(now) / 1000))
+    : 0;
+  const timeLeft = {
+    days: Math.floor(secondsUntilStart / 86400),
+    hours: Math.floor((secondsUntilStart % 86400) / 3600),
+    minutes: Math.floor((secondsUntilStart % 3600) / 60),
+    seconds: secondsUntilStart % 60,
   };
 
-  // ===== بررسی "لغو غیرفعال" =====
-  const isCancelDisabledSession = (appointment) => {
-    const displayStatus = getDisplayStatus(appointment);
-    if (displayStatus !== "confirmed") return false;
-
-    const appointmentMoment = getAppointmentMoment(appointment);
-    if (!appointmentMoment.isValid()) return false;
-
-    const diffHours = appointmentMoment.diff(moment(), "hours", true);
-    return diffHours < 24 && diffHours > 0;
-  };
+  const canCancelSession = (appointment) => canCancelAppointment(appointment, "patient");
 
   // ===== باز کردن مودال لغو =====
   const handleCancelSession = (appointment) => {
@@ -199,26 +152,30 @@ function SessionsManagement({
   };
 
   // ===== تأیید لغو =====
-  const confirmCancelSession = () => {
-    if (!selectedAppointmentId) return;
-
-    setAppointments((prev) =>
-      prev.map((item) =>
-        item.id === selectedAppointmentId
-          ? {
-              ...item,
-              status: "cancelled",
-              cancelledBy: "user",
-              cancelReason: cancelReason.trim() || "بدون دلیل",
-            }
-          : item,
-      ),
+  const confirmCancelSession = async () => {
+    const selectedAppointment = appointments.find(
+      (item) => item.id === selectedAppointmentId,
     );
+
+    if (
+      !selectedAppointment ||
+      !canCancelSession(selectedAppointment)
+    ) {
+      setShowCancelModal(false);
+      setSelectedAppointmentId(null);
+      setCancelReason("");
+      notify("لغو این جلسه دیگر امکان‌پذیر نیست. زمان و وضعیت نوبت را بررسی کنید.");
+      return;
+    }
+
+    if (!await changeAppointmentStatus(
+      selectedAppointmentId, "confirmed", "cancelled", cancelReason.trim() || null,
+    )) return;
 
     setShowCancelModal(false);
     setSelectedAppointmentId(null);
     setCancelReason("");
-    alert("جلسه با موفقیت لغو شد.");
+    notify("جلسه با موفقیت لغو شد.");
   };
 
   // ============================================
@@ -232,40 +189,12 @@ function SessionsManagement({
           <h2>جلسات آنلاین</h2>
           <p>مدیریت و شرکت در جلسات مجازی</p>
         </div>
-        <div className={styles.sessionStats}>
-          <span className={styles.statItem}>
-            <span className={styles.statNumber}>{upcomingSessions.length}</span>
-            <span className={styles.statLabel}>جلسه پیش‌رو</span>
-          </span>
-          <span className={styles.statDivider}>|</span>
-          <span className={styles.statItem}>
-            <span className={styles.statNumber}>{pastSessions.length}</span>
-            <span className={styles.statLabel}>جلسه برگزار شده</span>
-          </span>
-        </div>
       </div>
 
-      {/* تب‌ها */}
-      <div className={styles.filterTabs}>
-        <button
-          className={`${styles.filterTab} ${
-            activeTab === "upcoming" ? styles.active : ""
-          }`}
-          onClick={() => setActiveTab("upcoming")}
-        >
-          جلسات پیش‌رو &nbsp;
-          <span className={styles.filterCount}>{upcomingSessions.length}</span>
-        </button>
-        <button
-          className={`${styles.filterTab} ${
-            activeTab === "past" ? styles.active : ""
-          }`}
-          onClick={() => setActiveTab("past")}
-        >
-          تاریخچه جلسات &nbsp;
-          <span className={styles.filterCount}>{pastSessions.length}</span>
-        </button>
-      </div>
+      <FilterTabs label="زمان جلسات" value={activeTab} onChange={setActiveTab} options={[
+        { id: "upcoming", label: "جلسات پیش‌رو", count: upcomingSessions.length },
+        { id: "past", label: "تاریخچه جلسات", count: pastSessions.length },
+      ]} />
 
       {/* لیست جلسات */}
       <div className={styles.sessionsList}>
@@ -285,68 +214,55 @@ function SessionsManagement({
               <div className={styles.nextSessionTime}>
                 <span>{nextSession.date}</span>
                 <span>•</span>
-                <span>{nextSession.time}</span>
+                <bdi dir="ltr">{nextSession.time || nextSession.startTime}</bdi>
               </div>
             </div>
 
             <div className={styles.nextSessionTimerEnterContainer}>
-              {/* <a
-                href="https://meet.google.com/cnt-rxmj-hoh"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${styles.btnNextSession} ${
-                  isNextOngoing ? styles.btnNextSessionOngoing : ""
-                }`}
-              >
-                {isNextOngoing ? "🚀 ورود به جلسه" : "ورود به جلسه"}
-                <span>→</span>
-              </a> */}
-              {isNextOngoing ? (
+              {canJoin ? (
                 <a
-                  href="https://meet.google.com/cnt-rxmj-hoh"
+                  href={meetingLink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`${styles.btnNextSession} ${styles.btnNextSessionOngoing}`}
                 >
                   ورود به جلسه
-                  <span>→</span>
+                  <span>←</span>
                 </a>
               ) : (
                 <button
                   className={styles.btnNextSessionDisabled}
                   disabled
-                  title="در زمان برگزاری جلسه فعال می‌شود"
+                  title={isNextOngoing
+                    ? "لینک جلسه هنوز ثبت نشده است"
+                    : "در زمان برگزاری جلسه فعال می‌شود"}
                 >
                   ورود به جلسه
-                  <span>→</span>
+                  <span>←</span>
                 </button>
               )}
 
-              {timeLeft && (
+              {!isNextOngoing && (
                 <div className={styles.nextSessionTimer}>
-                  <span className={styles.timerLabel}>
-                    {isNextOngoing
-                      ? "جلسه در حال برگزاری است."
-                      : "زمان تا شروع:"}
-                  </span>
+                  <span className={styles.timerLabel}>تا شروع جلسه</span>
                   <div className={styles.timerDigits}>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.seconds).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.seconds).padStart(2, "0"))}
                       <span className={styles.timerUnit}>ثانیه</span>
                     </span>
                     <span className={styles.timerSeparator}>:</span>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.minutes).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.minutes).padStart(2, "0"))}
                       <span className={styles.timerUnit}>دقیقه</span>
                     </span>
                     <span className={styles.timerSeparator}>:</span>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.hours).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.hours).padStart(2, "0"))}
                       <span className={styles.timerUnit}>ساعت</span>
                     </span>
                     <span className={styles.timerSeparator}>:</span>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.days).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.days).padStart(2, "0"))}
                       <span className={styles.timerUnit}>روز</span>
                     </span>
                   </div>
@@ -359,12 +275,13 @@ function SessionsManagement({
         {/* ===== لیست جلسات پیش‌رو ===== */}
         {activeTab === "upcoming" &&
           (upcomingSessions.length > 0 ? (
-            upcomingSessions.map((session) => {
+            upcomingSessions.map(({ session, start }) => {
               // جلسه بعدی رو توی کارت ویژه نشون دادیم، اینجا رد کن
               if (nextSession && session.id === nextSession.id) return null;
 
+              const hasValidTime = start.isValid();
               const canCancel = canCancelSession(session);
-              const isDisabled = isCancelDisabledSession(session);
+              const isDisabled = !hasValidTime || now.isBefore(start);
 
               return (
                 <div key={session.id} className={styles.sessionCard}>
@@ -390,11 +307,15 @@ function SessionsManagement({
                   <div className={styles.sessionDetails}>
                     <div className={styles.sessionMeta}>
                       <div className={styles.metaGroup}>
-                        <span>{session.date}</span>
+                        <span>{hasValidTime ? session.date : "تاریخ نامشخص"}</span>
                       </div>
                       <span>•</span>
                       <div className={styles.metaGroup}>
-                        <span>{session.time}</span>
+                        <span>
+                          {hasValidTime
+                            ? <bdi dir="ltr">{session.time || session.startTime}</bdi>
+                            : "ساعت نامشخص"}
+                        </span>
                       </div>
                       <span>•</span>
                       <div className={styles.metaGroup}>
@@ -414,7 +335,9 @@ function SessionsManagement({
                       </button>
                     ) : isDisabled ? (
                       <button className={styles.btnCancelDisabled} disabled>
-                        لغو غیرفعال (کمتر از ۲۴ ساعت)
+                        {hasValidTime
+                          ? "لغو غیرفعال (۲۴ ساعت یا کمتر)"
+                          : "لغو غیرفعال (زمان جلسه نامشخص است)"}
                       </button>
                     ) : null}
                   </div>
@@ -425,14 +348,14 @@ function SessionsManagement({
             <div className={styles.emptyState}>
               <span className={styles.emptyIcon}>🎥</span>
               <h3>هیچ جلسه پیش‌رویی ندارید</h3>
-              <p>برای رزرو جلسه، به بخش "نوبت‌های من" بروید.</p>
+              <p>برای رزرو جلسه، به بخش «نوبت‌های من» بروید.</p>
             </div>
           ))}
 
         {/* ===== لیست تاریخچه جلسات ===== */}
         {activeTab === "past" &&
           (pastSessions.length > 0 ? (
-            pastSessions.map((session) => (
+            pastSessions.map(({ session, start }) => (
               <div key={session.id} className={styles.sessionCard}>
                 {/* هدر کارت */}
                 <div className={styles.sessionCardHeader}>
@@ -454,11 +377,15 @@ function SessionsManagement({
                 <div className={styles.sessionDetails}>
                   <div className={styles.sessionMeta}>
                     <div className={styles.metaGroup}>
-                      <span>{session.date}</span>
+                      <span>{start.isValid() ? session.date : "تاریخ نامشخص"}</span>
                     </div>
                     <span>•</span>
                     <div className={styles.metaGroup}>
-                      <span>{session.time}</span>
+                      <span>
+                        {start.isValid()
+                          ? <bdi dir="ltr">{session.time || session.startTime}</bdi>
+                          : "ساعت نامشخص"}
+                      </span>
                     </div>
                     <span>•</span>
                     <div className={styles.metaGroup}>
@@ -469,14 +396,13 @@ function SessionsManagement({
 
                 {/* دکمه‌های اکشن */}
                 <div className={styles.sessionActions}>
-                  <button className={styles.btnViewRecord}>
-                    📹 مشاهده ضبط جلسه
-                  </button>
+                  <span>ضبط جلسه در دسترس نیست.</span>
 
                   {/* ===== دکمه ثبت نظر ===== */}
                   {session.hasReview ? (
                     <span className={styles.reviewSubmitted}>
-                      نظر شما ثبت شد.
+                      {{ PENDING: "نظر شما در انتظار بررسی است.", APPROVED: "نظر شما تأیید شد.",
+                        REJECTED: "نظر شما تأیید نشد." }[session.reviewStatus] || "امتیاز شما ثبت شد."}
                     </span>
                   ) : (
                     <button
@@ -500,7 +426,7 @@ function SessionsManagement({
 
       {/* ===== مودال لغو ===== */}
       {showCancelModal && (
-        <div className={styles.modalOverlay}>
+        <DialogOverlay label="لغو نوبت" className={styles.modalOverlay}>
           <div className={styles.cancelModal}>
             <div className={styles.modalHeader}>
               <h3>لغو نوبت</h3>
@@ -543,12 +469,12 @@ function SessionsManagement({
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
 
       {/* ===== مودال ثبت نظر ===== */}
       {showReviewModal && selectedSession && (
-        <div className={styles.modalOverlay}>
+        <DialogOverlay label="ثبت نظر" className={styles.modalOverlay}>
           <div className={styles.reviewModal}>
             {/* هدر */}
             <div className={styles.modalHeader}>
@@ -620,7 +546,7 @@ function SessionsManagement({
 
               {/* یادداشت */}
               <p className={styles.reviewNote}>
-                نظر شما پس از تأیید در صفحه اصلی سایت نمایش داده می‌شود.
+                متن نظر برای بررسی ثبت می‌شود و در صفحه عمومی نمایش داده نمی‌شود.
               </p>
             </div>
 
@@ -651,10 +577,18 @@ function SessionsManagement({
               </button>
             </div>
           </div>
-        </div>
+        </DialogOverlay>
       )}
     </div>
   );
 }
+
+SessionsManagement.propTypes = {
+  appointments: PropTypes.arrayOf(appointmentShape).isRequired,
+  setAppointments: PropTypes.func.isRequired,
+  getDisplayStatus: PropTypes.func.isRequired,
+  getAppointmentMoment: PropTypes.func.isRequired,
+  isSessionOngoing: PropTypes.func.isRequired,
+  toPersianDigits: PropTypes.func.isRequired, changeAppointmentStatus: PropTypes.func.isRequired };
 
 export default SessionsManagement;

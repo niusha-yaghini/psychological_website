@@ -1,11 +1,15 @@
-import React, { useState } from "react";
+import { toPersianDigits as fa } from "../../../../utils/digits";
+import { notify } from "../../../../components/notify";
+import { patientProfileShape } from "../../../../demo/propTypes";
+import PropTypes from "prop-types";
+import { useState } from "react";
 import styles from "./PatientProfile.module.css";
 
 // ============================================
 // COMPONENT: Patient Profile
 // ============================================
 
-function PatientProfile({ profileData, userAvatar }) {
+function PatientProfile({ profileData, onSave }) {
   const [isEditing, setIsEditing] = useState(false);
 
   const [formData, setFormData] = useState(profileData.formData);
@@ -21,11 +25,11 @@ function PatientProfile({ profileData, userAvatar }) {
   };
 
   // ===== ذخیره تغییرات =====
-  const handleSave = () => {
+  const handleSave = async () => {
     // ذخیره اطلاعات
-    console.log("اطلاعات ذخیره شد:", formData);
+    if (await onSave(formData) === false) return;
     setIsEditing(false);
-    alert("اطلاعات با موفقیت ذخیره شد.");
+    notify("اطلاعات با موفقیت ذخیره شد.");
   };
 
   return (
@@ -38,7 +42,7 @@ function PatientProfile({ profileData, userAvatar }) {
         </div>
         <button
           className={styles.editProfileBtn}
-          onClick={() => setIsEditing(!isEditing)}
+          onClick={() => { setFormData(profileData.formData); setIsEditing(!isEditing); }}
         >
           {isEditing ? "✕ لغو" : "ویرایش پروفایل"}
         </button>
@@ -50,12 +54,7 @@ function PatientProfile({ profileData, userAvatar }) {
         <div className={styles.profileHeader}>
           <div className={styles.profileAvatarSection}>
             <div className={styles.profileAvatar}>
-              <img src={userAvatar} alt="پروفایل" />
-              {isEditing && (
-                <button className={styles.changeAvatarBtn}>
-                  {/* <span>📷</span> */}
-                </button>
-              )}
+              <span aria-hidden="true">{formData.firstName?.[0]} {formData.lastName?.[0]}</span>
             </div>
             <div className={styles.profileBadge}>
               <span className={styles.badgeDot}></span>
@@ -98,14 +97,14 @@ function PatientProfile({ profileData, userAvatar }) {
             <div className={styles.profileQuickStats}>
               <div className={styles.quickStat}>
                 <span className={styles.quickStatNumber}>
-                  {userStats.totalSessions}
+                  {fa(userStats.totalSessions)}
                 </span>
                 <span className={styles.quickStatLabel}>جلسات</span>
               </div>
               <div className={styles.quickStatDivider}></div>
               <div className={styles.quickStat}>
                 <span className={styles.quickStatNumber}>
-                  {userStats.completedExercises}/{userStats.totalExercises}
+                  {fa(userStats.completedExercises)} از {fa(userStats.totalExercises)}
                 </span>
                 <span className={styles.quickStatLabel}>تمارین</span>
               </div>
@@ -175,7 +174,7 @@ function PatientProfile({ profileData, userAvatar }) {
                   )}
                 </div>
                 <div className={styles.infoItem}>
-                  <label>شماره موبایل</label>
+                  <label>شماره تماس (جدا از شماره ورود)</label>
                   {isEditing ? (
                     <input
                       type="text"
@@ -319,7 +318,7 @@ function PatientProfile({ profileData, userAvatar }) {
                   </button>
                   <button
                     className={styles.cancelBtn}
-                    onClick={() => setIsEditing(false)}
+                    onClick={() => { setFormData(profileData.formData); setIsEditing(false); }}
                   >
                     ✕ انصراف
                   </button>
@@ -333,9 +332,9 @@ function PatientProfile({ profileData, userAvatar }) {
             <div className={styles.medicalTab}>
               <div className={styles.medicalCard}>
                 <div className={styles.medicalItem}>
-                  <span className={styles.medicalLabel}>روانشناس معالج</span>
+                  <span className={styles.medicalLabel}>روانشناسان جلسات</span>
                   <span className={styles.medicalValue}>
-                    {medicalInfo.therapist}
+                    {medicalInfo.doctors || "—"}
                   </span>
                 </div>
                 <div className={styles.medicalItem}>
@@ -370,11 +369,20 @@ function PatientProfile({ profileData, userAvatar }) {
                 </div>
               </div>
 
+              {profileData.medicationHistory?.length > 0 && <section aria-label="سوابق دارویی">
+                <h3>سوابق دارویی</h3>
+                {profileData.medicationHistory.map(med => <article key={med.id} className={styles.medicalCard}>
+                  <h4>{med.name} · {{ active: "فعال", stopped: "قطع شده", completed: "دوره کامل شده" }[med.status]}</h4>
+                  <p>{med.dosage} · {med.frequency}</p>
+                  <p>تجویزکننده {med.prescribedBy}</p>
+                  <p>از {med.startDate}{med.endDate && " تا " + med.endDate}</p>
+                </article>)}
+              </section>}
               <div className={styles.medicalActions}>
-                <button className={styles.btnMedical}>
+                <button disabled title="برای دریافت گزارش با کلینیک تماس بگیرید" className={styles.btnMedical}>
                   درخواست گزارش درمانی
                 </button>
-                <button className={styles.btnMedicalSecondary}>
+                <button disabled title="نیازمند تعیین مجوز اشتراک‌گذاری" className={styles.btnMedicalSecondary}>
                   اشتراک‌گذاری با پزشک
                 </button>
               </div>
@@ -385,5 +393,10 @@ function PatientProfile({ profileData, userAvatar }) {
     </div>
   );
 }
+
+PatientProfile.propTypes = {
+  profileData: patientProfileShape.isRequired,
+  onSave: PropTypes.func.isRequired,
+};
 
 export default PatientProfile;
