@@ -136,4 +136,4 @@ New booking and cancellation notifications target both appointment participants.
 
 ## 8. Related documentation
 
-Keep this file beside `backend/prisma/seed.ts` as the operational explanation of Seed ownership. See [AGENTS.md](../../AGENTS.md) for runtime architecture and [the roadmap](../../DEVELOPMENT_ROADMAP.md#4-verification-record) for verification evidence.
+Keep this file beside `backend/prisma/seed.ts` as the operational explanation of Seed ownership. See [AGENTS.md](../../AGENTS.md) for runtime architecture and [README.md](../../README.md#repeatable-checks) for verification instructions.

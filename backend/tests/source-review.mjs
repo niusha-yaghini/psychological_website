@@ -65,8 +65,7 @@ const sourceFiles=all.filter(file=>/\.(css|sql|md|prisma|html|json|toml|example|
 const bytes=sourceFiles.reduce((sum,file)=>sum+statSync(file).size,0);
 console.error(JSON.stringify({files:all.length,sourceFiles:sourceFiles.length,bytes,modules:modules.length,controls:controls.length,cycles,unresolved,empty,large:headings,external:[...external]},null,2));
 if(process.argv.includes("--matrix")){
-  console.log("# UI control inventory\n\nGenerated from JSX by backend/tests/source-review.mjs. See FINAL_PROJECT_AUDIT.md for scope, contracts and executed evidence by feature. Each row represents a source location, including conditional and repeated controls. Event bindings are static evidence only. Table paths are relative to frontend/src.\n\n| Location | Kind | Label or selector | Binding excerpt | Availability |\n|---|---|---|---|---|");
+  console.log("# UI control inventory\n\nGenerated from JSX by backend/tests/source-review.mjs. See README.md for verification instructions. Each row represents a source location, including conditional and repeated controls. Event bindings are static evidence only. Table paths are relative to frontend/src.\n\n| Location | Kind | Label or selector | Binding excerpt | Availability |\n|---|---|---|---|---|");
   for(const row of controls) console.log("| "+row.map(v=>"`"+v+"`").join(" | ")+" |");
 }
 if (cycles.length || unresolved.length) process.exitCode=1;
-
