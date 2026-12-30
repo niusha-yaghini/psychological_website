@@ -5,6 +5,8 @@ import { prisma } from "../config/prisma.js";
 import { Failure } from "../middleware/errors.js";
 import { toEnglishDigits } from "../utils/clinicDates.js";
 import { digest, hash, newCode, delivery } from "../utils/otp.js";
+import { localFixedOtp } from "../config/runtime.js";
+import { limited } from "./requestLimit.js";
 import type { Prisma } from "../generated/prisma/client.js";
 
 export const phone = z.string().max(32).transform(v => toEnglishDigits(v).replace(/[\s-]/g, "")
@@ -22,11 +24,18 @@ const proof = challenge.extend({
 });
 type Proof = z.infer<typeof proof>;
 const invalid = () => new Failure(401, "INVALID_CODE", "کد نامعتبر یا منقضی شده است.");
-export const limited = () => new Failure(429, "LIMIT", "کمی صبر کنید و دوباره تلاش کنید.");
 export const lifetime = 8 * 3600_000;
 
 export async function issue(input: unknown) {
   const data=challenge.parse(input);
+  // A normal login cannot issue an admin session. Keep the training hint local.
+  if (data.purpose === "login" && localFixedOtp(process.env)) {
+    const admin = await prisma.user.findFirst({
+      where: { phone: data.phone, role: "ADMIN", adminCredential: { production: false } },
+      select: { id: true },
+    });
+    if (admin) throw new Failure(400, "LOCAL_ADMIN_LOGIN", "برای این شماره از صفحه مدیریت وارد شوید.");
+  }
   return issueChallenge(data.phone,data.purpose);
 }
 export async function issueChallenge(phone:string,purpose:string) {
@@ -40,7 +49,9 @@ export async function issueChallenge(phone:string,purpose:string) {
       VALUES (${phone}, ${purpose}, ${data.digest}, ${new Date(0)}, ${new Date(0)}, 5)
       ON DUPLICATE KEY UPDATE phone = phone`;
     const previous = await tx.otpChallenge.findUnique({ where: { phone } });
-    if (previous && +issuedAt - +previous.issuedAt < 90000) throw limited();
+    if (previous && +issuedAt - +previous.issuedAt < 90000) {
+      throw limited(new Date(+previous.issuedAt + 90000), "برای این شماره به‌تازگی کد درخواست شده است.");
+    }
     await tx.otpChallenge.update({ where: { phone }, data });
   });
   try { await delivery.send(phone, code); }

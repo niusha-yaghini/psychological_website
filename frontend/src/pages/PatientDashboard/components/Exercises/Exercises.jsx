@@ -1,5 +1,5 @@
 import { notify } from "../../../../components/notify";
-import { toEnglishDigits } from "../../../../utils/digits";
+import { toEnglishDigits, toPersianDigits as fa } from "../../../../utils/digits";
 import { appointmentShape, exerciseShape } from "../../../../demo/propTypes";
 import PropTypes from "prop-types";
 import { useState } from "react";
@@ -13,7 +13,7 @@ function ExerciseManagement({
   appointments = [],
   exerciseGroups = [],
   setExercises,
-  onReport,
+  // onReport,
 }) {
   const [selectedExercise, setSelectedExercise] = useState(null);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState(null);
@@ -67,7 +67,7 @@ function ExerciseManagement({
     const details = [
       appointment.date,
       appointment.time,
-      `${exerciseCount} تمرین`,
+      `${fa(exerciseCount)} تمرین`,
     ].filter(Boolean);
 
     return `${sessionName} · ${details.join(" · ")}`;
@@ -287,7 +287,7 @@ function ExerciseManagement({
               >
                 همه
                 <span className={styles.filterCount}>
-                  {appointmentExercises.length}
+                  {fa(appointmentExercises.length)}
                 </span>
               </button>
 
@@ -300,8 +300,8 @@ function ExerciseManagement({
                 روزانه
                 <span className={styles.filterCount}>
                   {
-                    appointmentExercises.filter((ex) => ex.type === "daily")
-                      .length
+                    fa(appointmentExercises.filter((ex) => ex.type === "daily")
+                      .length)
                   }
                 </span>
               </button>
@@ -315,8 +315,8 @@ function ExerciseManagement({
                 هفتگی
                 <span className={styles.filterCount}>
                   {
-                    appointmentExercises.filter((ex) => ex.type === "weekly")
-                      .length
+                    fa(appointmentExercises.filter((ex) => ex.type === "weekly")
+                      .length)
                   }
                 </span>
               </button>
@@ -330,9 +330,9 @@ function ExerciseManagement({
                 یک‌باره
                 <span className={styles.filterCount}>
                   {
-                    appointmentExercises.filter(
+                    fa(appointmentExercises.filter(
                       (ex) => ex.type === "one_time" || ex.type === "one-time",
-                    ).length
+                    ).length)
                   }
                 </span>
               </button>
@@ -521,7 +521,7 @@ function ExerciseManagement({
         <div className={styles.progressInfo}>
           <span className={styles.progressTitle}>پیشرفت کلی تمرین‌ها</span>
 
-          <span className={styles.progressPercentage}>{overallProgress}%</span>
+          <span className={styles.progressPercentage}>{fa(overallProgress)}٪</span>
         </div>
 
         <div className={styles.overallProgressBar}>
@@ -532,8 +532,8 @@ function ExerciseManagement({
         </div>
 
         <div className={styles.progressStats}>
-          <span>{completedCount} انجام‌شده</span>
-          <span>{remainingCount} باقی‌مانده</span>
+          <span>{fa(completedCount)} انجام‌شده</span>
+          <span>{fa(remainingCount)} باقی‌مانده</span>
         </div>
       </div>
 
@@ -542,9 +542,9 @@ function ExerciseManagement({
       ====================================== */}
 
       <div className={styles.exerciseActions}>
-        <button type="button" className={styles.btnReportProgress} onClick={onReport}>
+        {/* <button type="button" className={styles.btnReportProgress} onClick={onReport}>
           گزارش پیشرفت تمرین‌ها
-        </button>
+        </button> */}
 
         <button type="button" className={styles.btnShareProgress}
           onClick={() => notify("روان‌شناس وضعیت تمرین‌هایی را که برای شما تعیین کرده در پنل خود می‌بیند. گزارش جداگانه‌ای ارسال نشد.")}>
@@ -559,7 +559,7 @@ ExerciseManagement.propTypes = {
   appointments: PropTypes.arrayOf(appointmentShape).isRequired,
   exerciseGroups: PropTypes.arrayOf(PropTypes.shape({ appointmentId: PropTypes.number, exercises: PropTypes.arrayOf(exerciseShape) })).isRequired,
   setExercises: PropTypes.func.isRequired,
-  onReport: PropTypes.func.isRequired,
+  // onReport: PropTypes.func.isRequired,
 };
 
 export default ExerciseManagement;

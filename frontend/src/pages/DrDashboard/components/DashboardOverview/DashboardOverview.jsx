@@ -1,150 +1,122 @@
-import { appointmentShape } from "../../../../demo/propTypes";
 import PropTypes from "prop-types";
-import { useMemo } from "react";
+import { useState } from "react";
+import moment from "moment-jalaali";
+import { FiArrowLeft, FiCalendar, FiCheckSquare, FiChevronLeft, FiClock, FiMapPin, FiUsers, FiVideo } from "react-icons/fi";
+import { appointmentShape } from "../../../../demo/propTypes";
+import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
+import { toPersianDigits as fa } from "../../../../utils/digits";
 import styles from "./DashboardOverview.module.css";
 
-// ============================================
-// COMPONENT: DashboardOverview Content
-// ============================================
-function DashboardOverview({
-  appointments,
-  toPersianDigits,
-  getAppointmentMoment,
-  isAppointmentToday,
-  getStatusInfo, getDisplayStatus, setActiveTab,
-  activePatientsCount,
-  exercisesSentCount,
+const format = (ms, pattern) => fa(moment.utc(ms).format(pattern));
+const dayMs = 86_400_000;
+
+export default function DashboardOverview({
+  name, appointments, getDisplayStatus, setActiveTab, activePatientsCount, exercisesSentCount,
 }) {
-  // ===== نوبت‌های تأیید شده (آینده) =====
-  const confirmedSessions = useMemo(() => {
-    return appointments
-      .filter((a) => a.status === "confirmed")
-      .sort((a, b) => {
-        const momentA = getAppointmentMoment(a);
-        const momentB = getAppointmentMoment(b);
-        return momentA - momentB;
-      });
-  }, [appointments, getAppointmentMoment]);
+  // Clinic times are Tehran wall-clock values encoded as UTC.
+  const today = moment.utc(clinicWallTime()).startOf("day").valueOf();
+  const [selected, setSelected] = useState(null);
+  const day = selected >= today && selected < today + 7 * dayMs ? selected : today;
+  const agenda = appointments.filter(a => a.status === "confirmed")
+    .sort((a, b) => a.clinicStartMs - b.clinicStartMs);
+  const onDay = start => agenda.filter(a => a.clinicStartMs >= start && a.clinicStartMs < start + dayMs);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const start = today + i * dayMs;
+    return { start, sessions: onDay(start) };
+  });
+  const sessions = days.find(item => item.start === day).sessions;
+  const next = agenda.find(a => a.clinicStartMs >= day + dayMs);
+  const todayCount = days[0].sessions.length;
+  const stats = [
+    { label: "نوبت‌های پیش رو", count: agenda.filter(a => getDisplayStatus(a) === "confirmed").length, icon: <FiCalendar />, tab: "appointments" },
+    { label: "بیماران فعال", count: activePatientsCount, icon: <FiUsers />, tab: "patients" },
+    { label: "تمرین‌های ارسال‌شده", count: exercisesSentCount, icon: <FiCheckSquare />, tab: "exercises" },
+  ];
 
-  // ===== جلسات امروز (از بین تأییدشده‌ها) =====
-  const todaySessions = useMemo(() => {
-    return confirmedSessions.filter((s) => isAppointmentToday(s));
-  }, [confirmedSessions, isAppointmentToday]);
-
-  const stats = useMemo(() => {
-    return [
-      {
-        label: "بیماران فعال",
-        value: activePatientsCount,
-        color: "#4CAF84",
-      },
-      {
-        label: "جلسات امروز",
-        value: todaySessions.length,
-        color: "#2196F3",
-      },
-      {
-        label: "تمارین ارسال شده",
-        value: exercisesSentCount,
-        color: "#9C27B0",
-      },
-    ];
-  }, [
-    activePatientsCount,
-    exercisesSentCount,
-    todaySessions.length,
-  ]);
-
+  function renderSession(session) {
+    const status = getDisplayStatus(session);
+    const awaiting = status === "awaiting-confirmation";
+    const ongoing = status === "ongoing";
+    const canJoin = ongoing && session.isOnline && /^https:\/\//i.test(session.meetingLink ?? "");
+    return (
+      <li className={styles.session} key={session.id}>
+        <div className={styles.time}>
+          <strong>{format(session.clinicStartMs, "HH:mm")}</strong>
+          <span>{format(session.clinicEndMs, "HH:mm")}</span>
+        </div>
+        <div className={styles.person}>
+          <strong>{session.patient}</strong>
+          <span>{session.isOnline ? <><FiVideo />آنلاین</> : <><FiMapPin />حضوری</>}
+            {ongoing && <b>در حال برگزاری</b>}
+          </span>
+        </div>
+        {canJoin
+          ? <a className={styles.primary} href={session.meetingLink} target="_blank" rel="noopener noreferrer">ورود به جلسه</a>
+          : <button className={styles.manage} onClick={() => setActiveTab(
+              awaiting || !session.isOnline ? "appointments" : "sessions", session.id
+            )}>{awaiting ? "ثبت نتیجه" : "مدیریت جلسه"}<FiChevronLeft /></button>}
+      </li>
+    );
+  }
 
   return (
-    <div className={styles.dashboardContent}>
-      {/* ===== ستون راست ===== */}
-      <div className={styles.mainColumn}>
-        {/* خوش‌آمدگویی */}
-        <div className={styles.welcomeBanner}>
-          <div className={styles.welcomeText}>
-            <h2>سلام دکتر</h2>
-            <p>
-              امروز {toPersianDigits(todaySessions.length)} جلسه برنامه‌ریزی شده
-              دارید.
-            </p>
-          </div>
-        </div>
+    <div className={styles.overview}>
+      <section className={styles.welcome}>
+        <h2>سلام {name}</h2>
+        <p>{todayCount ? `امروز ${fa(todayCount)} جلسه در برنامه دارید.` : format(today, "امروز dddd، jD jMMMM jYYYY")}</p>
+        <button className={styles.primary} onClick={() => setActiveTab("calendar")}><FiCalendar />مشاهده تقویم</button>
+      </section>
 
-        {/* آمار */}
-        <div className={styles.statsGrid}>
-          {stats.map((stat, index) => (
-            <div key={index} className={styles.statCard}>
-              <div
-                className={styles.statIcon}
-                style={{ background: stat.color }}
-              ></div>
-              <div className={styles.statInfo}>
-                <span className={styles.statValue}>
-                  {toPersianDigits(stat.value)}
-                </span>
-                <span className={styles.statLabel}>{stat.label}</span>
-              </div>
-            </div>
+      <section className={styles.card} aria-label="برنامه جلسات">
+        <header>
+          <h3>برنامه جلسات</h3>
+          <button className={styles.all} onClick={() => setActiveTab("appointments")}>همه نوبت‌ها <FiArrowLeft /></button>
+        </header>
+        <div className={styles.week} role="group" aria-label="انتخاب روز">
+          {days.map(({ start, sessions }, i) => (
+            <button key={start} aria-pressed={day === start} onClick={() => setSelected(start)}
+              aria-label={`${format(start, "dddd jD jMMMM")}، ${fa(sessions.length)} جلسه`}
+              data-busy={sessions.length > 0}>
+              <span>{i === 0 ? "امروز" : format(start, "dddd")}</span>
+              <strong>{format(start, "jD")}</strong>
+            </button>
           ))}
         </div>
-
-        {/* جلسات امروز */}
-        <div className={styles.sectionCard}>
-          <div className={styles.sectionHeader}>
-            <h3>جلسات امروز</h3>
-            <span className={styles.sectionCount}>
-              {toPersianDigits(todaySessions.length)}
-            </span>
-          </div>
-
-          <div className={styles.todaySessions}>
-            {todaySessions.length > 0 ? (
-              todaySessions.map((session) => (
-                <div key={session.id} className={styles.sessionRow}>
-                  <span className={styles.sessionTime}>
-                    {toPersianDigits(
-                      session.startTime || session.time.split(" - ")[0],
-                    )}
-                  </span>
-                  <span className={styles.sessionPatient}>
-                    {session.patient}
-                  </span>
-                  <span
-                    className={`${styles.sessionStatus} ${styles[session.status]}`}
-                  >
-                    {getStatusInfo(getDisplayStatus(session)).label}
-                  </span>
-                  {getDisplayStatus(session) === "ongoing" && session.isOnline && /^https:\/\//i.test(session.meetingLink ?? "") ?
-                    <a className={styles.sessionAction} href={session.meetingLink} target="_blank" rel="noopener noreferrer">ورود به جلسه</a> :
-                    <button className={styles.sessionAction} onClick={() => setActiveTab(
-                      getDisplayStatus(session) === "awaiting-confirmation" || !session.isOnline ? "appointments" : "sessions"
-                    )}>{getDisplayStatus(session) === "awaiting-confirmation" ? "ثبت نتیجه" : "مدیریت جلسه"}</button>}
-                </div>
-              ))
-            ) : (
-              <div className={styles.emptyState}>
-                هیچ جلسه‌ای برای امروز وجود ندارد.
-              </div>
-            )}
-          </div>
+        <div aria-live="polite">
+          {sessions.length ? (
+            <>
+              <p className={styles.date}>{format(day, "dddd، jD jMMMM")}</p>
+              <ul>{sessions.map(renderSession)}</ul>
+            </>
+          ) : (
+            <>
+              <p className={styles.empty}><FiClock />{format(day, "dddd jD jMMMM")} جلسه‌ای ندارید.</p>
+              {next && <>
+                <p className={styles.date}>جلسه بعدی · {format(next.clinicStartMs, "dddd، jD jMMMM")}</p>
+                <ul>{renderSession(next)}</ul>
+              </>}
+            </>
+          )}
         </div>
-      </div>
+      </section>
 
+      <section className={styles.card}>
+        <header><h3>در یک نگاه</h3></header>
+        {stats.map(item => (
+          <button className={styles.stat} key={item.tab} onClick={() => setActiveTab(item.tab)}>
+            <span>{item.icon}</span>{item.label}<strong>{fa(item.count)}</strong><FiChevronLeft />
+          </button>
+        ))}
+      </section>
     </div>
   );
 }
 
 DashboardOverview.propTypes = {
+  name: PropTypes.string.isRequired,
   appointments: PropTypes.arrayOf(appointmentShape).isRequired,
-  toPersianDigits: PropTypes.func.isRequired,
-  getAppointmentMoment: PropTypes.func.isRequired,
-  isAppointmentToday: PropTypes.func.isRequired,
-    getStatusInfo: PropTypes.func.isRequired,
   getDisplayStatus: PropTypes.func.isRequired,
   setActiveTab: PropTypes.func.isRequired,
   activePatientsCount: PropTypes.number.isRequired,
   exercisesSentCount: PropTypes.number.isRequired,
 };
-
-export default DashboardOverview;

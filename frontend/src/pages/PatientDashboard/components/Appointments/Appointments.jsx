@@ -7,6 +7,7 @@ import { bookingSlotShape, appointmentShape, doctorShape } from "../../../../dem
 import { slotsForClinician } from "../../../../demo/bookingAvailability";
 import { useState, useEffect, useRef } from "react";
 import styles from "./Appointments.module.css";
+import FilterTabs from "../../../../components/Dashboard/FilterTabs";
 
 import moment from "moment-jalaali";
 moment.loadPersian({
@@ -20,7 +21,7 @@ moment.loadPersian({
 // COMPONENT: Appointments Content
 // ============================================
 function AppointmentsManagement({
-  payments = [],
+  initialView,
   appointments,
   setAppointments,
   changeAppointmentStatus,
@@ -42,8 +43,8 @@ function AppointmentsManagement({
     toEnglishDigits,
   } = helpers;
 
-  const [activeFilter, setActiveFilter] = useState("all");
-  const [showModal, setShowModal] = useState(false);
+  const [activeFilter, setActiveFilter] = useState(initialView === "book" ? "all" : initialView ?? "all");
+  const [showModal, setShowModal] = useState(initialView === "book");
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState(null);
   const [cancelReason, setCancelReason] = useState("");
@@ -116,20 +117,13 @@ function AppointmentsManagement({
     return timeA - timeB;
   });
 
-  const getFilteredAppointments = () => {
-    if (activeFilter === "all") return sortedAppointments;
-
-    if (activeFilter === "not-completed") {
-      return sortedAppointments.filter((item) => isNotCompleted(item));
-    }
-
-    return sortedAppointments.filter((item) => {
-      const displayStatus = getDisplayStatus(item);
-      return displayStatus === activeFilter;
-    });
+  const groups = {
+    all: sortedAppointments,
+    confirmed: sortedAppointments.filter(item => getDisplayStatus(item) === "confirmed"),
+    completed: sortedAppointments.filter(item => getDisplayStatus(item) === "completed"),
+    "not-completed": sortedAppointments.filter(isNotCompleted),
   };
-
-  const filteredAppointments = getFilteredAppointments();
+  const filteredAppointments = groups[activeFilter];
 
   const handleCancelAppointment = (appointmentId) => {
     const appointment = appointments.find((a) => a.id === appointmentId);
@@ -183,15 +177,12 @@ function AppointmentsManagement({
     if (demo) notify("نوبت پس از پرداخت نمایشی ثبت شد.");
   };
 
-  // ===== وضعیت‌ها =====
-  // اگر تایید شده باشه ولی انجام نشه => انجام نشده
-  // اگر رزرو شده اما تایید نشه و از موعدش بگذره => منقضی شده
   const filters = [
     { id: "all", label: "همه" },
     { id: "confirmed", label: "تأیید شده" },
     { id: "completed", label: "انجام شده" },
     { id: "not-completed", label: "انجام نشده" },
-  ];
+  ].map(option => ({ ...option, count: groups[option.id].length }));
 
   return (
     <div className={styles.pageContent}>
@@ -199,7 +190,7 @@ function AppointmentsManagement({
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
           <h2>نوبت‌های من</h2>
-          <p>لیست نوبت‌های رزرو شده</p>
+          <p>زمان و وضعیت نوبت‌های شما</p>
         </div>
         <button
           className={styles.newAppointmentBtn}
@@ -210,40 +201,7 @@ function AppointmentsManagement({
         </button>
       </div>
 
-      {payments.length > 0 && <details>
-        <summary>سابقه پرداخت‌های اخیر</summary>
-        {payments.map((order, index) => <p key={order.createdAt + index}>
-          {order.date} ساعت {order.time} — {formatPrice(order.amount)} تومان — {
-            ({ PAID: "پرداخت شده", FAILED: "ناموفق", REVIEW: "نیازمند پیگیری با پشتیبانی", PENDING: "در انتظار بررسی بانک" })[order.status]
-          }
-        </p>)}
-      </details>}
-
-      {/* فیلترها */}
-      <div className={styles.filterTabs}>
-        {filters.map((filter) => (
-          <button
-            key={filter.id}
-            className={`${styles.filterTab} ${
-              activeFilter === filter.id ? styles.active : ""
-            }`}
-            onClick={() => setActiveFilter(filter.id)}
-          >
-            {filter.label}
-            &nbsp;
-            <span className={styles.filterCount}>
-              {
-                sortedAppointments.filter((item) => {
-                  if (filter.id === "all") return true;
-                  if (filter.id === "not-completed")
-                    return isNotCompleted(item);
-                  return getDisplayStatus(item) === filter.id;
-                }).length
-              }
-            </span>
-          </button>
-        ))}
-      </div>
+      <FilterTabs label="وضعیت نوبت" options={filters} value={activeFilter} onChange={setActiveFilter} />
 
       {/* لیست نوبت‌ها */}
       <div className={styles.appointmentsList}>
@@ -300,7 +258,7 @@ function AppointmentsManagement({
                       </span>
                       <span className={styles.metaDivider}>•</span>
                       <span className={styles.metaItem}>
-                        {appointment.time}
+                        <bdi dir="ltr">{appointment.time}</bdi>
                       </span>
                     </div>
 
@@ -351,14 +309,8 @@ function AppointmentsManagement({
           })
         ) : (
           <div className={styles.emptyState}>
-            <h3>هیچ نوبتی در این دسته وجود ندارد</h3>
-            <p>برای شروع، اولین نوبت خود را رزرو کنید.</p>
-            <button
-              className={styles.emptyBtn}
-              onClick={() => setShowModal(true)}
-            >
-              + رزرو نوبت جدید
-            </button>
+            <h3>{appointments.length ? "نوبتی در این دسته ندارید." : "هنوز نوبتی رزرو نکرده‌اید."}</h3>
+            <p>{appointments.length ? "برای دیدن بقیه نوبت‌ها، «همه» را انتخاب کنید." : "برای انتخاب روان‌شناس و زمان جلسه، «رزرو نوبت جدید» را بزنید."}</p>
           </div>
         )}
       </div>
@@ -649,8 +601,8 @@ function NewAppointmentModal({
                       {doctor.specialty}
                     </span>
                     <div className={styles.doctorMeta}>
-                      <span>{doctor.experience}</span>
-                      <span>{doctor.rating}</span>
+                      {doctor.experience > 0 && <span>{toPersianDigits(doctor.experience)} سال تجربه</span>}
+                      {doctor.rating > 0 && <span>امتیاز {toPersianDigits(doctor.rating)}</span>}
                     </div>
                     {/* ===== قیمت ===== */}
                     <div className={styles.doctorPrice}>
@@ -975,7 +927,7 @@ NewAppointmentModal.propTypes = {
 };
 
 AppointmentsManagement.propTypes = {
-  payments: PropTypes.arrayOf(PropTypes.shape({ date: PropTypes.string, time: PropTypes.string, createdAt: PropTypes.string, amount: PropTypes.number, status: PropTypes.string })),
+  initialView: PropTypes.oneOf(["confirmed", "completed", "book"]),
   appointments: PropTypes.arrayOf(appointmentShape).isRequired,
   setAppointments: PropTypes.func.isRequired,
   doctors: PropTypes.arrayOf(doctorShape).isRequired,

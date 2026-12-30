@@ -1,3 +1,5 @@
+import FilterTabs from "../../../../components/Dashboard/FilterTabs";
+import { FiUser } from "react-icons/fi";
 import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
 import { appointmentShape } from "../../../../demo/propTypes";
 import PropTypes from "prop-types";
@@ -443,12 +445,13 @@ function FinancialView({
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
           <h2>مالی</h2>
-          <p>گزارش درآمد و وضعیت پرداخت جلسات</p>
+          <p>درآمد بر اساس جلسات برگزارشده محاسبه می‌شود.</p>
         </div>
 
         <div className={styles.financialRangeFilter}>
           <select
             className={styles.formSelect}
+            aria-label="بازه گزارش مالی"
             value={dateRange}
             onChange={(e) => handleRangeChange(e.target.value)}
           >
@@ -462,9 +465,7 @@ function FinancialView({
 
       {/* ===== FINANCIAL STATISTICS ===== */}
       <div className={styles.financialStatsGrid}>
-        <div
-          className={`${styles.financialStatCard} ${styles.finStatCompleted}`}
-        >
+        <div className={styles.financialStatCard}>
           <div className={styles.finStatContent}>
             <span className={styles.finStatNumber}>
               {toPersianDigits(stats.completed)}
@@ -473,7 +474,7 @@ function FinancialView({
           </div>
         </div>
 
-        <div className={`${styles.financialStatCard} ${styles.finStatNoShow}`}>
+        <div className={styles.financialStatCard}>
           <div className={styles.finStatContent}>
             <span className={styles.finStatNumber}>
               {toPersianDigits(stats.noShow + stats.cancelled)}
@@ -482,7 +483,7 @@ function FinancialView({
           </div>
         </div>
 
-        <div className={`${styles.financialStatCard} ${styles.finStatPending}`}>
+        <div className={styles.financialStatCard}>
           <div className={styles.finStatContent}>
             <span className={styles.finStatNumber}>
               {toPersianDigits(stats.pending)}
@@ -799,59 +800,16 @@ function FinancialView({
         )}
       </div>
 
-      {/* ===== FINANCIAL HINT ===== */}
-      <div className={styles.financialHint}>
-        <p>
-          درآمد فقط از جلسات <strong>برگزار شده</strong> محاسبه می‌شود. برای هر
-          جلسه، وضعیت پرداخت بیمار را تایید کنید.
-        </p>
-      </div>
-
       {/* ===== TRANSACTIONS ===== */}
 
       <div className={styles.financialTransactionsSection}>
         <div className={styles.financialTransHeader}>
-          <div>
-            <h3>تراکنش‌ها</h3>
-
-            <p className={styles.financialTransSubtitle}>
-              {toPersianDigits(paidCount)} پرداخت شده •{" "}
-              {toPersianDigits(unpaidCount)} پرداخت نشده
-            </p>
-          </div>
-
-          {/* Payment Filters */}
-
-          <div className={styles.financialFilterTabs}>
-            <button
-              className={`${styles.financialFilterTab} ${
-                paymentFilter === "all" ? styles.financialFilterTabActive : ""
-              }`}
-              onClick={() => setPaymentFilter("all")}
-            >
-              همه ({toPersianDigits(transactions.length)})
-            </button>
-
-            <button
-              className={`${styles.financialFilterTab} ${
-                paymentFilter === "paid" ? styles.financialFilterTabActive : ""
-              }`}
-              onClick={() => setPaymentFilter("paid")}
-            >
-              پرداخت شده ({toPersianDigits(paidCount)})
-            </button>
-
-            <button
-              className={`${styles.financialFilterTab} ${
-                paymentFilter === "unpaid"
-                  ? styles.financialFilterTabActive
-                  : ""
-              }`}
-              onClick={() => setPaymentFilter("unpaid")}
-            >
-              پرداخت نشده ({toPersianDigits(unpaidCount)})
-            </button>
-          </div>
+          <h3>تراکنش‌ها</h3>
+          <FilterTabs label="وضعیت پرداخت" value={paymentFilter} onChange={setPaymentFilter} options={[
+            { id: "all", label: "همه", count: completedAppointments.length },
+            { id: "paid", label: "پرداخت شده", count: paidCount },
+            { id: "unpaid", label: "پرداخت نشده", count: unpaidCount },
+          ]} />
         </div>
 
         {/* Transaction List */}
@@ -882,7 +840,7 @@ function FinancialView({
                 {/* Patient */}
 
                 <div className={styles.finTransPatient}>
-                  <span className={styles.finTransAvatar}>👤</span>
+                  <span className={styles.finTransAvatar}><FiUser /></span>
 
                   <div>
                     <span className={styles.finTransName}>

@@ -1,97 +1,37 @@
-/* ============================================
-   DOCTOR SETTINGS
-============================================ */
-
-/* ===== Animation ===== */
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ===== Common Styles ===== */
-
-.pageContent {
-  animation: fadeIn 0.4s ease;
-}
-
-.pageHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.headerInfo h2 {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text-dark);
-  margin: 0;
-}
-
-.headerInfo p {
-  font-size: 15px;
-  color: var(--text-muted);
-  margin: 4px 0 0;
-}
-
-/* ============================================
-   SETTINGS LIST
-============================================ */
-
+.pageContent { min-width: 0; }
+.headerInfo h2 { margin: 0; font-size: clamp(20px, 2vw, 24px); }
+.pageHeader { margin-bottom: 20px; }
 .settingsList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.settingItem {
   background: var(--white);
+  border: 1px solid var(--gray-light);
   border-radius: var(--radius);
-  padding: 16px 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   box-shadow: var(--shadow-sm);
+  padding-inline: clamp(14px, 1.7vw, 26px);
 }
-
-.settingItem span {
+.settingItem, .settingItem > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 15px;
   color: var(--text-secondary);
 }
-
-/* ===== Setting Button ===== */
-
+.settingItem { min-height: 74px; padding-block: 14px; justify-content: space-between; }
+.settingItem + .settingItem { border-top: 1px solid var(--gray-light); }
+.settingItem svg { color: var(--brand); font-size: 18px; flex-shrink: 0; }
 .settingBtn {
-  padding: 6px 20px;
-  background: transparent;
-  color: #2d7d6e;
-  border: 1.5px solid #2d7d6e;
-  border-radius: 30px;
-  font-size: 14px;
+  border: 0;
+  padding: 9px 18px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--brand);
   font-weight: 600;
+  font-size: 14px;
   cursor: pointer;
   transition: var(--transition);
-  font-family: inherit;
 }
-
-.settingBtn:hover {
-  background: #2d7d6e;
-  color: white;
-}
-
-/* ============================================
-   TOGGLE SWITCH
-============================================ */
+.settingBtn:hover, .schedule .settingBtn { color: white; background: var(--solid); }
+.settingBtn:disabled { opacity: .55; cursor: default; }
+.switch input:focus-visible + .switchSlider { outline: 3px solid var(--brand); outline-offset: 3px; }
 
 .switch {
   position: relative;
@@ -113,7 +53,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: #d5d0ca;
+  background: #a0b0ab;
   border-radius: 30px;
   transition: var(--transition);
 }
@@ -132,13 +72,48 @@
 }
 
 .switch input:checked + .switchSlider {
-  background: #2d7d6e;
+  background: var(--solid);
 }
 
 .switch input:checked + .switchSlider::after {
   transform: translateX(20px);
 }
 
-.schedule { background: var(--white); border-radius: var(--radius); padding: 16px; }
-.schedule fieldset { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px; margin-block: 12px; border: 1px solid var(--gray-light); min-width: 0; }
-.schedule input { margin-inline-end: 5px; }
+.schedule {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  background: var(--paper);
+  color: var(--text-secondary);
+}
+.schedule fieldset { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; border: none; min-width: 0; }
+.schedule legend { margin-bottom: 8px; font-weight: 600; }
+.schedule fieldset label {
+  padding: 8px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 10px;
+  background: var(--white);
+  cursor: pointer;
+}
+.schedule input { accent-color: var(--solid); }
+.schedule > label input {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--gray-light);
+  background: var(--white);
+  color: var(--text-dark);
+}
+.schedule small { font-size: 13px; }
+.schedule .settingBtn { justify-self: start; }
+@media(max-width: 480px) {
+  .settingItem > span { font-size: 14px; }
+  .schedule { padding: 12px; grid-template-columns: minmax(0,1fr); }
+  .schedule fieldset label { flex: 1 1 78px; }
+}

@@ -97,7 +97,9 @@ function PhoneVerification(props) {
       setTimer(90);
       window.setTimeout(() => inputRefs.current[0]?.focus(), 0);
     } catch (error) {
-      setError(error.message || "در حال حاضر امکان ارسال کد وجود ندارد.");
+      setError(error.code === "LOCAL_ADMIN_LOGIN"
+        ? <>{error.message} <a href="/admin">ورود به مدیریت</a></>
+        : error.message || "در حال حاضر امکان ارسال کد وجود ندارد.");
     } finally {
       setIsLoading(false);
     }

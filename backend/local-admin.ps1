@@ -1,7 +1,11 @@
 # Windows-only helper for the synthetic rk_local operator. The password stays out
 # of command arguments, source files, stdout, npm logs, and the database seed.
-[CmdletBinding()]
-param([switch]$Initialize)
+[CmdletBinding(DefaultParameterSetName='create')]
+param(
+  [Parameter(ParameterSetName='create')][switch]$Initialize,
+  [Parameter(ParameterSetName='temporary')][switch]$Temporary,
+  [Parameter(ParameterSetName='restore')][switch]$Restore
+)
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'This helper requires Windows DPAPI.' }
 if ($PSVersionTable.PSEdition -eq 'Desktop') {
@@ -12,6 +16,15 @@ $path = Join-Path $directory 'rk_local-admin.dpapi'
 if (!$Initialize) {
   $secret = Get-Content -LiteralPath $path -Raw | ForEach-Object { ConvertTo-SecureString $_.Trim() }
   try {
+    if ($Temporary -or $Restore) {
+      Push-Location $PSScriptRoot
+      try {
+        $mode = if ($Restore) { 'restore' } else { 'temporary' }
+        [System.Net.NetworkCredential]::new('', $secret).Password | node ./local-admin-password.mjs $mode
+        if ($LASTEXITCODE -ne 0) { throw 'Local password change failed.' }
+      } finally { Pop-Location }
+      return
+    }
     Set-Clipboard -Value ([System.Net.NetworkCredential]::new('', $secret).Password)
     Write-Output 'Local test administrator password copied. Clear your clipboard after use.'
   } finally { $secret.Dispose() }

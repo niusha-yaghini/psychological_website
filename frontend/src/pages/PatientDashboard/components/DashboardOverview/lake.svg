@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 260" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#d4e1d9"/><stop offset=".56" stop-color="#ffe6bd"/><stop offset="1" stop-color="#f9dfba"/>
+    </linearGradient>
+    <linearGradient id="haze">
+      <stop offset=".47" stop-color="#f8f2e3" stop-opacity="0"/><stop offset=".95" stop-color="#f8f2e3"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fffadf"/><stop offset=".46" stop-color="#ffe3af" stop-opacity=".65"/><stop offset="1" stop-color="#ffdfb3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="water">
+      <stop stop-color="#679693"/><stop offset=".29" stop-color="#bbd0bb"/><stop offset=".412" stop-color="#ffe9bd"/><stop offset=".57" stop-color="#d5d7bf"/><stop offset="1" stop-color="#87a89a"/>
+    </linearGradient>
+    <linearGradient id="hill" x2="0" y2="1">
+      <stop stop-color="#477d76"/><stop offset="1" stop-color="#9eb9a1"/>
+    </linearGradient>
+    <linearGradient id="green" x2="1" y2=".45">
+      <stop stop-color="#123f3d"/><stop offset="1" stop-color="#508479"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <path id="pine" d="M0 0l2 11 2 4-2-1 4 10-3-1 5 8-4-1 5 7-4-1 6 9-5-2 5 8 3 2-7-1 7 9-5-1 8 10-7-3 6 8 4 2-12-3 10 10-12-3 2 3-6-2v12h-4V82l-5 3 1-3-12 3 9-9-10 3 8-10-6 1 9-11-7 3 8-11-7 3 8-12-4 2 6-9-5 2 6-10-3 2 5-10-3 2 3-8-2 2Z"/>
+    <g id="grove">
+      <use href="#pine" transform="translate(1 11) scale(.62 .9)"/>
+      <use href="#pine" transform="translate(13 33) scale(.55 .62)"/>
+      <use href="#pine" transform="translate(25 4) scale(.72 .97)"/>
+      <use href="#pine" transform="translate(37 20) scale(.57 .8)"/>
+      <use href="#pine" transform="translate(50 32) scale(.48 .66)"/>
+      <use href="#pine" transform="translate(59 23) scale(.6 .76)"/>
+      <use href="#pine" transform="translate(72 39) scale(.4 .59)"/>
+      <use href="#pine" transform="translate(82 30) scale(.66 .72)"/>
+    </g>
+    <path id="bird" d="M0 0Q7 -2 12 4Q17 -4 26 -4Q17 -1 12 7Q7 1 0 0" fill="#466661"/>
+  </defs>
+  <rect width="1000" height="260" fill="url(#sky)"/>
+  <ellipse cx="410" cy="99" rx="344" ry="190" fill="url(#light)"/>
+  <circle cx="410" cy="99" r="41" fill="#fffbe1"/>
+  <g fill="#fff7d8" opacity=".68">
+    <path d="M118 60q48-4 58-3t48-4q18-2 38 2l99 2-109 3Z"/>
+    <path d="M328 86l120-3 25-3 32 3 52 2-105 2Z"/>
+    <path d="M42 42l73-2 16-3 14 2 54 3Z"/>
+  </g>
+  <path fill="#d8c8a5" d="M0 84L97 96 137 88 165 97 204 86 225 93 257 91 298 108 337 113 355 122 377 119 415 126 455 112 469 115 495 109 539 97 553 100 601 89 654 102 728 92 1000 116V188H0Z"/>
+  <path fill="#a5b6a2" d="M0 94Q95 92 162 123T290 128Q335 122 369 136T455 130Q487 115 543 121T658 105Q712 86 752 85L1000 78V185H0Z"/>
+  <path fill="url(#hill)" d="M0 46Q49 51 82 83T166 107Q214 109 272 139T382 161Q439 151 476 144T547 136Q578 136 636 119T787 115L1000 131V186H0Z"/>
+  <path fill="#638e7f" d="M1000 96Q799 78 716 119T589 149Q551 146 508 162T399 180H1000Z"/>
+  <rect y="177" width="1000" height="83" fill="url(#water)"/>
+  <g opacity=".68" fill="#fff6d3">
+    <path d="M220 184l210-2 120 1-99 1-41 2Z M345 191l48-2 55 1 39 2-87-1Z M250 199l140-1 27-2 21 3 49 1-107 1Z M326 208l71-3 52 2-10 2h-43Z M366 215l84-3 60 3-74 1Z M382 225l46-2 44 2-65 1Z M330 237l108-4 27 2-43 2Z M366 247l43-2 58 2-60 1Z"/>
+  </g>
+  <path fill="#447871" d="M0 72Q72 92 114 135T218 160Q260 160 291 174T372 181Q305 190 232 189L0 212Z"/>
+  <g fill="#43766d">
+    <use href="#grove" transform="translate(111 111) scale(.55 .49)"/>
+    <use href="#grove" transform="translate(155 126) scale(.55 .43)"/>
+    <use href="#grove" transform="translate(198 119) scale(.65 .53)"/>
+    <use href="#grove" transform="translate(242 142) scale(.65 .41)"/>
+    <use href="#grove" transform="translate(284 157) scale(.49 .29)"/>
+  </g>
+  <path fill="#376d65" d="M1000 153Q804 146 701 166T592 177Q552 178 515 187L459 192Q575 202 602 200L1000 253Z"/>
+  <g fill="#356a63">
+    <use href="#grove" transform="translate(601 130) scale(-.72 .65)"/>
+    <use href="#grove" transform="translate(543 164) scale(-.47 .29)"/>
+    <use href="#grove" transform="translate(691 111) scale(-1 .93)"/>
+    <use href="#grove" transform="translate(770 105) scale(-1 .88)"/>
+  </g>
+  <path fill="url(#green)" d="M0 130Q82 132 146 180T295 211L368 223 265 231 0 249Z"/>
+  <g fill="#245853">
+    <use href="#grove" transform="translate(74 98) scale(1 1.04)"/>
+    <use href="#grove" transform="translate(156 145) scale(.84 .75)"/>
+    <use href="#grove" transform="translate(224 157) scale(.68 .61)"/>
+    <use href="#grove" transform="translate(278 188) scale(.5 .36)"/>
+  </g>
+  <path fill="#215957" d="M1000 171Q817 169 712 200T586 224Q559 229 529 245L469 255 425 260H1000Z"/>
+  <g fill="#194d49">
+    <use href="#grove" transform="translate(629 162) scale(-.81 .84)"/>
+    <use href="#grove" transform="translate(581 199) scale(-.85 .57)"/>
+    <use href="#grove" transform="translate(743 139) scale(-1.28 1.1)"/>
+  </g>
+  <g fill="#123e3d">
+    <path d="M0 138Q40 148 110 198T204 235Q266 234 353 260H0Z"/>
+    <use href="#pine" transform="translate(15 -36) scale(2.4 2.83)"/>
+    <use href="#pine" transform="translate(57 18) scale(1.75 2.15)"/>
+    <use href="#pine" transform="translate(93 73) scale(1.35 1.63)"/>
+    <use href="#grove" transform="translate(105 127) scale(1.12 1.25)"/>
+    <use href="#grove" transform="translate(191 188) scale(.85 .68)"/>
+  </g>
+  <use href="#bird" transform="translate(275 62) scale(.69)"/>
+  <use href="#bird" transform="translate(303 42) rotate(9) scale(.92)"/>
+  <use href="#bird" transform="translate(337 54) rotate(-8) scale(.5)"/>
+  <rect width="1000" height="260" filter="url(#grain)" opacity=".12" style="mix-blend-mode:multiply"/>
+  <rect width="1000" height="260" fill="url(#haze)"/>
+</svg>

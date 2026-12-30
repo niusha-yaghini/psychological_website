@@ -7,14 +7,18 @@ const https = z.url({ protocol: /^https$/ }).refine(v => {
 const credential = z.string().min(1).regex(/^\S+$/).refine(v => !/^(?:replace|changeme|example|placeholder)/i.test(v));
 const origin = https.refine(value => new URL(value).origin === value);
 
-export function localFixedOtp(env: NodeJS.ProcessEnv) {
-  if (env.LOCAL_FIXED_OTP !== "123456" || env.NODE_ENV !== "development" ||
+export function localTrainingEnvironment(env: NodeJS.ProcessEnv) {
+  if (env.NODE_ENV !== "development" ||
       env.OTP_PROVIDER !== "terminal" || env.PAYMENT_PROVIDER !== "sandbox" ||
       env.ENABLE_DEMO_API !== "false" || env.FRONTEND_ORIGIN !== "http://localhost:5173" ||
-      !env.DATABASE_URL || !URL.canParse(env.DATABASE_URL)) return undefined;
+      !env.DATABASE_URL || !URL.canParse(env.DATABASE_URL)) return false;
   const db = new URL(env.DATABASE_URL);
-  if (db.protocol === "mysql:" && ["localhost", "127.0.0.1"].includes(db.hostname) &&
-      db.pathname === "/rk_local") return env.LOCAL_FIXED_OTP;
+  return db.protocol === "mysql:" && ["localhost", "127.0.0.1"].includes(db.hostname) &&
+    db.pathname === "/rk_local";
+}
+
+export function localFixedOtp(env: NodeJS.ProcessEnv) {
+  if (env.LOCAL_FIXED_OTP === "123456" && localTrainingEnvironment(env)) return env.LOCAL_FIXED_OTP;
 }
 
 export function validateRuntime(env: NodeJS.ProcessEnv) {

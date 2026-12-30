@@ -6,7 +6,7 @@ import { useState, useMemo } from "react";
 
 import styles from "./Exercises.module.css";
 
-import { FaPlus } from "react-icons/fa";
+import { FiCheckSquare, FiPlus, FiUser } from "react-icons/fi";
 
 // ============================================
 // COMPONENT: Exercises Management (Doctor Panel)
@@ -247,24 +247,15 @@ function ExercisesManagement({
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
           <h2>تمارین بیماران</h2>
-          <p>برای جلسات برگزار شده می‌توانید برای بیمار تمرین طراحی کنید.</p>
+          <p>برای طراحی تمرین، بیمار و یکی از جلسات برگزارشده را انتخاب کنید.</p>
         </div>
         <button className={styles.newBtn} onClick={handleOpenCreateModal}>
-          <FaPlus /> طراحی تمرین جدید
+          <FiPlus /> طراحی تمرین جدید
         </button>
       </div>
 
-      {/* ===== راهنمای بالا ===== */}
-      <div className={styles.exercisesHint}>
-        <p>
-          تمرین‌ها همیشه به یک <strong>جلسه‌ی برگزار شده</strong> متصل هستند.
-          برای طراحی تمرین، ابتدا بیمار و جلسه را انتخاب کنید. بیمار می‌تواند
-          تیک انجام تمرین را در پنل خود بزند.
-        </p>
-      </div>
-
       {/* ===== فیلترها ===== */}
-      <div className={styles.exercisesFilters}>
+      {patientsWithExercises.length > 0 && <div className={styles.exercisesFilters}>
         <div className={styles.exerciseFilterGroup}>
           <label htmlFor="exercise-patient">بیمار</label>
           <select id="exercise-patient"
@@ -289,6 +280,8 @@ function ExercisesManagement({
             <option value="completed">انجام‌شده</option>
             <option value="overdue">عقب‌افتاده</option>
           </select>
+        </div>
+        <div className={styles.exerciseFilterGroup}>
           <label htmlFor="exercise-type">نوع</label>
           <select id="exercise-type"
             className={styles.formSelect}
@@ -301,7 +294,7 @@ function ExercisesManagement({
             <option value="one-time">یک‌باره</option>
           </select>
         </div>
-      </div>
+      </div>}
 
       {/* ===== لیست تمرین‌ها با ساختار بیمار ← جلسه ← تمرین ===== */}
       <div className={styles.exercisesList}>
@@ -329,7 +322,7 @@ function ExercisesManagement({
                     })
                   }
                 >
-                  <span className={styles.patientExercisesAvatar}>👤</span>
+                  <span className={styles.patientExercisesAvatar}><FiUser /></span>
                   <span className={styles.patientExercisesName}>
                     {group.patientName}
                   </span>
@@ -565,11 +558,8 @@ function ExercisesManagement({
           })
         ) : (
           <div className={styles.emptyState}>
-            <h3>هیچ تمرینی ثبت نشده</h3>
-            <p>برای طراحی تمرین، روی دکمه «طراحی تمرین جدید» کلیک کنید.</p>
-            <button className={styles.emptyBtn} onClick={handleOpenCreateModal}>
-              + طراحی اولین تمرین
-            </button>
+            <FiCheckSquare />
+            <h3>{patientsWithExercises.length ? "تمرینی با این فیلترها پیدا نشد." : "هنوز تمرینی ثبت نکرده‌اید."}</h3>
           </div>
         )}
       </div>
@@ -709,7 +699,7 @@ function PatientAppointmentSelectModal({
                         )
                       }
                     >
-                      <div className={styles.patientSelectAvatar}>👤</div>
+                      <div className={styles.patientSelectAvatar}><FiUser /></div>
                       <span className={styles.patientSelectName}>
                         {group.patientName}
                       </span>

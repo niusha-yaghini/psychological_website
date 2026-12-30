@@ -1,7 +1,8 @@
 import PropTypes from "prop-types";
 import styles from "./Sidebar.module.css";
 
-import { FaChevronLeft, FaChevronRight, FaSignOutAlt } from "react-icons/fa";
+import { FiChevronsRight, FiLogOut, FiMoreHorizontal } from "react-icons/fi";
+import { toPersianDigits } from "../../utils/digits";
 
 function Sidebar({
   logo,
@@ -12,6 +13,8 @@ function Sidebar({
   menuItems,
   bottomMenuItems,
   onLogout,
+  onMore,
+  moreActive,
 }) {
   return (
     <aside
@@ -24,39 +27,35 @@ function Sidebar({
         </div>
 
         <button className={styles.collapseBtn} aria-label={isCollapsed ? "باز کردن منو" : "جمع کردن منو"} aria-expanded={!isCollapsed} onClick={onToggle}>
-          {isCollapsed ? <FaChevronRight /> : <FaChevronLeft />}
+          <FiChevronsRight aria-hidden="true" />
         </button>
       </div>
 
       {/* ===== MAIN MENU ===== */}
       <nav className={styles.sidebarNav}>
         <ul className={styles.navList}>
-          {menuItems.map((item) => (
-            <li key={item.id}>
+          {menuItems.map((item, index) => (
+            <li key={item.id} className={onMore && index >= 5 ? styles.desktopOnly : undefined}>
               <button
                 className={`${styles.navItem} ${
                   activeTab === item.id ? styles.active : ""
                 }`}
-                aria-label={item.label} title={item.label} onClick={() => setActiveTab(item.id)}
+                aria-current={activeTab === item.id ? "page" : undefined} aria-label={item.label} title={item.label} onClick={() => setActiveTab(item.id)}
               >
                 <span className={styles.navIcon}>{item.icon}</span>
 
-                {!isCollapsed && (
-                  <>
-                    <span className={styles.navLabel}>{item.label}</span>
-
-                    {item.badge && (
-                      <span className={styles.navBadge}>{item.badge}</span>
-                    )}
-                  </>
-                )}
-
-                {isCollapsed && item.badge && (
-                  <span className={styles.navBadgeMini}>{item.badge}</span>
-                )}
+                <span className={styles.navLabel}>{item.label}</span>
+                <span className={styles.mobileLabel}>{item.shortLabel ?? item.label}</span>
+                {item.badge && <span className={styles.navBadge}>{toPersianDigits(item.badge)}</span>}
               </button>
             </li>
           ))}
+          {onMore && <li className={styles.more}>
+            <button className={`${styles.navItem} ${moreActive ? styles.active : ""}`}
+              aria-haspopup="dialog" onClick={onMore}>
+              <span className={styles.navIcon}><FiMoreHorizontal /></span>بیشتر
+            </button>
+          </li>}
         </ul>
       </nav>
 
@@ -69,25 +68,23 @@ function Sidebar({
                 className={`${styles.navItem} ${
                   activeTab === item.id ? styles.active : ""
                 }`}
-                aria-label={item.label} title={item.label} onClick={() => setActiveTab(item.id)}
+                aria-current={activeTab === item.id ? "page" : undefined} aria-label={item.label} title={item.label} onClick={() => setActiveTab(item.id)}
               >
                 <span className={styles.navIcon}>{item.icon}</span>
 
-                {!isCollapsed && (
-                  <span className={styles.navLabel}>{item.label}</span>
-                )}
+                <span className={styles.navLabel}>{item.label}</span>
               </button>
             </li>
           ))}
 
           {/* ===== LOGOUT ===== */}
           <li>
-            <button className={styles.navItem} aria-label="خروج" title="خروج" onClick={onLogout}>
+            <button className={styles.navItem} data-logout aria-label="خروج" title="خروج" onClick={onLogout}>
               <span className={styles.navIcon}>
-                <FaSignOutAlt />
+                <FiLogOut />
               </span>
 
-              {!isCollapsed && <span className={styles.navLabel}>خروج</span>}
+              <span className={styles.navLabel}>خروج</span>
             </button>
           </li>
         </ul>
@@ -102,9 +99,11 @@ Sidebar.propTypes = {
   onToggle: PropTypes.func.isRequired,
   activeTab: PropTypes.string.isRequired,
   setActiveTab: PropTypes.func.isRequired,
-  menuItems: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string, label: PropTypes.string, icon: PropTypes.node, badge: PropTypes.node })).isRequired,
+  menuItems: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string, label: PropTypes.string, shortLabel: PropTypes.string, icon: PropTypes.node, badge: PropTypes.node })).isRequired,
   bottomMenuItems: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string, label: PropTypes.string, icon: PropTypes.node, badge: PropTypes.node })).isRequired,
   onLogout: PropTypes.func.isRequired,
+  onMore: PropTypes.func,
+  moreActive: PropTypes.bool,
 };
 
 export default Sidebar;

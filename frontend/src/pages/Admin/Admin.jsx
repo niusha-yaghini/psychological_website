@@ -10,6 +10,7 @@ import {Content,Questionnaire} from "./Content";
 import s from "../Clinic.module.css";
 import ui from "./Admin.module.css";
 
+const passwordMinLength = import.meta.env.DEV ? 6 : 14;
 const icons=[FiHome,FiUsers,FiBriefcase,FiCalendar,FiCreditCard,FiCheckSquare,FiList,FiGlobe,FiBell,FiHelpCircle,FiShield];
 export default function Admin(){
   const [session,setSession]=useState();
@@ -109,7 +110,7 @@ export default function Admin(){
     <form className={s.stack} onSubmit={login} key={challenge?"verify":"login"}>
       {challenge?<label>کد تأیید مدیریت<input name="code" dir="ltr" required inputMode="numeric" autoComplete="one-time-code" minLength={6} maxLength={6}/></label>:<>
         <label>شماره موبایل مدیر<input name="phone" dir="ltr" required autoComplete="username" inputMode="tel" maxLength={32}/></label>
-        <label>رمز مدیریت<input name="password" dir="ltr" type="password" required autoComplete="current-password" minLength={14} maxLength={128}/></label></>}
+        <label>رمز مدیریت<input name="password" dir="ltr" type="password" required autoComplete="current-password" minLength={passwordMinLength} maxLength={128}/></label></>}
       <button disabled={busy}>{challenge?"تأیید و ورود":"دریافت کد تأیید"}</button>
       {challenge&&<button type="button" className={s.secondary} onClick={()=>setChallenge(null)}>بازگشت به ورود</button>}
     </form>{error&&<p role="alert" className={s.error}>{error}</p>}
@@ -150,7 +151,7 @@ export default function Admin(){
       </div>
       {confirm&&<dialog ref={dialog} aria-labelledby="admin-confirm" className={s.dialog} onCancel={e=>{if(busy)e.preventDefault();else setConfirm(null);}}>
         <h2 id="admin-confirm">{confirm.title}</h2><p>این اقدام در تاریخچه مدیریت ثبت می‌شود.</p>
-        <form onSubmit={submit} className={s.stack}><label>تأیید رمز مدیر<input type="password" autoComplete="current-password" name="password" required minLength={14} maxLength={128} dir="ltr"/></label>
+        <form onSubmit={submit} className={s.stack}><label>تأیید رمز مدیر<input type="password" autoComplete="current-password" name="password" required minLength={passwordMinLength} maxLength={128} dir="ltr"/></label>
         {modalError&&<p role="alert" className={s.error}>{modalError}</p>}
         <div className={s.actions}><button disabled={busy}>تأیید نهایی</button><button className={s.secondary} type="button" disabled={busy} onClick={()=>setConfirm(null)}>انصراف</button></div></form>
       </dialog>}

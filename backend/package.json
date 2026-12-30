@@ -9,6 +9,8 @@
     "admin:bootstrap": "node dist/bootstrap-admin.js",
     "admin:local:setup": "powershell.exe -NoProfile -File ./local-admin.ps1 -Initialize",
     "admin:local:copy": "powershell.exe -NoProfile -File ./local-admin.ps1",
+    "admin:local:temporary": "powershell.exe -NoProfile -File ./local-admin.ps1 -Temporary",
+    "admin:local:restore": "powershell.exe -NoProfile -File ./local-admin.ps1 -Restore",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "db:seed": "tsx prisma/run-seed.ts --public",

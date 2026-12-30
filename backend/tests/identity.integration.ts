@@ -44,6 +44,10 @@ async function call(path: string, body?: unknown, auth?: Auth, expected = 200, r
   const result = await response.json();
   assert.equal(response.status, expected, path + " " + response.status + " " + (result.code ?? ""));
   assert.equal(result.success, expected < 400);
+  if (expected === 429) {
+    assert.equal(result.code, "LIMIT");
+    assert.match(result.message, /[۰-۹]{2}:[۰-۹]{2}:[۰-۹]{2} به وقت تهران/);
+  }
   assert.match(response.headers.get("cache-control") ?? "", /no-store/);
   if (path === "verify" && response.ok) {
     const cookie = response.headers.get("set-cookie")!;

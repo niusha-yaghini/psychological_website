@@ -1,3 +1,4 @@
+import { FiBell, FiCalendar, FiMoon } from "react-icons/fi";
 import { useState } from "react";
 import { doctorShape } from "../../../../demo/propTypes";
 import PropTypes from "prop-types";
@@ -28,12 +29,11 @@ function DoctorSettings({ preferences, updatePreference, profile, saveSchedule }
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
           <h2>تنظیمات</h2>
-          <p>تنظیمات حساب کاربری</p>
         </div>
       </div>
       <div className={styles.settingsList}>
         <div className={styles.settingItem}>
-          <span>اعلان‌ها</span>
+          <span><FiBell />نمایش اعلان‌ها</span>
           <label className={styles.switch}>
             <input aria-label="نمایش اعلان‌ها" type="checkbox" checked={preferences.notificationsEnabled}
               onChange={(event) => updatePreference("notificationsEnabled", event.target.checked)}
@@ -42,7 +42,7 @@ function DoctorSettings({ preferences, updatePreference, profile, saveSchedule }
           </label>
         </div>
         <div className={styles.settingItem}>
-          <span>زمانبندی جلسات</span>
+          <span><FiCalendar />زمان‌بندی جلسات</span>
           <button className={styles.settingBtn} disabled={busy} onClick={() => {setClosed((profile.closedDates || []).join("، ")); setDraft(draft ? null :
             { availableDays: profile.availableDays, availableTimes: profile.availableTimes }); }}>{draft ? "انصراف" : "مدیریت"}</button>
         </div>
@@ -62,7 +62,7 @@ function DoctorSettings({ preferences, updatePreference, profile, saveSchedule }
           <button className={styles.settingBtn} disabled={busy || Boolean(draft.availableDays.length) !== Boolean(draft.availableTimes.length)}>ذخیره برنامه</button>
         </form>}
         <div className={styles.settingItem}>
-          <span>حالت شب</span>
+          <span><FiMoon />حالت شب</span>
           <label className={styles.switch}>
             <input aria-label="حالت شب" type="checkbox" checked={preferences.darkMode}
               onChange={(event) => updatePreference("darkMode", event.target.checked)}

@@ -1,16 +1,24 @@
 /* ============================================
-   NOTIFICATIONS - COMMON STYLES
+   NOTIFICATIONS PAGE
 ============================================ */
 
 .pageContent {
-  animation: fadeIn 0.4s ease;
+  animation: notificationsFadeIn 0.4s ease;
+}
+
+.pageContent h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin: 0 0 4px;
 }
 
 /* ===== Page Header ===== */
+
 .pageHeader {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 24px;
   flex-wrap: wrap;
   gap: 16px;
@@ -20,40 +28,23 @@
   font-size: 24px;
   font-weight: 700;
   color: var(--text-dark);
-  margin: 0;
+  margin: 0 0 4px;
 }
 
 .headerInfo p {
   font-size: 15px;
   color: var(--text-muted);
-  margin: 4px 0 0;
+  margin: 0;
 }
 
 /* ===== Notification Actions ===== */
 
-.notificationActions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.unreadBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 14px;
-  background: #e74c3c;
-  color: white;
-  border-radius: 30px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .markAllBtn {
-  padding: 8px 20px;
+  padding: 9px 14px;
   background: transparent;
-  color: #2d7d6e;
-  border: 1.5px solid #2d7d6e;
-  border-radius: 30px;
+  color: var(--brand);
+  border: 1px solid var(--brand);
+  border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -66,68 +57,7 @@
   color: white;
 }
 
-/* ============================================
-   FILTER TABS
-============================================ */
-
-.filterTabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 24px;
-  padding: 4px;
-  background: var(--gray-light);
-  border-radius: 30px;
-  width: fit-content;
-}
-
-.filterTab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 20px;
-  border: none;
-  border-radius: 30px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: transparent;
-  cursor: pointer;
-  transition: var(--transition);
-  font-family: inherit;
-}
-
-.filterTab:hover {
-  color: var(--text-dark);
-}
-
-.filterTab.active {
-  background: var(--white);
-  color: #2d7d6e;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-}
-
-.filterCount {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  background: rgba(45, 125, 110, 0.1);
-  color: #2d7d6e;
-  border-radius: 30px;
-  font-size: 11px;
-  font-weight: 700;
-  margin-right: 4px;
-}
-
-.filterTab.active .filterCount {
-  background: rgba(45, 125, 110, 0.15);
-}
-
-/* ============================================
-   NOTIFICATIONS LIST
-============================================ */
+/* ===== Notifications List ===== */
 
 .notificationsList {
   display: flex;
@@ -135,6 +65,8 @@
   gap: 12px;
   margin-top: 16px;
 }
+
+/* ===== Notification Card ===== */
 
 .notificationCard {
   display: flex;
@@ -157,16 +89,16 @@
 }
 
 .notificationCard.unread {
-  background: #f8f9fa;
+  background: color-mix(in srgb, var(--brand-soft) 30%, var(--white));
   border-color: rgba(45, 125, 110, 0.12);
 }
+
+/* ===== Notification Content ===== */
 
 .notificationContent {
   flex: 1;
   min-width: 0;
 }
-
-/* ===== Notification Header ===== */
 
 .notificationHeader {
   display: flex;
@@ -186,15 +118,6 @@
   gap: 8px;
 }
 
-.unreadDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #2d7d6e;
-  display: inline-block;
-  flex-shrink: 0;
-}
-
 .notificationTime {
   font-size: 12px;
   color: var(--text-muted);
@@ -205,10 +128,19 @@
   font-size: 14px;
   color: var(--text-secondary);
   line-height: 1.6;
-  margin: 4px 0 0;
+  margin: 4px 0 10px;
 }
 
-/* ===== Unread Indicator ===== */
+/* ===== Unread Status ===== */
+
+.unreadDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2d7d6e;
+  display: inline-block;
+  flex-shrink: 0;
+}
 
 .unreadIndicator {
   width: 4px;
@@ -222,7 +154,11 @@
   transform: translateY(-50%);
 }
 
-/* ===== Read Notification ===== */
+/* ===== Notification Card States ===== */
+
+.notificationCard.unread .notificationTitle {
+  color: var(--text-dark);
+}
 
 .notificationCard:not(.unread) .notificationTitle {
   color: var(--text-muted);
@@ -232,9 +168,7 @@
   color: var(--text-muted);
 }
 
-/* ============================================
-   EMPTY STATE
-============================================ */
+/* ===== Empty State ===== */
 
 .emptyState {
   text-align: center;
@@ -244,23 +178,33 @@
   box-shadow: var(--shadow-sm);
 }
 
-.emptyIcon {
-  font-size: 64px;
-  display: block;
-  margin-bottom: 16px;
-}
-
 .emptyState h3 {
   font-size: 22px;
   font-weight: 700;
   color: var(--text-dark);
-  margin: 0;
+  margin: 0 0 8px;
 }
 
 .emptyState p {
   font-size: 15px;
   color: var(--text-muted);
-  margin: 8px 0 0;
+  margin: 0 0 24px;
+}
+
+/* ============================================
+   ANIMATIONS
+============================================ */
+
+@keyframes notificationsFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ============================================
@@ -268,12 +212,33 @@
 ============================================ */
 
 @media (max-width: 768px) {
-  .filterTabs {
-    width: 100%;
-    overflow-x: auto;
+  .pageHeader {
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .filterTab {
-    white-space: nowrap;
+  .notificationCard {
+    padding: 14px 16px;
+    flex-wrap: wrap;
+  }
+
+  .notificationHeader {
+    flex-wrap: wrap;
+  }
+
+  .notificationTime {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  .notificationCard {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .unreadIndicator {
+    display: none;
   }
 }

@@ -9,19 +9,8 @@ import {
 } from "../../demo/propTypes";
 import { useState, useMemo } from "react";
 
-import styles from "./PatientDashboard.module.css";
-import {
-  FaChartLine, FaHome,
-  FaCalendarAlt,
-  FaVideo,
-  FaCommentDots,
-
-  FaFileAlt,
-  FaUserCircle,
-  FaCog,
-
-} from "react-icons/fa";
-
+import DashboardLayout from "../../components/Dashboard/DashboardLayout";
+import { FiCalendar, FiGrid, FiVideo, FiMessageSquare, FiCheckSquare, FiCreditCard } from "react-icons/fi";
 
 import moment from "moment-jalaali";
 
@@ -30,17 +19,15 @@ moment.loadPersian({
   dialect: "persian",
 });
 
-import logo from "../../../public/images/logo/logo2.png";
-import userAvatar from "../../../public/images/Patient_Panel/usericon.png";
 import confirmIcon from "../../../public/images/Patient_Panel/confirm_icon.png";
 
-import Sidebar from "./components/Sidebar/Sidebar";
 import DashboardOverview from "./components/DashboardOverview/DashboardOverview";
 import AppointmentsManagement from "./components/Appointments/Appointments";
+import PaymentHistory from "./components/PaymentHistory/PaymentHistory";
 import SessionsManagement from "./components/Sessions/Sessions";
-import PatientNotifications from "./components/Notifications/Notifications";
-import NotificationDropdown from "./components/NotificationDropdown/NotificationDropdown";
-import ProgressView from "./components/ProgressView/ProgressView";
+import Notifications from "../../components/Dashboard/Notifications";
+import NotificationDropdown from "../../components/Dashboard/NotificationDropdown";
+// import ProgressView from "./components/ProgressView/ProgressView";
 import ExerciseManagement from "./components/Exercises/Exercises";
 import PatientProfile from "./components/Profile/PatientProfile";
 import PatientSettings from "./components/Settings/PatientSettings";
@@ -320,8 +307,14 @@ function PatientDashboard({
   updatePreference,
   onLogout, userId,
 }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [{ activeTab, initialView }, navigate] = useState({ activeTab: "dashboard" });
+  const setActiveTab = (tab, view) => {
+    navigate({ activeTab: tab, initialView: view });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+  const { firstName, lastName } = profile.formData;
+  const fullName = [firstName, lastName].filter(Boolean).join(" ");
+  const initials = [firstName?.[0], lastName?.[0]].filter(Boolean).join(" ");
   const { notificationSettings, displaySettings } = preferences;
   const visibleNotices = displaySettings.showReadNotifications ? patientNotifications : patientNotifications.filter(n => !n.isRead);
   const setNotificationSettings = (update) => updatePreference("notificationSettings", update);
@@ -366,13 +359,14 @@ function PatientDashboard({
     {
       id: "dashboard",
       label: "داشبورد",
-      icon: <FaHome />,
+      icon: <FiGrid />,
       path: "/dashboard",
     },
     {
       id: "appointments",
       label: "نوبت‌های من",
-      icon: <FaCalendarAlt />,
+      shortLabel: "نوبت‌ها",
+      icon: <FiCalendar />,
       path: "/appointments",
       badge:
         upcomingAppointmentsCount > 0 ? upcomingAppointmentsCount : undefined,
@@ -380,37 +374,29 @@ function PatientDashboard({
     {
       id: "sessions",
       label: "جلسات آنلاین",
-      icon: <FaVideo />,
+      shortLabel: "جلسات",
+      icon: <FiVideo />,
       path: "/sessions",
     },
     {
       id: "messages",
       label: "پیام‌ها",
-      icon: <FaCommentDots />,
+      icon: <FiMessageSquare />,
       path: "/messages",
       badge: unreadMessagesCount > 0 ? unreadMessagesCount : undefined,
     },
-    { id: "progress", label: "پیشرفت من", icon: <FaChartLine />, path: "/progress" },
+    // { id: "progress", label: "پیشرفت من", icon: <FaChartLine />, path: "/progress" },
     {
       id: "exercise",
       label: "تمارین",
-      icon: <FaFileAlt />,
+      icon: <FiCheckSquare />,
       path: "/exercise",
     },
-  ];
-
-  const bottomMenuItems = [
     {
-      id: "profile",
-      label: "پروفایل",
-      icon: <FaUserCircle />,
-      path: "/profile",
-    },
-    {
-      id: "settings",
-      label: "تنظیمات",
-      icon: <FaCog />,
-      path: "/settings",
+      id: "payments",
+      label: "سابقه پرداخت",
+      shortLabel: "پرداخت",
+      icon: <FiCreditCard />,
     },
   ];
 
@@ -420,6 +406,7 @@ function PatientDashboard({
       case "dashboard":
         return (
           <DashboardOverview
+            doctors={doctors}
             profile={profile} notifications={visibleNotices} setActiveTab={setActiveTab}
             appointments={patientAppointments}
             getDisplayStatus={getDisplayStatus}
@@ -427,7 +414,7 @@ function PatientDashboard({
         );
       case "appointments":
         return (
-          <AppointmentsManagement payments={payments}
+          <AppointmentsManagement initialView={initialView}
             appointments={patientAppointments}
             setAppointments={setPatientAppointments}
             changeAppointmentStatus={changeAppointmentStatus}
@@ -440,6 +427,8 @@ function PatientDashboard({
             confirmIcon={confirmIcon}
           />
         );
+      case "payments":
+        return <PaymentHistory payments={payments} />;
       case "sessions":
         return (
           <SessionsManagement
@@ -454,18 +443,21 @@ function PatientDashboard({
         );
       case "messages":
         return (
-          <PatientNotifications
+          <Notifications title="پیام‌ها"
+            key={initialView}
+            initialFilter={initialView}
             notifications={visibleNotices}
-            setNotifications={setPatientNotifications}
+            onMarkAsRead={markAsRead}
+            onMarkAllAsRead={markAllAsRead}
             formatNotificationTime={formatNotificationTime}
           />
         );
-      case "progress":
-        return <ProgressView appointments={patientAppointments} groups={patientExercises} upcoming={upcomingAppointmentsCount} />;
+      // case "progress":
+      //   return <ProgressView appointments={patientAppointments} groups={patientExercises} upcoming={upcomingAppointmentsCount} />;
       case "exercise":
         return (
           <ExerciseManagement
-            onReport={() => setActiveTab("progress")}
+            // onReport={() => setActiveTab("progress")}
             appointments={patientAppointments}
             exerciseGroups={patientExercises}
             setExercises={setPatientExercises}
@@ -476,7 +468,6 @@ function PatientDashboard({
           <PatientProfile
             profileData={profile}
             onSave={saveProfile}
-            userAvatar={userAvatar}
           />
         );
       case "settings":
@@ -491,6 +482,7 @@ function PatientDashboard({
       default:
         return (
           <DashboardOverview
+            doctors={doctors}
             profile={profile} notifications={visibleNotices} setActiveTab={setActiveTab}
             appointments={patientAppointments}
             getDisplayStatus={getDisplayStatus}
@@ -500,45 +492,19 @@ function PatientDashboard({
   };
 
   return (
-    <div className={styles.dashboardContainer} data-night={displaySettings.darkMode}>
-      {/* ===== SIDEBAR ===== */}
-      <Sidebar
-        logo={logo}
-        isCollapsed={isCollapsed}
-        onToggle={() => setIsCollapsed((prev) => !prev)}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        menuItems={menuItems}
-        bottomMenuItems={bottomMenuItems}
-        onLogout={onLogout}
-      />
-
-      {/* ===== MAIN CONTENT ===== */}
-      <main className={styles.mainContent}>
-        {/* هدر */}
-        <header className={styles.mainHeader}>
-          <div className={styles.headerLeft}>
-            <h1 className={styles.pageTitle}>
-              {menuItems.find((item) => item.id === activeTab)?.label ||
-                "داشبورد"}
-            </h1>
-          </div>
-
-          <div className={styles.headerRight}>
-            {userId && <a href="/#workshops">کارگاه‌ها</a>}
-            <NotificationDropdown
-              notifications={visibleNotices}
-              onMarkAsRead={markAsRead}
-              onMarkAllAsRead={markAllAsRead}
-              formatNotificationTime={formatNotificationTime}
-            />
-          </div>
-        </header>
-
-        {/* محتوای اصلی */}
-        <div className={styles.contentArea}>{renderContent()}{userId && activeTab === "settings" && <SessionControls userId={userId} />}</div>
-      </main>
-    </div>
+    <DashboardLayout activeTab={activeTab} setActiveTab={setActiveTab} menuItems={menuItems}
+      fullName={fullName} initials={initials} darkMode={displaySettings.darkMode}
+      onLogout={onLogout} showWorkshops={Boolean(userId)}
+      notificationBell={<NotificationDropdown
+        notifications={visibleNotices}
+        onMarkAsRead={markAsRead}
+        onMarkAllAsRead={markAllAsRead}
+        onViewAll={() => setActiveTab("messages", "all")}
+        formatNotificationTime={formatNotificationTime}
+      />}>
+      {renderContent()}
+      {userId && activeTab === "settings" && <SessionControls userId={userId} />}
+    </DashboardLayout>
   );
 }
 

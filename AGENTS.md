@@ -10,6 +10,10 @@ Use the [three-role guide](THREE_ROLES.md) for current contracts. The source his
 
 Optional LOCAL_FIXED_OTP=123456 is restricted to development on loopback rk_local with terminal OTP, sandbox payments, the localhost:5173 origin and demo disabled. Production rejects a nonempty setting. See LOCAL_CLINIC.md for the local sign-in process.
 
+In that opt-in training mode only, a regular login request for a local administrator returns `LOCAL_ADMIN_LOGIN` and a link to `/admin` without issuing an OTP. Keep this role hint out of production. The resend interval remains 90 seconds per phone across purposes. HTTP 429 messages include the retry time in Tehran.
+
+The synthetic Windows operator can explicitly rotate the training administrator password with `admin:local:temporary` and restore the DPAPI-protected original with `admin:local:restore`. Temporary sign-in requires the local fixed-code configuration and the current database password. Keep the separate challenge, password confirmation and production checks. The shared workspace layout, navigation, notifications and filters live in `frontend/src/components/Dashboard/`. Keep role-specific data and actions in the respective page components.
+
 ## Previous v3 snapshot
 
 Earlier statements below describe the pre-administration version. Use the current section and [three-role guide](THREE_ROLES.md) wherever contracts, release status or transfer instructions differ.

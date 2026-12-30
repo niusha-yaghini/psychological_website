@@ -4,35 +4,20 @@ import { clinicWallTime, historicalDisposition, historicalLabels } from "../../d
 import PropTypes from "prop-types";
 import { appointmentShape, doctorShape, notificationShape, patientShape } from "../../demo/propTypes";
 import { lazy, Suspense, useState, useMemo } from "react";
-import styles from "./DrDashboard.module.css";
-
-import Sidebar from "./components/Sidebar/Sidebar";
+import DashboardLayout from "../../components/Dashboard/DashboardLayout";
 import DashboardOverview from "./components/DashboardOverview/DashboardOverview";
 import AppointmentsManagement from "./components/Appointments/Appointments";
 import SessionsManagement from "./components/Sessions/Sessions";
 import CalendarView from "./components/CalendarView/CalendarView";
 import PatientsList from "./components/Patients/PatientsList";
 import ExercisesManagement from "./components/Exercises/Exercises";
-import NotificationDropdown from "./components/NotificationDropdown/NotificationDropdown";
-import Notifications from "./components/Notifications/Notifications";
+import NotificationDropdown from "../../components/Dashboard/NotificationDropdown";
+import Notifications from "../../components/Dashboard/Notifications";
 const FinancialView = lazy(() => import("./components/FinancialView/FinancialView"));
 import DoctorProfile from "./components/Profile/DoctorProfile";
 import DoctorSettings from "./components/Settings/DoctorSettings";
 
-import {
-  FaHome,
-  FaCalendarAlt,
-  FaCalendarWeek,
-  FaVideo,
-  FaUsers,
-  FaClipboardList,
-  FaCommentDots,
-  FaUserCircle,
-  FaCog,
-  FaMoneyBillWave,
-} from "react-icons/fa";
-
-import logo from "../../../public/images/logo/logo2.png";
+import { FiBell, FiCalendar, FiCheckSquare, FiCreditCard, FiGrid, FiUsers, FiVideo, FiClock } from "react-icons/fi";
 
 import moment from "moment-jalaali";
 
@@ -46,16 +31,6 @@ moment.loadPersian({ usePersianDigits: false, dialect: "persian" });
 
 // ===== ساخت moment از تاریخ و ساعت نوبت =====
 const getAppointmentMoment = appointment => moment.utc(appointment.clinicStartMs);
-
-// ===== چک کردن اینکه نوبت امروز است =====
-const isAppointmentToday = (appointment) => {
-  const appointmentMoment = getAppointmentMoment(appointment);
-  if (!appointmentMoment.isValid()) return false;
-  return appointmentMoment.isSame(moment.utc(clinicWallTime()), "day");
-};
-
-
-// ===== چک کردن اینکه نوبت کمتر از ۲۴ ساعت تا شروع فاصله داره =====
 
 // ===== نمایش تاریخ نوبت (همیشه تاریخ کامل) =====
 const getRelativeDateLabel = (appointment) => {
@@ -156,8 +131,11 @@ function DoctorDashboard({
   updatePreference,
   onLogout, userId,
 }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [{ activeTab, appointmentId }, navigate] = useState({ activeTab: "dashboard" });
+  const setActiveTab = (tab, id) => {
+    navigate({ activeTab: tab, appointmentId: id });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
   const markNotificationAsRead = (id) => setNotifications(prev =>
     prev.map(item => item.id === id ? { ...item, isRead: true } : item));
   const markAllNotificationsAsRead = () => setNotifications(prev =>
@@ -184,63 +162,14 @@ function DoctorDashboard({
   }, [derivedNotifications]);
 
   const menuItems = [
-    {
-      id: "dashboard",
-      label: "داشبورد",
-      icon: <FaHome />,
-    },
-    {
-      id: "appointments",
-      label: "نوبت‌ها",
-      icon: <FaCalendarAlt />,
-      badge:
-        upcomingAppointmentsCount > 0 ? upcomingAppointmentsCount : undefined,
-    },
-    {
-      id: "sessions",
-      label: "جلسات آنلاین",
-      icon: <FaVideo />,
-    },
-    {
-      id: "calendar",
-      label: "تقویم",
-      icon: <FaCalendarWeek />,
-    },
-    {
-      id: "patients",
-      label: "بیماران من",
-      icon: <FaUsers />,
-    },
-    {
-      id: "exercises",
-      label: "تمارین",
-      icon: <FaClipboardList />,
-    },
-    {
-      id: "messages",
-      label: "اعلان‌ها",
-      icon: <FaCommentDots />,
-      badge:
-        unreadNotificationsCount > 0 ? unreadNotificationsCount : undefined,
-    },
-    {
-      id: "financial",
-      label: "مالی",
-      icon: <FaMoneyBillWave />,
-    },
-  ];
-
-  const bottomMenuItems = [
-    {
-      id: "profile",
-      label: "پروفایل",
-      icon: <FaUserCircle />,
-    },
-    {
-      id: "settings",
-      label: "تنظیمات",
-      icon: <FaCog />,
-    },
+    { id: "dashboard", label: "داشبورد", icon: <FiGrid /> },
+    { id: "appointments", label: "نوبت‌ها", icon: <FiClock />, badge: upcomingAppointmentsCount || undefined },
+    { id: "sessions", label: "جلسات آنلاین", shortLabel: "جلسات", icon: <FiVideo /> },
+    { id: "calendar", label: "تقویم", icon: <FiCalendar /> },
+    { id: "patients", label: "بیماران من", shortLabel: "بیماران", icon: <FiUsers /> },
+    { id: "exercises", label: "تمارین", icon: <FiCheckSquare /> },
+    { id: "messages", label: "اعلان‌ها", icon: <FiBell />, badge: unreadNotificationsCount || undefined },
+    { id: "financial", label: "مالی", icon: <FiCreditCard /> },
   ];
 
   const renderContent = () => {
@@ -250,10 +179,7 @@ function DoctorDashboard({
         return (
           <DashboardOverview getDisplayStatus={getDisplayStatus} setActiveTab={setActiveTab}
             appointments={appointments}
-            toPersianDigits={toPersianDigits}
-            getAppointmentMoment={getAppointmentMoment}
-            isAppointmentToday={isAppointmentToday}
-            getStatusInfo={getStatusInfo}
+            name={profile.name}
             activePatientsCount={
               patients.filter((p) => p.status === "active")
                 .length
@@ -264,6 +190,7 @@ function DoctorDashboard({
       case "appointments":
         return (
           <AppointmentsManagement
+            appointmentId={appointmentId}
             appointments={appointments}
             changeAppointmentStatus={changeAppointmentStatus}
             getAppointmentMoment={getAppointmentMoment}
@@ -278,6 +205,8 @@ function DoctorDashboard({
       case "sessions":
         return (
           <SessionsManagement changeAppointmentStatus={changeAppointmentStatus}
+            appointmentId={appointmentId}
+            key={appointmentId}
             appointments={appointments}
             setAppointments={setAppointments}
             getDisplayStatus={getDisplayStatus}
@@ -290,6 +219,7 @@ function DoctorDashboard({
       case "calendar":
         return (
           <CalendarView
+            onAppointments={() => setActiveTab("appointments")}
             appointments={appointments}
             moment={moment}
             toEnglishDigits={toEnglishDigits}
@@ -329,11 +259,11 @@ function DoctorDashboard({
         );
       case "messages":
         return (
-          <Notifications
+          <Notifications title="اعلان‌ها"
             notifications={derivedNotifications}
             onMarkAsRead={markNotificationAsRead}
             onMarkAllAsRead={markAllNotificationsAsRead}
-            toPersianDigits={toPersianDigits}
+            formatNotificationTime={item => item.time}
           />
         );
       case "financial":
@@ -362,43 +292,21 @@ function DoctorDashboard({
   };
 
   return (
-    <div className={styles.dashboardContainer} data-night={preferences.darkMode}>
-      {/* ===== SIDEBAR ===== */}
-      <Sidebar
-        logo={logo}
-        isCollapsed={isCollapsed}
-        onToggle={() => setIsCollapsed((prev) => !prev)}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        menuItems={menuItems}
-        bottomMenuItems={bottomMenuItems}
-        onLogout={onLogout}
-      />
-
-      {/* ===== MAIN CONTENT ===== */}
-      <main className={styles.mainContent}>
-        <header className={styles.mainHeader}>
-          <div className={styles.headerLeft}>
-            <h1 className={styles.pageTitle}>
-              {menuItems.find((item) => item.id === activeTab)?.label ||
-                "داشبورد"}
-            </h1>
-          </div>
-
-          <div className={styles.headerRight}>
-            {preferences.notificationsEnabled && <NotificationDropdown
-              notifications={derivedNotifications}
-              onMarkAsRead={markNotificationAsRead}
-              onMarkAllAsRead={markAllNotificationsAsRead}
-              onViewAll={() => setActiveTab("messages")}
-              toPersianDigits={toPersianDigits}
-            />}
-          </div>
-        </header>
-
-        <div className={styles.contentArea}><Suspense fallback={<p role="status">در حال دریافت محتوا…</p>}>{renderContent()}{userId && activeTab === "settings" && <SessionControls userId={userId} />}</Suspense></div>
-      </main>
-    </div>
+    <DashboardLayout activeTab={activeTab} setActiveTab={setActiveTab} menuItems={menuItems}
+      fullName={profile.name} darkMode={preferences.darkMode} onLogout={onLogout}
+      notificationBell={preferences.notificationsEnabled && <NotificationDropdown
+        notifications={derivedNotifications}
+        onMarkAsRead={markNotificationAsRead}
+        onMarkAllAsRead={markAllNotificationsAsRead}
+        onViewAll={() => setActiveTab("messages")}
+        viewAllLabel="مشاهده همه اعلان‌ها"
+        formatNotificationTime={item => item.time}
+      />}>
+      <Suspense fallback={<p role="status">در حال دریافت محتوا…</p>}>
+        {renderContent()}
+        {userId && activeTab === "settings" && <SessionControls userId={userId} />}
+      </Suspense>
+    </DashboardLayout>
   );
 }
 

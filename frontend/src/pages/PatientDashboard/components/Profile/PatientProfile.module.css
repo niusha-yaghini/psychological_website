@@ -32,11 +32,11 @@
 
 /* ===== Edit Profile Button ===== */
 .editProfileBtn {
-  padding: 10px 24px;
-  background: linear-gradient(135deg, #2d7d6e, #4caf84);
+  padding: 12px 22px;
+  background: var(--solid);
   color: white;
   border: none;
-  border-radius: 30px;
+  border-radius: 12px;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -63,7 +63,7 @@
   align-items: center;
   gap: 32px;
   padding: 32px 40px;
-  background: linear-gradient(135deg, #f8f6f3, #e8f4f8);
+  background: linear-gradient(120deg, var(--paper), var(--brand-soft));
   border-bottom: 1px solid var(--gray-light);
 }
 
@@ -77,8 +77,14 @@
 }
 
 .profileAvatar {
-  width: 120px;
-  height: 120px;
+  width: 94px;
+  height: 94px;
+  display: grid;
+  place-items: center;
+  background: var(--solid);
+  color: white;
+  font-size: 28px;
+  font-weight: 700;
   border-radius: 50%;
   border: 4px solid var(--white);
   box-shadow: var(--shadow-md);
@@ -86,11 +92,7 @@
   position: relative;
 }
 
-.profileAvatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+
 
 .changeAvatarBtn {
   position: absolute;
@@ -122,7 +124,7 @@
   padding: 4px 14px;
   background: #e8f5e9;
   color: #2e7d32;
-  border-radius: 30px;
+  border-radius: 12px;
   font-size: 13px;
   font-weight: 600;
 }
@@ -137,6 +139,7 @@
 
 /* ===== Profile Main Info ===== */
 .profileMainInfo {
+  min-width: 0;
   flex: 1;
 }
 
@@ -257,15 +260,17 @@
   font-size: 15px;
   color: var(--text-dark);
   margin: 0;
-  padding: 8px 12px;
-  background: var(--gray-light);
-  border-radius: var(--radius);
+  padding: 10px 14px;
+  background: var(--paper);
+  border-radius: 10px;
 }
 
 /* ===== Edit Inputs ===== */
 .editInput,
 .editSelect,
 .editTextarea {
+  box-sizing: border-box;
+  min-width: 0;
   padding: 10px 14px;
   border: 2px solid var(--gray-light);
   border-radius: var(--radius);
@@ -331,10 +336,10 @@
 
 .saveBtn {
   padding: 12px 32px;
-  background: linear-gradient(135deg, #2d7d6e, #4caf84);
+  background: var(--solid);
   color: white;
   border: none;
-  border-radius: 30px;
+  border-radius: 12px;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -352,7 +357,7 @@
   background: transparent;
   color: var(--text-muted);
   border: 1.5px solid var(--gray-light);
-  border-radius: 30px;
+  border-radius: 12px;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -407,10 +412,10 @@
 
 .btnMedical {
   padding: 12px 28px;
-  background: linear-gradient(135deg, #2d7d6e, #4caf84);
+  background: var(--solid);
   color: white;
   border: none;
-  border-radius: 30px;
+  border-radius: 12px;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -428,7 +433,7 @@
   background: transparent;
   color: var(--text-dark);
   border: 1.5px solid var(--gray-light);
-  border-radius: 30px;
+  border-radius: 12px;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;

@@ -1,5 +1,19 @@
 # Responsive verification • offline-development
 
+## Clinician panel, 2026-12-29
+
+The patient and clinician pages share the workspace margins, collapsible navigation, notification controls and filters. The clinician overview shows seven Tehran dates and the next scheduled appointment on an empty day. The mobile navigation keeps five primary destinations visible and exposes the other sections through «بیشتر».
+
+The Chrome flow in `frontend/tests/browser.mjs` now checks day selection, opening a session, mobile navigation, the patient record tabs and the return to search. The 29-size matrix covers the overview and nine clinician sections. Additional synthetic Chrome checks exercised a three-appointment day, opening the selected online and in-person entries, bringing today into view on the mobile calendar, returning keyboard focus from a patient record and closing the mobile menu with Escape. These are resized desktop browser checks.
+
+All 290 clinician samples rendered right to left without horizontal page overflow, controls outside the viewport or clipped dialogs. The weekly calendar retains its own horizontal scrolling area on smaller screens.
+
+## Patient panel, 2026-12-29
+
+The updated patient flow in `frontend/tests/browser.mjs` covers an empty payment history, booking from the overview, a simulated checkout, the upcoming session, the separate payment list and appointment filters. The 29-size Chrome matrix includes `patient-booked`, `patient-upcoming` and `patient-payments`. The patient filters now fit on narrow screens, superseding the earlier notes on scrolling patient filters below.
+
+Ran `npm run verify` on isolated loopback MySQL, then repeated the frontend checks and browser matrix after adjusting spacing and filters. Separate synthetic previews covered the four payment statuses and dark mode. At seven desktop widths from 1001 to 1920 pixels, rapid reversals of the sidebar kept the navigation icons aligned. Reduced motion skips both the transition and its delay. These checks used desktop Chrome with resized viewports.
+
 ## Landing and catalogs, migration 13
 
 Checked the home page, both catalogs, one workshop detail and one podcast detail against the running local development API in Chrome. At all 29 viewport sizes per route (145 samples), there was no horizontal document overflow. The workshop strip scrolls inside its own container. At 390 and 1440 pixels, tested both arrows, detail navigation, search, past and upcoming tabs, episode switching, pause, seek from transcript and speed changes. Also exercised a missing workshop and transcript retry. The two local preview files contain noise only.

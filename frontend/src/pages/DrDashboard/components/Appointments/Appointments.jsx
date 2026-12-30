@@ -1,3 +1,5 @@
+import { FiCalendar, FiClock, FiUser, FiVideo } from "react-icons/fi";
+import FilterTabs from "../../../../components/Dashboard/FilterTabs";
 import { notify } from "../../../../components/notify";
 import { canCancelAppointment, canCompleteAppointment, historicalDisposition, historicalLabels } from "../../../../demo/appointmentLifecycle";
 import PropTypes from "prop-types";
@@ -13,6 +15,7 @@ const resolutionTime = new Intl.DateTimeFormat("fa-IR", {
 // COMPONENT: Appointments Management
 // ============================================
 function AppointmentsManagement({
+  appointmentId,
   appointments,
   changeAppointmentStatus,
   getAppointmentMoment,
@@ -27,11 +30,13 @@ function AppointmentsManagement({
   // ===== مرتب‌سازی نوبت‌ها (جدیدترین اول) =====
   const sortedAppointments = useMemo(() => {
     return [...appointments].sort((a, b) => {
+      if (a.id === appointmentId) return -1;
+      if (b.id === appointmentId) return 1;
       const momentA = getAppointmentMoment(a);
       const momentB = getAppointmentMoment(b);
       return momentB - momentA; // جدیدترین اول
     });
-  }, [appointments, getAppointmentMoment]);
+  }, [appointments, appointmentId, getAppointmentMoment]);
 
   // ===== ثبت انجام =====
   const handleComplete = async (app) => {
@@ -53,62 +58,19 @@ function AppointmentsManagement({
     }
   };
 
-  // ===== فیلتر کردن =====
-  const getFilteredAppointments = () => {
-    if (activeFilter === "all") return sortedAppointments;
-    if (activeFilter === "not-completed") {
-      return sortedAppointments.filter((item) => isNotCompleted(item));
-    }
-    return sortedAppointments.filter(
-      (item) => getDisplayStatus(item) === activeFilter,
-    );
-  };
-
-  const filteredAppointments = getFilteredAppointments();
-
-  // ===== تعریف فیلترها =====
   const filters = [
-    { id: "all", label: "همه" },
-    { id: "confirmed", label: "تأیید شده" },
-    { id: "completed", label: "برگزار شده" },
-    // { id: "cancelled", label: "لغو شده" },
-    { id: "not-completed", label: "برگزار نشده" },
+    { id: "all", label: "همه", rows: sortedAppointments },
+    { id: "confirmed", label: "تأیید شده", rows: sortedAppointments.filter(item => getDisplayStatus(item) === "confirmed") },
+    { id: "completed", label: "برگزار شده", rows: sortedAppointments.filter(item => getDisplayStatus(item) === "completed") },
+    { id: "not-completed", label: "برگزار نشده", rows: sortedAppointments.filter(isNotCompleted) },
   ];
+  const filteredAppointments = filters.find(item => item.id === activeFilter).rows;
 
   return (
     <div className={styles.pageContent}>
-      {/* ===== هدر ===== */}
-      <div className={styles.pageHeader}>
-        <div className={styles.headerInfo}>
-          <h2>مدیریت نوبت‌ها</h2>
-          <p>مدیریت نوبت‌های رزرو شده</p>
-        </div>
-      </div>
-
-      {/* ===== فیلترها ===== */}
-      <div className={styles.filterTabs}>
-        {filters.map((filter) => (
-          <button
-            key={filter.id}
-            className={`${styles.filterTab} ${
-              activeFilter === filter.id ? styles.active : ""
-            }`}
-            onClick={() => setActiveFilter(filter.id)}
-          >
-            {filter.label}
-            <span className={styles.filterCount}>
-              {
-                sortedAppointments.filter((item) => {
-                  if (filter.id === "all") return true;
-                  if (filter.id === "not-completed")
-                    return isNotCompleted(item);
-                  return getDisplayStatus(item) === filter.id;
-                }).length
-              }
-            </span>
-          </button>
-        ))}
-      </div>
+      <h2>مدیریت نوبت‌ها</h2>
+      <FilterTabs label="وضعیت نوبت" value={activeFilter} onChange={setActiveFilter}
+        options={filters.map(({ id, label, rows }) => ({ id, label, count: rows.length }))} />
 
       {/* ===== لیست نوبت‌ها ===== */}
       <div className={styles.appointmentsList}>
@@ -116,7 +78,7 @@ function AppointmentsManagement({
           filteredAppointments.map((app) => {
             const displayStatus = getDisplayStatus(app);
             const history = historicalDisposition(app);
-            const originalStatus = history ? { label: historicalLabels[history], className: "statusCancelled" } : getOriginalStatusInfo(app.status);
+            const originalStatus = history ? { label: historicalLabels[history], className: "statusCancelled" } : getOriginalStatusInfo(displayStatus);
 
             // ===== چک کردن گذشته =====
             const isPast = isFinalizedStatus(displayStatus);
@@ -133,12 +95,9 @@ function AppointmentsManagement({
               >
                 {/* ===== نوار وضعیت ===== */}
                 <div className={styles.appointmentStatusBar}>
+                  {app.id === appointmentId && <strong>نوبت انتخاب‌شده</strong>}
                   {/* Badge وضعیت اصلی */}
-                  <span
-                    className={`${styles.statusBadge} ${
-                      styles[originalStatus.className]
-                    }`}
-                  >
+                  <span className={styles[originalStatus.className]}>
                     {originalStatus.label}
                   </span>
 
@@ -151,7 +110,7 @@ function AppointmentsManagement({
 
                   {/* Badge آنلاین */}
                   {app.isOnline && (
-                    <span className={styles.onlineBadge}>آنلاین</span>
+                    <span className={styles.onlineBadge}><FiVideo />آنلاین</span>
                   )}
 
                   {/* Badge لغو */}
@@ -167,20 +126,11 @@ function AppointmentsManagement({
                 {/* ===== محتوای اصلی ===== */}
                 <div className={styles.appointmentBody}>
                   <div className={styles.appointmentInfo}>
-                    <h4>{app.type}</h4>
-
+                    <h3><FiUser />{app.patient}</h3>
                     <div className={styles.appointmentMeta}>
-                      <span className={styles.metaItem}>👤 {app.patient}</span>
-                      <span className={styles.metaDivider}>•</span>
-                      <span className={styles.metaItem}>
-                        {getRelativeDateLabel(app)}
-                      </span>
-                      <span className={styles.metaDivider}>•</span>
-                      <span className={styles.metaItem}>
-                        {toPersianDigits(
-                          app.time,
-                        )}
-                      </span>
+                      <span>{app.type}</span>
+                      <span><FiCalendar />{getRelativeDateLabel(app)}</span>
+                      <span><FiClock /><bdi dir="ltr">{toPersianDigits(app.time)}</bdi></span>
                     </div>
 
                     {app.price && (
@@ -220,7 +170,7 @@ function AppointmentsManagement({
           })
         ) : (
           <div className={styles.emptyState}>
-            <span className={styles.emptyIcon}>📭</span>
+            <FiCalendar />
             <h3>هیچ نوبتی در این دسته وجود ندارد</h3>
           </div>
         )}
@@ -231,6 +181,7 @@ function AppointmentsManagement({
 }
 
 AppointmentsManagement.propTypes = {
+  appointmentId: PropTypes.number,
   appointments: PropTypes.arrayOf(appointmentShape).isRequired,
   changeAppointmentStatus: PropTypes.func.isRequired,
   getAppointmentMoment: PropTypes.func.isRequired,

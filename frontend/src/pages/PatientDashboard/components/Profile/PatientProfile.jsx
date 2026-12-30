@@ -1,3 +1,4 @@
+import { toPersianDigits as fa } from "../../../../utils/digits";
 import { notify } from "../../../../components/notify";
 import { patientProfileShape } from "../../../../demo/propTypes";
 import PropTypes from "prop-types";
@@ -8,7 +9,7 @@ import styles from "./PatientProfile.module.css";
 // COMPONENT: Patient Profile
 // ============================================
 
-function PatientProfile({ profileData, userAvatar, onSave }) {
+function PatientProfile({ profileData, onSave }) {
   const [isEditing, setIsEditing] = useState(false);
 
   const [formData, setFormData] = useState(profileData.formData);
@@ -53,7 +54,7 @@ function PatientProfile({ profileData, userAvatar, onSave }) {
         <div className={styles.profileHeader}>
           <div className={styles.profileAvatarSection}>
             <div className={styles.profileAvatar}>
-              <img src={userAvatar} alt="پروفایل" />
+              <span aria-hidden="true">{formData.firstName?.[0]} {formData.lastName?.[0]}</span>
             </div>
             <div className={styles.profileBadge}>
               <span className={styles.badgeDot}></span>
@@ -96,14 +97,14 @@ function PatientProfile({ profileData, userAvatar, onSave }) {
             <div className={styles.profileQuickStats}>
               <div className={styles.quickStat}>
                 <span className={styles.quickStatNumber}>
-                  {userStats.totalSessions}
+                  {fa(userStats.totalSessions)}
                 </span>
                 <span className={styles.quickStatLabel}>جلسات</span>
               </div>
               <div className={styles.quickStatDivider}></div>
               <div className={styles.quickStat}>
                 <span className={styles.quickStatNumber}>
-                  {userStats.completedExercises}/{userStats.totalExercises}
+                  {fa(userStats.completedExercises)} از {fa(userStats.totalExercises)}
                 </span>
                 <span className={styles.quickStatLabel}>تمارین</span>
               </div>
@@ -395,7 +396,6 @@ function PatientProfile({ profileData, userAvatar, onSave }) {
 
 PatientProfile.propTypes = {
   profileData: patientProfileShape.isRequired,
-  userAvatar: PropTypes.string.isRequired,
   onSave: PropTypes.func.isRequired,
 };
 

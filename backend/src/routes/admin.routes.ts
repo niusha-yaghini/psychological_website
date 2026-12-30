@@ -5,8 +5,7 @@ import { z } from "zod";
 import { prisma } from "../config/prisma.js";
 import { options } from "../middleware/auth.middleware.js";
 import { hash } from "../utils/otp.js";
-import { acceptRequest } from "../services/requestLimit.js";
-import { limited } from "../services/auth.service.js";
+import { enforceRequestLimit } from "../services/requestLimit.js";
 import { confirm, denied, identify, lifetime, record, signIn, type Context } from "../services/admin/identity.js";
 import { review,evidence } from "../services/admin/review.js";
 import { trainingFile } from "../services/admin/training.js";
@@ -19,7 +18,7 @@ adminRoutes.use(async(req,res,next)=>{
   const write=req.method==="POST";
   if(write && (!req.is("application/json")||req.get("Origin")!==(process.env.FRONTEND_ORIGIN||"http://localhost:5173"))) throw denied();
   if(write && ["/challenge","/verify"].includes(req.path)){
-    if(!await acceptRequest(req.ip??"unknown","/admin"+req.path)) throw limited();
+    await enforceRequestLimit(req.ip??"unknown","/admin"+req.path);
     const result=await signIn(req.body,req.path==="/verify",requestId,previous);
     if(result) res.cookie(name,result.token,{...options,maxAge:lifetime});
     res.json({success:true,data:result?{userId:result.id}:null});
@@ -38,7 +37,7 @@ adminRoutes.use(async(req,res,next)=>{
     res.clearCookie(name,options).json({success:true});return;
   }
   if(write){
-    if(!await acceptRequest(req.ip??"unknown","/admin/write")) throw limited();
+    await enforceRequestLimit(req.ip??"unknown","/admin/write");
     const {password,data}=z.strictObject({password:z.string(),data:z.unknown()}).parse(req.body);
     await confirm(ctx,password);
     res.locals.data=data;

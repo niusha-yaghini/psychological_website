@@ -57,8 +57,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 24px;
-  background: linear-gradient(135deg, #2d7d6ed7, #4caf84de);
+  padding: 11px 18px;
+  background: var(--solid);
   color: white;
   border: none;
   border-radius: 10px;
@@ -71,113 +71,15 @@
 
 .newBtn:hover {
   transform: translateY(-2px);
-  background: linear-gradient(135deg, #2d7d6e, #4caf84);
+  background: var(--solid);
   box-shadow: 0 4px 20px rgba(45, 125, 110, 0.3);
-}
-
-/* ===== Hint Box ===== */
-
-.exercisesHint {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 18px;
-  background: linear-gradient(135deg, #e3f2fd 0%, #e8f4f8 100%);
-  border-right: 3px solid #2196f3;
-  border-radius: var(--radius);
-  margin-bottom: 20px;
-}
-
-.exercisesHintIcon {
-  font-size: 20px;
-  flex-shrink: 0;
-}
-
-.exercisesHint p {
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.7;
-  margin: 0;
-}
-
-.exercisesHint strong {
-  color: #0d47a1;
-}
-
-/* ===== Statistics ===== */
-
-.exercisesStatsGrid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.exerciseStatBox {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 16px;
-  background: var(--white);
-  border-radius: var(--radius);
-  border: 1.5px solid var(--gray-light);
-  box-shadow: var(--shadow-sm);
-  transition: var(--transition);
-}
-
-.exerciseStatBox:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.exerciseStatIcon {
-  font-size: 22px;
-}
-
-.exerciseStatNumber {
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--text-dark);
-}
-
-.exerciseStatLabel {
-  font-size: 12px;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.statPending {
-  background: linear-gradient(135deg, #ffffff 0%, #fff8e1 100%);
-  border-color: #ffb74d;
-}
-
-.statPending .exerciseStatNumber {
-  color: #e65100;
-}
-
-.statCompleted {
-  background: linear-gradient(135deg, #ffffff 0%, #f1f8f4 100%);
-  border-color: #a5d6a7;
-}
-
-.statCompleted .exerciseStatNumber {
-  color: #2e7d32;
-}
-
-.statOverdue {
-  background: linear-gradient(135deg, #ffffff 0%, #fbe9e7 100%);
-  border-color: #ef9a9a;
-}
-
-.statOverdue .exerciseStatNumber {
-  color: #c62828;
 }
 
 /* ===== Filters ===== */
 
 .exercisesFilters {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
   gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 20px;
@@ -200,7 +102,8 @@
 }
 
 .exerciseFilterGroup .formSelect {
-  min-width: 150px;
+  min-width: 0;
+  width: 100%;
   padding: 8px 12px;
   font-size: 13px;
   background: var(--white);
@@ -477,6 +380,7 @@ textarea.formInput {
 
 /* ===== Empty State ===== */
 
+.emptyState > svg { font-size: 28px; color: var(--brand); margin-bottom: 12px; }
 .emptyState {
   text-align: center;
   padding: 60px 24px;
@@ -493,8 +397,8 @@ textarea.formInput {
 }
 
 .emptyState h3 {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 500;
   color: var(--text-dark);
   margin: 0;
 }
@@ -505,23 +409,7 @@ textarea.formInput {
   margin: 8px 0 16px;
 }
 
-.emptyBtn {
-  padding: 11px 22px;
-  background: linear-gradient(135deg, #2d7d6e, #4caf84);
-  color: white;
-  border: none;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition: var(--transition);
-}
 
-.emptyBtn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(45, 125, 110, 0.25);
-}
 
 /* ============================================
    PATIENT APPOINTMENT SELECT MODAL
@@ -623,7 +511,7 @@ textarea.formInput {
 }
 
 .btnConfirmModal {
-  background: linear-gradient(135deg, #2d7d6e, #4caf84);
+  background: var(--solid);
   color: white;
   border: none;
 }
@@ -978,7 +866,7 @@ textarea.formInput {
   }
 
   .exercisesFilters {
-    flex-direction: column;
+    grid-template-columns: minmax(0,1fr);
     gap: 10px;
   }
 

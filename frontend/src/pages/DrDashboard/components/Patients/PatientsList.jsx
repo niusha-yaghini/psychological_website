@@ -1,8 +1,9 @@
+import { FiArrowRight, FiFolder, FiSearch, FiUser } from "react-icons/fi";
 import DialogOverlay from "../../../../components/DialogOverlay";
 import { notify } from "../../../../components/notify";
 import { patientShape, appointmentShape } from "../../../../demo/propTypes";
 import PropTypes from "prop-types";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 
 import styles from "./PatientsList.module.css";
 
@@ -26,6 +27,8 @@ function PatientsList({
   doctorName,
 }) {
   const [selectedPatientId, setSelectedPatientId] = useState(null);
+  const returnButton = useRef(null);
+  const patientButton = useRef(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("info"); // info | sessions | notes | general
 
@@ -124,7 +127,8 @@ function PatientsList({
   // ==========================================
   // توابع
   // ==========================================
-  const handleSelectPatient = (patientId) => {
+  const handleSelectPatient = (patientId, trigger) => {
+    patientButton.current = trigger;
     setSelectedPatientId(patientId);
     setActiveTab("info");
     setExpandedAppointmentId(null);
@@ -134,6 +138,15 @@ function PatientsList({
   const handleCloseRecord = () => {
     setSelectedPatientId(null);
   };
+
+  useEffect(() => {
+    if (returnButton.current?.getClientRects().length) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      returnButton.current.focus({ preventScroll: true });
+    } else if (!selectedPatientId) {
+      patientButton.current?.focus();
+    }
+  }, [selectedPatientId]);
 
   // ===== باز کردن مودال یادداشت =====
   const handleOpenNoteModal = (appointment) => {
@@ -301,7 +314,7 @@ function PatientsList({
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
           <h2>بیماران من</h2>
-          <p>لیست بیماران و پرونده‌های آنها</p>
+          {!selectedPatient && <p>برای دیدن پرونده، نام بیمار را انتخاب کنید.</p>}
         </div>
       </div>
 
@@ -309,13 +322,15 @@ function PatientsList({
       <div className={styles.patientsLayout}>
         <div
           className={`${styles.patientSidebar} ${
-            selectedPatientId ? styles.sidebarHiddenMobile : ""
+            selectedPatient ? styles.sidebarHiddenMobile : ""
           }`}
         >
           {/* جستجو */}
           <div className={styles.patientSearchBox}>
+            <FiSearch />
             <input
               type="text"
+              aria-label="جستجو در بیماران"
               className={styles.patientSearchInput}
               placeholder="جستجو در بیماران..."
               value={searchQuery}
@@ -354,9 +369,10 @@ function PatientsList({
                     className={`${styles.patientListItem} ${
                       isSelected ? styles.patientListItemActive : ""
                     }`}
-                    onClick={() => handleSelectPatient(patient.id)}
+                    aria-pressed={isSelected}
+                    onClick={event => handleSelectPatient(patient.id, event.currentTarget)}
                   >
-                    <div className={styles.patientListAvatar}>👤</div>
+                    <div className={styles.patientListAvatar}><FiUser /></div>
                     <div className={styles.patientListInfo}>
                       <span className={styles.patientListName}>
                         {patient.name}
@@ -383,19 +399,19 @@ function PatientsList({
               {/* دکمه بستن (فقط موبایل) */}
               <button
                 className={styles.patientRecordCloseBtn}
+                ref={returnButton}
                 onClick={handleCloseRecord}
-                title="بازگشت به لیست"
+                aria-label="بازگشت به لیست"
               >
-                ←
+                <FiArrowRight />
               </button>
 
-              <div className={styles.patientRecordAvatar}>👤</div>
+              <div className={styles.patientRecordAvatar}><FiUser /></div>
 
               <div className={styles.patientRecordHeaderInfo}>
                 <h3>{selectedPatient.name}</h3>
                 <div className={styles.patientRecordMeta}>
-                  <span>شماره تماس: {selectedPatient.phone}</span>
-                  <span>•</span>
+                  {selectedPatient.phone && <span><bdi dir="ltr">{toPersianDigits(selectedPatient.phone)}</bdi> · </span>}
                   <span>{toPersianDigits(patientStats.total)} جلسه</span>
                 </div>
               </div>
@@ -409,17 +425,16 @@ function PatientsList({
                   className={`${styles.patientRecordTab} ${
                     activeTab === tab.id ? styles.patientRecordTabActive : ""
                   }`}
+                  aria-pressed={activeTab === tab.id}
                   onClick={() => setActiveTab(tab.id)}
                 >
-                  <span className={styles.patientRecordTabLabel}>
-                    {tab.label}
-                  </span>
+                  {tab.label}
                 </button>
               ))}
             </div>
 
             {/* محتوای تب */}
-            <div className={styles.patientRecordContent}>
+            <div key={selectedPatient.id + activeTab} className={styles.patientRecordContent}>
               {/* ===== تب 1: اطلاعات فردی ===== */}
               {activeTab === "info" && (
                 <div className={styles.patientInfoTab}>
@@ -431,12 +446,12 @@ function PatientsList({
                     <div className={styles.infoItem}>
                       <label>جنسیت</label>
                       <p>
-                        {selectedPatient.gender === "male" ? "آقا" : "خانم"}
+                        {selectedPatient.gender === "male" ? "آقا" : selectedPatient.gender === "female" ? "خانم" : "—"}
                       </p>
                     </div>
                     <div className={styles.infoItem}>
                       <label>شماره تماس</label>
-                      <p>{selectedPatient.phone}</p>
+                      <p>{selectedPatient.phone ? toPersianDigits(selectedPatient.phone) : "—"}</p>
                     </div>
                     <div className={styles.infoItem}>
                       <label>ایمیل</label>
@@ -448,7 +463,7 @@ function PatientsList({
                     </div>
                     <div className={styles.infoItem}>
                       <label>تاریخ عضویت</label>
-                      <p>{selectedPatient.joinDate}</p>
+                      <p>{selectedPatient.joinDate || "—"}</p>
                     </div>
                     <div className={styles.infoItemFull}>
                       <label>آدرس</label>
@@ -932,9 +947,9 @@ function PatientsList({
           </div>
         ) : (
           <div className={styles.patientRecordEmpty}>
-            {/* <span className={styles.patientRecordEmptyIcon}>👈</span> */}
+            <FiFolder />
             <h3>یک بیمار را انتخاب کنید</h3>
-            <p>برای مشاهده‌ی پرونده، روی نام بیمار کلیک کنید.</p>
+
           </div>
         )}
       </div>

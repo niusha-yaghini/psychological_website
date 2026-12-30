@@ -1,0 +1,53 @@
+.filters {
+  display: flex;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 22px;
+  padding: 4px;
+  background: var(--gray-light);
+  border-radius: 24px;
+}
+.filters button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 18px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.filters button:hover { color: var(--brand); }
+.filters button[aria-pressed="true"] {
+  background: var(--white);
+  color: var(--brand);
+  box-shadow: var(--shadow-sm);
+}
+.filters span {
+  min-width: 21px;
+  line-height: 21px;
+  padding-inline: 5px;
+  border-radius: 12px;
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .filters { width: 100%; gap: 2px; margin-bottom: 16px; border-radius: 16px; }
+  .filters button { flex: 1 1 auto; gap: 5px; min-height: 42px; padding: 6px; border-radius: 12px; font-size: 13px; }
+}
+@media (max-width: 480px) {
+  .filters:has(:nth-child(4)) button { flex: 1; flex-direction: column; gap: 2px; padding-inline: 1px; font-size: 12px; }
+}
+@media (max-width: 390px) {
+  .filters:has(:nth-child(3)) button { flex-direction: column; gap: 2px; padding-inline: 2px; }
+}

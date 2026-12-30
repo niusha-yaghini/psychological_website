@@ -3,18 +3,7 @@
 ============================================ */
 
 .pageContent {
-  animation: fadeIn 0.4s ease;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  min-width: 0;
 }
 
 .pageHeader {
@@ -96,7 +85,7 @@
 
 .patientsLayout {
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: clamp(270px, 23vw, 335px) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
@@ -111,11 +100,10 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  height: calc(100vh - 180px);
-  max-height: calc(100vh - 180px);
-  min-height: 660px;
+  height: max(450px, calc(100dvh - 205px));
+  border: 1px solid var(--gray-light);
   position: sticky;
-  top: 20px;
+  top: calc(var(--header-height) + 15px);
 }
 
 /* ===== Search Box ===== */
@@ -135,7 +123,9 @@
   box-shadow: 0 0 0 2px rgba(45, 125, 110, 0.2);
 }
 
+.patientSearchBox svg { color: var(--text-muted); flex-shrink: 0; }
 .patientSearchInput {
+  min-width: 0;
   flex: 1;
   background: transparent;
   border: none;
@@ -235,11 +225,12 @@
   border-color: rgba(45, 125, 110, 0.2);
 }
 
+.patientListAvatar, .patientRecordAvatar { color: var(--brand); }
 .patientListAvatar {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--gray-light);
+  background: var(--brand-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -287,9 +278,8 @@
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 180px);
-  max-height: calc(100vh - 180px);
-  min-height: 660px;
+  height: max(450px, calc(100dvh - 205px));
+  border: 1px solid var(--gray-light);
   overflow: hidden;
 }
 
@@ -301,7 +291,7 @@
   gap: 16px;
   padding: 20px 24px;
   border-bottom: 1px solid var(--gray-light);
-  background: linear-gradient(135deg, #f8f9fa 0%, #f0f4f7 100%);
+  background: var(--paper);
 }
 
 .patientRecordCloseBtn {
@@ -320,7 +310,7 @@
 }
 
 .patientRecordCloseBtn:hover {
-  background: #2d7d6e;
+  background: var(--solid);
   color: white;
 }
 
@@ -361,52 +351,24 @@
 /* ===== Tabs ===== */
 
 .patientRecordTabs {
-  display: flex;
-  gap: 4px;
-  padding: 16px 24px 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0,1fr));
   border-bottom: 1px solid var(--gray-light);
-  background: var(--white);
-  overflow-x: auto;
+  padding: 6px 12px 0;
 }
-
-.patientRecordTabs::-webkit-scrollbar {
-  height: 3px;
-}
-
-.patientRecordTabs::-webkit-scrollbar-thumb {
-  background: var(--gray-light);
-  border-radius: 10px;
-}
-
 .patientRecordTab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 18px;
-  border: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 3px;
+  font-size: 13px;
+  min-height: 46px;
   background: transparent;
-  color: var(--text-muted);
-  font-size: 14px;
-  font-weight: 500;
+  color: var(--text-secondary);
   cursor: pointer;
   transition: var(--transition);
-  border-bottom: 2px solid transparent;
-  white-space: nowrap;
-  font-family: inherit;
 }
-
-.patientRecordTab:hover {
-  color: var(--text-dark);
-}
-
-.patientRecordTabActive {
-  color: #2d7d6e;
-  border-bottom-color: #2d7d6e;
-}
-
-.patientRecordTabIcon {
-  font-size: 14px;
-}
+.patientRecordTab:hover { background: var(--paper); }
+.patientRecordTabActive { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
 
 /* ===== Content ===== */
 
@@ -458,11 +420,7 @@
   gap: 4px;
 }
 
-.infoItemFull p {
-  font-size: 15px;
-}
-
-.infoItem label {
+.infoItem label, .infoItemFull label {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
@@ -470,13 +428,13 @@
   letter-spacing: 0.3px;
 }
 
-.infoItem p {
+.infoItem p, .infoItemFull p {
   font-size: 14px;
   color: var(--text-dark);
   margin: 0;
   padding: 10px 14px;
-  background: var(--gray-light);
-  border-radius: var(--radius);
+  background: var(--paper);
+  border-radius: 10px;
   line-height: 1.5;
 }
 
@@ -485,15 +443,15 @@
 .emergencySection {
   margin-top: 24px;
   padding: 20px;
-  background: #fff8e1;
+  background: var(--paper);
   border-radius: var(--radius);
-  border-right: 3px solid #ff9800;
+  border-inline-start: 3px solid #d4ad74;
 }
 
 .emergencySection h4 {
   font-size: 14px;
   font-weight: 700;
-  color: #e65100;
+  color: var(--text-dark);
   margin: 0 0 12px;
 }
 
@@ -668,7 +626,7 @@
 .patientSessionNote {
   margin-top: 12px;
   padding: 12px 14px;
-  background: linear-gradient(135deg, #f8f9fa 0%, #f0f4f7 100%);
+  background: var(--paper);
   border-radius: var(--radius);
   border-right: 3px solid #2d7d6e;
 }
@@ -1459,7 +1417,13 @@
   background: var(--white);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
-  min-height: 660px;
+  align-self: stretch;
+  border: 1px solid var(--gray-light);
+}
+.patientRecordEmpty svg {
+  font-size: 32px;
+  color: var(--brand);
+  margin-bottom: 15px;
 }
 
 .patientRecordEmpty h3 {
@@ -1481,7 +1445,7 @@
 
 @media (max-width: 1024px) {
   .patientsLayout {
-    grid-template-columns: 280px 1fr;
+    grid-template-columns: 255px minmax(0, 1fr);
   }
 }
 
@@ -1494,21 +1458,8 @@
     display: none;
   }
 
-  .patientRecordPanel {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 100;
-    border-radius: 0;
-    height: 100vh;
-    max-height: 100vh;
-  }
-
-  .patientRecordContent {
-    padding: 16px;
-  }
+  .patientRecordPanel { height: auto; }
+  .patientRecordContent { padding: 14px; overflow: visible; }
 
   .patientSidebar {
     height: auto;
@@ -1530,22 +1481,19 @@
     padding: 16px;
   }
 
-  .patientRecordTabs {
-    padding: 12px 16px 0;
-  }
-
+  .patientRecordTabs { padding: 8px; gap: 5px; display: flex; flex-wrap: wrap; }
   .patientRecordTab {
-    padding: 8px 12px;
-    font-size: 13px;
+    padding: 8px;
+    flex: 1 1 auto;
+    border: 0;
+    border-radius: 10px;
+    background: var(--paper);
+    font-size: 12px;
+    min-height: 38px;
   }
-
-  .patientRecordTabLabel {
-    display: none;
-  }
-
-  .patientRecordTabIcon {
-    font-size: 18px;
-  }
+  .patientRecordTabActive { background: var(--brand-soft); }
+  .patientRecordHeader { gap: 10px; padding: 12px; }
+  .patientRecordAvatar { width: 38px; height: 38px; font-size: 20px; }
 
   .infoGrid,
   .emergencyGrid {
@@ -1557,7 +1505,7 @@
   }
 
   .patientRecordEmpty {
-    min-height: 300px;
+    display: none;
   }
 
   .medicationsStats {

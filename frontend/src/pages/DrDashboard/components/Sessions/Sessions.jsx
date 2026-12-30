@@ -1,3 +1,5 @@
+import { FiEdit2, FiLink, FiPlus, FiVideo } from "react-icons/fi";
+import FilterTabs from "../../../../components/Dashboard/FilterTabs";
 import DialogOverlay from "../../../../components/DialogOverlay";
 import { notify } from "../../../../components/notify";
 import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
@@ -12,6 +14,7 @@ import styles from "./Sessions.module.css";
 // ============================================
 // function SessionsManagement({ appointments, setAppointments }) {
 function SessionsManagement({
+  appointmentId,
   changeAppointmentStatus,
   appointments,
   setAppointments,
@@ -24,13 +27,9 @@ function SessionsManagement({
   const [activeTab, setActiveTab] = useState("upcoming");
   const [timeLeft, setTimeLeft] = useState(null);
 
-  // const [showLinkModal, setShowLinkModal] = useState(false);
-  // const [linkInput, setLinkInput] = useState("");
-  // const [selectedSessionForLink, setSelectedSessionForLink] = useState(null);
-
   // ===== State های لینک inline =====
   const [linkInput, setLinkInput] = useState("");
-  const [isEditingLink, setIsEditingLink] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
   const [showNoteModal, setShowNoteModal] = useState(false);
   const [noteInput, setNoteInput] = useState("");
@@ -68,7 +67,8 @@ function SessionsManagement({
   }, [appointments, getAppointmentMoment, getDisplayStatus]);
 
   // ===== جلسه بعدی =====
-  const nextSession = upcomingSessions[0] || null;
+  const nextSession = upcomingSessions.find(session => session.id === appointmentId) ?? upcomingSessions[0];
+  const isSelected = nextSession && nextSession !== upcomingSessions[0];
   const isNextOngoing = nextSession
     ? getDisplayStatus(nextSession) === "ongoing"
     : false;
@@ -141,7 +141,7 @@ function SessionsManagement({
     ) === false) return;
 
     setLinkInput("");
-    setIsEditingLink(false);
+    setEditingId(null);
     notify("لینک جلسه با موفقیت ذخیره شد.");
   };
 
@@ -187,54 +187,11 @@ function SessionsManagement({
   // ==========================================
   return (
     <div className={styles.pageContent}>
-      {/* هدر بخش */}
-      <div className={styles.pageHeader}>
-        <div className={styles.headerInfo}>
-          <h2>جلسات آنلاین</h2>
-          <p>مدیریت و برگزاری جلسات مجازی</p>
-        </div>
-        <div className={styles.sessionStats}>
-          <span className={styles.statItem}>
-            <span className={styles.statNumber}>
-              {toPersianDigits(upcomingSessions.length)}
-            </span>
-            <span className={styles.statLabel}>جلسه پیش‌رو</span>
-          </span>
-          <span className={styles.statDivider}>|</span>
-          <span className={styles.statItem}>
-            <span className={styles.statNumber}>
-              {toPersianDigits(pastSessions.length)}
-            </span>
-            <span className={styles.statLabel}>جلسه برگزار شده</span>
-          </span>
-        </div>
-      </div>
-
-      {/* تب‌ها */}
-      <div className={styles.filterTabs}>
-        <button
-          className={`${styles.filterTab} ${
-            activeTab === "upcoming" ? styles.active : ""
-          }`}
-          onClick={() => setActiveTab("upcoming")}
-        >
-          جلسات پیش‌رو
-          <span className={styles.filterCount}>
-            {toPersianDigits(upcomingSessions.length)}
-          </span>
-        </button>
-        <button
-          className={`${styles.filterTab} ${
-            activeTab === "past" ? styles.active : ""
-          }`}
-          onClick={() => setActiveTab("past")}
-        >
-          تاریخچه جلسات
-          <span className={styles.filterCount}>
-            {toPersianDigits(pastSessions.length)}
-          </span>
-        </button>
-      </div>
+      <h2>جلسات آنلاین</h2>
+      <FilterTabs label="زمان جلسه" value={activeTab} onChange={setActiveTab} options={[
+        { id: "upcoming", label: "جلسات پیش‌رو", count: upcomingSessions.length },
+        { id: "past", label: "تاریخچه جلسات", count: pastSessions.length },
+      ]} />
 
       {/* لیست جلسات */}
       <div className={styles.sessionsList}>
@@ -247,12 +204,12 @@ function SessionsManagement({
           >
             <div className={styles.nextSessionContent}>
               <span className={styles.nextSessionLabel}>
-                {isNextOngoing ? "🔴 در حال برگزاری" : "جلسه بعدی شما"}
+                {isNextOngoing ? "در حال برگزاری" : isSelected ? "جلسه انتخاب‌شده" : "جلسه بعدی شما"}
               </span>
-              <h3>{nextSession.type}</h3>
-              <p>با {nextSession.patient}</p>
+              <h3>{nextSession.patient}</h3>
+              <p>{nextSession.type}</p>
               <div className={styles.nextSessionTime}>
-                <span>{nextSession.date}</span>
+                <span>{toPersianDigits(nextSession.date)}</span>
                 <span>•</span>
                 <span>
                   {toPersianDigits(
@@ -269,11 +226,12 @@ function SessionsManagement({
 
             <div className={styles.nextSessionActions}>
               {/* ===== بخش لینک ===== */}
-              {isEditingLink ? (
+              {!nextSession.isOnline ? <span>جلسه حضوری</span> : editingId === nextSession.id ? (
                 /* حالت ویرایش/افزودن */
                 <div className={styles.inlineLinkForm}>
                   <input
                     type="text"
+                    aria-label="لینک جلسه"
                     className={styles.inlineLinkInput}
                     placeholder="https://meet.google.com/abc-defg-hij"
                     value={linkInput}
@@ -285,22 +243,22 @@ function SessionsManagement({
                         handleSaveMeetingLink(nextSession);
                       } else if (e.key === "Escape") {
                         setLinkInput("");
-                        setIsEditingLink(false);
+                        setEditingId(null);
                       }
                     }}
                   />
                   <button
-                    className={styles.btnSaveLink}
+                    aria-label="ذخیره لینک جلسه"
                     onClick={() => handleSaveMeetingLink(nextSession)}
                     title="ذخیره"
                   >
                     ✓
                   </button>
                   <button
-                    className={styles.btnCancelLink}
+                    aria-label="انصراف از ویرایش لینک"
                     onClick={() => {
                       setLinkInput("");
-                      setIsEditingLink(false);
+                      setEditingId(null);
                     }}
                     title="انصراف"
                   >
@@ -311,73 +269,64 @@ function SessionsManagement({
                 /* حالت نمایش لینک ذخیره‌شده */
                 <>
                   <div className={styles.meetingLinkDisplay}>
-                    <span className={styles.meetingLinkIcon}>🔗</span>
+                    <span className={styles.meetingLinkIcon}><FiLink /></span>
                     <span className={styles.meetingLinkText}>
                       {nextSession.meetingLink.length > 32
                         ? nextSession.meetingLink.slice(0, 32) + "..."
                         : nextSession.meetingLink}
                     </span>
                     <button
-                      className={styles.btnEditLink}
+                      aria-label="ویرایش لینک جلسه"
                       onClick={() => {
                         setLinkInput(nextSession.meetingLink);
-                        setIsEditingLink(true);
+                        setEditingId(nextSession.id);
                       }}
                       title="ویرایش لینک"
                     >
-                      ✏️
+                      <FiEdit2 />
                     </button>
                   </div>
                 </>
               ) : (
                 /* حالت بدون لینک */
                 <>
-                  <div className={styles.noLinkWarning}>
-                    <span>⚠️</span>
-                    <span>لینک جلسه تنظیم نشده</span>
-                  </div>
-
                   <button
                     className={styles.btnAddLink}
                     onClick={() => {
                       setLinkInput("");
-                      setIsEditingLink(true);
+                      setEditingId(nextSession.id);
                     }}
                   >
-                    + افزودن لینک جلسه
+                    <FiPlus /> افزودن لینک جلسه
                   </button>
                 </>
               )}
 
-              {isNextOngoing && nextSession.meetingLink && (
+              {isNextOngoing && nextSession.isOnline && nextSession.meetingLink && (
                 <button className={styles.btnJoinSession} onClick={() => handleStartSession(nextSession)}>ورود به جلسه</button>
               )}
               {/* تایمر */}
-              {timeLeft && (
+              {timeLeft && !isNextOngoing && (
                 <div className={styles.nextSessionTimer}>
-                  <span className={styles.timerLabel}>
-                    {isNextOngoing
-                      ? "جلسه در حال برگزاری است."
-                      : "زمان تا شروع:"}
-                  </span>
+                  <span className={styles.timerLabel}>تا شروع جلسه</span>
                   <div className={styles.timerDigits}>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.seconds).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.seconds).padStart(2, "0"))}
                       <span className={styles.timerUnit}>ثانیه</span>
                     </span>
                     <span className={styles.timerSeparator}>:</span>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.minutes).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.minutes).padStart(2, "0"))}
                       <span className={styles.timerUnit}>دقیقه</span>
                     </span>
                     <span className={styles.timerSeparator}>:</span>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.hours).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.hours).padStart(2, "0"))}
                       <span className={styles.timerUnit}>ساعت</span>
                     </span>
                     <span className={styles.timerSeparator}>:</span>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.days).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.days).padStart(2, "0"))}
                       <span className={styles.timerUnit}>روز</span>
                     </span>
                   </div>
@@ -430,7 +379,7 @@ function SessionsManagement({
                     <div className={styles.sessionDetails}>
                       <div className={styles.sessionMeta}>
                         <div className={styles.metaGroup}>
-                          <span>{session.date}</span>
+                          <span>{toPersianDigits(session.date)}</span>
                         </div>
                         <span>•</span>
                         <div className={styles.metaGroup}>
@@ -483,7 +432,7 @@ function SessionsManagement({
             })
           ) : (
             <div className={styles.emptyState}>
-              <span className={styles.emptyIcon}>🎥</span>
+              <span className={styles.emptyIcon}><FiVideo /></span>
               <h3>هیچ جلسه پیش‌رویی ندارید</h3>
               <p>جلسات تأیید شده آینده شما در اینجا نمایش داده می‌شوند.</p>
             </div>
@@ -517,7 +466,7 @@ function SessionsManagement({
                 <div className={styles.sessionDetails}>
                   <div className={styles.sessionMeta}>
                     <div className={styles.metaGroup}>
-                      <span>{session.date}</span>
+                      <span>{toPersianDigits(session.date)}</span>
                     </div>
                     <span>•</span>
                     {/* <div className={styles.metaGroup}>
@@ -574,7 +523,7 @@ function SessionsManagement({
             ))
           ) : (
             <div className={styles.emptyState}>
-              <span className={styles.emptyIcon}>🎥</span>
+              <span className={styles.emptyIcon}><FiVideo /></span>
               <h3>هنوز جلسه برگزار شده‌ای وجود ندارد</h3>
               <p>جلسات برگزار شده شما در اینجا نمایش داده می‌شوند.</p>
             </div>
@@ -586,7 +535,7 @@ function SessionsManagement({
         <DialogOverlay label="یادداشت جلسه" className={styles.modalOverlay}>
           <div className={styles.noteModal}>
             <div className={styles.modalHeader}>
-              <h3>📝 یادداشت جلسه</h3>
+              <h3>یادداشت جلسه</h3>
               <button
                 className={styles.modalClose}
                 onClick={() => {
@@ -652,73 +601,13 @@ function SessionsManagement({
           </div>
         </DialogOverlay>
       )}
-      {/* ===== مودال تنظیم لینک جلسه ===== */}
-      {/* {showLinkModal && selectedSessionForLink && (
-        <div className={styles.modalOverlay}>
-          <div className={styles.linkModal}>
-            <div className={styles.modalHeader}>
-              <h3>تنظیم لینک جلسه</h3>
-              <button
-                className={styles.modalClose}
-                onClick={() => {
-                  setShowLinkModal(false);
-                  setLinkInput("");
-                  setSelectedSessionForLink(null);
-                }}
-              >
-                ✕
-              </button>
-            </div>
 
-            <div className={styles.modalBody}>
-              <p className={styles.linkModalInfo}>
-                جلسه با <strong>{selectedSessionForLink.patient}</strong>
-              </p>
-
-              <div className={styles.formGroup}>
-                <label>لینک جلسه (Google Meet، Zoom، ...)</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  placeholder="https://meet.google.com/abc-defg-hij"
-                  value={linkInput}
-                  onChange={(e) => setLinkInput(e.target.value)}
-                  dir="ltr"
-                  autoFocus
-                />
-              </div>
-
-              <p className={styles.linkModalHint}>
-                💡 این لینک فقط در زمان برگزاری جلسه برای بیمار فعال می‌شود.
-              </p>
-            </div>
-
-            <div className={styles.modalFooter}>
-              <button
-                className={styles.btnCancelModal}
-                onClick={() => {
-                  setShowLinkModal(false);
-                  setLinkInput("");
-                  setSelectedSessionForLink(null);
-                }}
-              >
-                انصراف
-              </button>
-              <button
-                className={styles.btnConfirmModal}
-                onClick={handleSaveMeetingLink}
-              >
-                ذخیره لینک
-              </button>
-            </div>
-          </div>
-        </div>
-      )} */}
     </div>
   );
 }
 
 SessionsManagement.propTypes = {
+  appointmentId: PropTypes.number,
   changeAppointmentStatus: PropTypes.func.isRequired,
   appointments: PropTypes.arrayOf(appointmentShape).isRequired,
   setAppointments: PropTypes.func.isRequired,

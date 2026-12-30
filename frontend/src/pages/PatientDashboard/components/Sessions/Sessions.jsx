@@ -7,6 +7,7 @@ import { canCancelAppointment } from "../../../../demo/appointmentLifecycle";
 import { useState, useEffect } from "react";
 import moment from "moment-jalaali";
 import styles from "./Sessions.module.css";
+import FilterTabs from "../../../../components/Dashboard/FilterTabs";
 
 // ============================================
 // COMPONENT: Sessions Content
@@ -188,40 +189,12 @@ function SessionsManagement({
           <h2>جلسات آنلاین</h2>
           <p>مدیریت و شرکت در جلسات مجازی</p>
         </div>
-        <div className={styles.sessionStats}>
-          <span className={styles.statItem}>
-            <span className={styles.statNumber}>{upcomingSessions.length}</span>
-            <span className={styles.statLabel}>جلسه پیش‌رو</span>
-          </span>
-          <span className={styles.statDivider}>|</span>
-          <span className={styles.statItem}>
-            <span className={styles.statNumber}>{pastSessions.length}</span>
-            <span className={styles.statLabel}>جلسه برگزار شده</span>
-          </span>
-        </div>
       </div>
 
-      {/* تب‌ها */}
-      <div className={styles.filterTabs}>
-        <button
-          className={`${styles.filterTab} ${
-            activeTab === "upcoming" ? styles.active : ""
-          }`}
-          onClick={() => setActiveTab("upcoming")}
-        >
-          جلسات پیش‌رو &nbsp;
-          <span className={styles.filterCount}>{upcomingSessions.length}</span>
-        </button>
-        <button
-          className={`${styles.filterTab} ${
-            activeTab === "past" ? styles.active : ""
-          }`}
-          onClick={() => setActiveTab("past")}
-        >
-          تاریخچه جلسات &nbsp;
-          <span className={styles.filterCount}>{pastSessions.length}</span>
-        </button>
-      </div>
+      <FilterTabs label="زمان جلسات" value={activeTab} onChange={setActiveTab} options={[
+        { id: "upcoming", label: "جلسات پیش‌رو", count: upcomingSessions.length },
+        { id: "past", label: "تاریخچه جلسات", count: pastSessions.length },
+      ]} />
 
       {/* لیست جلسات */}
       <div className={styles.sessionsList}>
@@ -241,7 +214,7 @@ function SessionsManagement({
               <div className={styles.nextSessionTime}>
                 <span>{nextSession.date}</span>
                 <span>•</span>
-                <span>{nextSession.time || nextSession.startTime}</span>
+                <bdi dir="ltr">{nextSession.time || nextSession.startTime}</bdi>
               </div>
             </div>
 
@@ -254,7 +227,7 @@ function SessionsManagement({
                   className={`${styles.btnNextSession} ${styles.btnNextSessionOngoing}`}
                 >
                   ورود به جلسه
-                  <span>→</span>
+                  <span>←</span>
                 </a>
               ) : (
                 <button
@@ -265,35 +238,31 @@ function SessionsManagement({
                     : "در زمان برگزاری جلسه فعال می‌شود"}
                 >
                   ورود به جلسه
-                  <span>→</span>
+                  <span>←</span>
                 </button>
               )}
 
-              {next && (
+              {!isNextOngoing && (
                 <div className={styles.nextSessionTimer}>
-                  <span className={styles.timerLabel}>
-                    {isNextOngoing
-                      ? "جلسه در حال برگزاری است."
-                      : "زمان تا شروع:"}
-                  </span>
+                  <span className={styles.timerLabel}>تا شروع جلسه</span>
                   <div className={styles.timerDigits}>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.seconds).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.seconds).padStart(2, "0"))}
                       <span className={styles.timerUnit}>ثانیه</span>
                     </span>
                     <span className={styles.timerSeparator}>:</span>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.minutes).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.minutes).padStart(2, "0"))}
                       <span className={styles.timerUnit}>دقیقه</span>
                     </span>
                     <span className={styles.timerSeparator}>:</span>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.hours).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.hours).padStart(2, "0"))}
                       <span className={styles.timerUnit}>ساعت</span>
                     </span>
                     <span className={styles.timerSeparator}>:</span>
                     <span className={styles.timerDigit}>
-                      {String(timeLeft.days).padStart(2, "0")}
+                      {toPersianDigits(String(timeLeft.days).padStart(2, "0"))}
                       <span className={styles.timerUnit}>روز</span>
                     </span>
                   </div>
@@ -344,7 +313,7 @@ function SessionsManagement({
                       <div className={styles.metaGroup}>
                         <span>
                           {hasValidTime
-                            ? session.time || session.startTime
+                            ? <bdi dir="ltr">{session.time || session.startTime}</bdi>
                             : "ساعت نامشخص"}
                         </span>
                       </div>
@@ -414,7 +383,7 @@ function SessionsManagement({
                     <div className={styles.metaGroup}>
                       <span>
                         {start.isValid()
-                          ? session.time || session.startTime
+                          ? <bdi dir="ltr">{session.time || session.startTime}</bdi>
                           : "ساعت نامشخص"}
                       </span>
                     </div>

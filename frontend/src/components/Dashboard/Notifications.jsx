@@ -1,4 +1,5 @@
-import { notificationShape } from "../../../../demo/propTypes";
+import FilterTabs from "./FilterTabs";
+import { notificationShape } from "../../demo/propTypes";
 import PropTypes from "prop-types";
 import { useState } from "react";
 import styles from "./Notifications.module.css";
@@ -6,31 +7,17 @@ import styles from "./Notifications.module.css";
 // ============================================
 // COMPONENT: Messages Content (Notification Center)
 // ============================================
-function PatientNotifications({
+function Notifications({
+  initialFilter = "all",
   notifications,
-  setNotifications,
+  title,
+  onMarkAsRead,
+  onMarkAllAsRead,
   formatNotificationTime,
 }) {
-  const [filter, setFilter] = useState("all"); // all | unread | read
-
-  // ===== علامت‌گذاری به عنوان خوانده شده =====
-  const markAsRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((notif) =>
-        notif.id === id ? { ...notif, isRead: true } : notif,
-      ),
-    );
-  };
-
-  // ===== علامت‌گذاری همه به عنوان خوانده شده =====
-  const markAllAsRead = () => {
-    setNotifications((prev) =>
-      prev.map((notif) => ({ ...notif, isRead: true })),
-    );
-  };
+  const [filter, setFilter] = useState(initialFilter); // all | unread | read
 
 
-  // ===== فیلتر کردن =====
   const getFilteredNotifications = () => {
     if (filter === "unread") {
       return notifications.filter((n) => !n.isRead);
@@ -49,53 +36,21 @@ function PatientNotifications({
       {/* هدر بخش */}
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
-          <h2>اعلانات</h2>
+          <h2>{title}</h2>
           <p>رویدادها و یادآوری‌های مهم شما</p>
         </div>
-        <div className={styles.notificationActions}>
-          {unreadCount > 0 && (
-            <span className={styles.unreadBadge}>{unreadCount} جدید</span>
-          )}
-          <button className={styles.markAllBtn} onClick={markAllAsRead}>
-            ✓ همه پیام ها خوانده شدند
+        {unreadCount > 0 && (
+          <button className={styles.markAllBtn} onClick={onMarkAllAsRead}>
+            علامت‌گذاری همه به‌عنوان خوانده‌شده
           </button>
-        </div>
+        )}
       </div>
 
-      {/* فیلترها */}
-      <div className={styles.filterTabs}>
-        <button
-          className={`${styles.filterTab} ${
-            filter === "all" ? styles.active : ""
-          }`}
-          onClick={() => setFilter("all")}
-        >
-          همه &nbsp;
-          <span className={styles.filterCount}>{notifications.length}</span>
-        </button>
-        <button
-          className={`${styles.filterTab} ${
-            filter === "unread" ? styles.active : ""
-          }`}
-          onClick={() => setFilter("unread")}
-        >
-          خوانده نشده &nbsp;
-          {unreadCount > 0 && (
-            <span className={styles.filterCount}>{unreadCount}</span>
-          )}
-        </button>
-        <button
-          className={`${styles.filterTab} ${
-            filter === "read" ? styles.active : ""
-          }`}
-          onClick={() => setFilter("read")}
-        >
-          خوانده شده &nbsp;
-          <span className={styles.filterCount}>
-            {notifications.filter((n) => n.isRead).length}
-          </span>
-        </button>
-      </div>
+      <FilterTabs label={`وضعیت ${title}`} value={filter} onChange={setFilter} options={[
+        { id: "all", label: "همه", count: notifications.length },
+        { id: "unread", label: "خوانده نشده", count: unreadCount },
+        { id: "read", label: "خوانده شده", count: notifications.length - unreadCount },
+      ]} />
 
       {/* لیست اعلانات */}
       <div className={styles.notificationsList}>
@@ -109,8 +64,8 @@ function PatientNotifications({
                   !notification.isRead ? styles.unread : ""
                 }`}
                 role="button" tabIndex={0}
-                onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); markAsRead(notification.id); } }}
-                onClick={() => markAsRead(notification.id)}
+                onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onMarkAsRead(notification.id); } }}
+                onClick={() => onMarkAsRead(notification.id)}
               >
                 {/* محتوای اصلی */}
                 <div className={styles.notificationContent}>
@@ -153,10 +108,13 @@ function PatientNotifications({
   );
 }
 
-PatientNotifications.propTypes = {
+Notifications.propTypes = {
+  initialFilter: PropTypes.oneOf(["all", "unread", "read"]),
   notifications: PropTypes.arrayOf(notificationShape).isRequired,
-  setNotifications: PropTypes.func.isRequired,
+  title: PropTypes.string.isRequired,
+  onMarkAsRead: PropTypes.func.isRequired,
+  onMarkAllAsRead: PropTypes.func.isRequired,
   formatNotificationTime: PropTypes.func.isRequired,
 };
 
-export default PatientNotifications;
+export default Notifications;

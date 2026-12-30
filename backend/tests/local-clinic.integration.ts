@@ -24,6 +24,7 @@ export async function localClinicSuite(base:string,codes:Map<string,string>) {
   assert.equal(await prisma.transaction.count({where:{status:"PAID"}}),31);
   assert.equal(await prisma.checkout.count({where:{status:"PAID"}}),31);
   const admin={phone:localAdminPhone,password:randomBytes(24).toString("hex")};
+  await assert.rejects(bootstrap({...admin,password:"123456"}));
   await bootstrap(admin);
   type Session = {id:number;cookie:string};
   async function api(path:string,body?:unknown,account?:Session,status=200) {
@@ -50,6 +51,7 @@ export async function localClinicSuite(base:string,codes:Map<string,string>) {
   const second=await api("auth/workspace",undefined,doc);
   assert.equal(second.patients.length,2);
   assert.ok(second.appointments.some((a:{sessionNotes:unknown})=>a.sessionNotes));
+  await api("admin/challenge",{...admin,password:"123456"},undefined,400);
   await api("admin/challenge",admin);
   const manager=await api("admin/verify",{...admin,code:codes.get(admin.phone)});
   const request={password:admin.password,data:{userId:patient.id}};

@@ -1,6 +1,6 @@
-import { acceptRequest } from "../services/requestLimit.js";
+import { enforceRequestLimit } from "../services/requestLimit.js";
 import type { Request, RequestHandler } from "express";
-import { authenticate, limited } from "../services/auth.service.js";
+import { authenticate } from "../services/auth.service.js";
 import { Failure } from "./errors.js";
 
 const secure = process.env.NODE_ENV === "production";
@@ -19,6 +19,6 @@ export const requireAccount: RequestHandler = async (req, res, next) => {
 };
 
 export const throttle: RequestHandler = async (req, _res, next) => {
-  if (!await acceptRequest(req.ip ?? "unknown", req.route.path)) throw limited();
+  await enforceRequestLimit(req.ip ?? "unknown", req.route.path);
   next();
 };

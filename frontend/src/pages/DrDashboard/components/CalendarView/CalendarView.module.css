@@ -3,20 +3,18 @@
 ========================================== */
 
 .pageContent {
-  --calendar-primary: #4f46e5;
-  --calendar-primary-light: #eef2ff;
-  --calendar-text: #1e293b;
-  --calendar-muted: #64748b;
-  --calendar-border: #e2e8f0;
-  --calendar-surface: #ffffff;
-  --calendar-background: #f8fafc;
+  --calendar-primary: var(--brand);
+  --calendar-primary-light: var(--brand-soft);
+  --calendar-text: var(--text-dark);
+  --calendar-muted: var(--text-muted);
+  --calendar-border: var(--gray-light);
+  --calendar-surface: var(--white);
 
   width: 100%;
   min-width: 0;
   direction: rtl;
   color: var(--calendar-text);
   font-family: inherit;
-  padding: 4px;
   box-sizing: border-box;
 }
 
@@ -97,7 +95,7 @@
   padding: 0 15px;
   border: none;
   border-radius: 10px;
-  background: var(--calendar-primary);
+  background: var(--solid);
   color: #fff;
   font-family: inherit;
   font-size: 12px;
@@ -107,7 +105,7 @@
 }
 
 .calendarTodayBtn:hover {
-  background: #4338ca;
+  background: #0b5142;
   transform: translateY(-1px);
 }
 
@@ -115,31 +113,15 @@
    INFORMATION HINT
 ========================================== */
 
-.calendarHint {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 16px;
-  margin-bottom: 20px;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  border-radius: 12px;
-}
-
-.calendarHintIcon {
-  flex-shrink: 0;
-  font-size: 19px;
-}
-
-.calendarHint p {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.9;
-  color: #92400e;
-}
-
-.calendarHint strong {
-  font-weight: 800;
+.headerInfo button {
+  background: none;
+  border: none;
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: inherit;
 }
 
 /* ==========================================
@@ -231,12 +213,18 @@
   display: grid;
   grid-template-columns: 65px repeat(7, minmax(0, 1fr));
   min-height: 76px;
-  background: #f8fafc;
+  background: var(--paper);
   border-bottom: 1px solid var(--calendar-border);
 }
 
 .calendarTimeHeader {
   border-left: 1px solid var(--calendar-border);
+}
+.calendarTimeHeader, .calendarTimeColumn {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+  background: var(--paper);
 }
 
 .calendarDayHeader {
@@ -255,7 +243,7 @@
 }
 
 .calendarDayHeaderToday {
-  background: #eef2ff;
+  background: var(--brand-soft);
   position: relative;
 }
 
@@ -266,7 +254,7 @@
   left: 25%;
   width: 50%;
   height: 3px;
-  background: var(--calendar-primary);
+  background: var(--solid);
   border-radius: 4px 4px 0 0;
 }
 
@@ -294,7 +282,7 @@
 }
 
 .calendarDayHeaderToday .calendarDayDate {
-  background: var(--calendar-primary);
+  background: var(--solid);
   color: #fff;
 }
 
@@ -316,7 +304,7 @@
 .calendarTimeColumn {
   width: 65px;
   flex: 0 0 65px;
-  background: #f8fafc;
+  background: var(--paper);
   border-left: 1px solid var(--calendar-border);
 }
 
@@ -328,8 +316,8 @@
   padding-top: 3px;
   font-size: 10px;
   font-weight: 600;
-  color: #94a3b8;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--gray-light);
   direction: ltr;
 }
 
@@ -349,7 +337,7 @@
   min-width: 0;
   height: 840px;
   border-left: 1px solid var(--calendar-border);
-  background: #fff;
+  background: var(--white);
 }
 
 .calendarDayColumn:last-child {
@@ -368,11 +356,11 @@
 
 .calendarBgCell {
   min-height: 30px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--gray-light);
 }
 
 .calendarBgCell:nth-child(2n) {
-  background: #fcfdff;
+  background: color-mix(in srgb, var(--paper) 50%, var(--white));
 }
 
 /* ==========================================
@@ -387,6 +375,8 @@
 }
 
 .calendarEvent {
+  border: none;
+  text-align: right;
   position: absolute;
   right: 3px;
   left: 3px;
@@ -487,7 +477,7 @@
   max-width: 440px;
   max-height: calc(100vh - 40px);
   overflow-y: auto;
-  background: #fff;
+  background: var(--white);
   border-radius: 17px;
   box-shadow: 0 20px 60px rgba(15, 23, 42, 0.2);
   animation: calendarModalIn 0.25s ease;
@@ -516,7 +506,7 @@
   justify-content: center;
   border: none;
   border-radius: 9px;
-  background: #f1f5f9;
+  background: var(--gray-light);
   color: #64748b;
   font-size: 16px;
   cursor: pointer;
@@ -541,7 +531,7 @@
   justify-content: space-between;
   gap: 15px;
   padding: 15px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--gray-light);
 }
 
 .calendarModalRow:last-child {
@@ -610,7 +600,7 @@
   padding: 0 18px;
   border: none;
   border-radius: 9px;
-  background: #f1f5f9;
+  background: var(--gray-light);
   color: #475569;
   font-family: inherit;
   font-size: 12px;
@@ -728,17 +718,6 @@
   .calendarTodayBtn {
     height: 33px;
     padding: 0 10px;
-    font-size: 11px;
-  }
-
-  .calendarHint {
-    align-items: flex-start;
-    padding: 11px 12px;
-    margin-bottom: 16px;
-    gap: 9px;
-  }
-
-  .calendarHint p {
     font-size: 11px;
   }
 

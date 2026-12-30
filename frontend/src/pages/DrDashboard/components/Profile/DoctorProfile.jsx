@@ -1,7 +1,7 @@
 import PropTypes from "prop-types";
 import { useMemo, useState } from "react";
 import styles from "./DoctorProfile.module.css";
-import doctorAvatar from "../../../../../public/images/Patient_Panel/usericon.png";
+import { FiEdit2, FiUser } from "react-icons/fi";
 
 // ============================================
 // COMPONENT: Doctor Profile
@@ -24,24 +24,23 @@ function DoctorProfile({ profile, patients, appointments, toPersianDigits, onSav
   }, [patients, appointments]);
 
   return (
-    <div className={styles.pageContent}>
+    <div>
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>
-          <h2>👤 پروفایل</h2>
-          <p>اطلاعات شخصی شما</p>
+          <h2>پروفایل</h2>
         </div>
         <button className={styles.editBtn} disabled={saving} onClick={() => setDraft(draft === null ? profile.bio ?? "" : null)}>
-          {draft === null ? "ویرایش معرفی" : "لغو"}
+          {draft === null ? <><FiEdit2 /> ویرایش معرفی</> : "لغو"}
         </button>
       </div>
       <div className={styles.profileCard}>
         <div className={styles.profileAvatar}>
-          <img src={doctorAvatar} alt="" />
+          <FiUser />
         </div>
         <div className={styles.profileInfo}>
           <h3>{profile.name}</h3>
           <p>{profile.specialty}</p>
-          {draft === null ? <p>{profile.bio}</p> : <form onSubmit={async event => {
+          {draft === null ? profile.bio && <p className={styles.bio}>{profile.bio}</p> : <form onSubmit={async event => {
             event.preventDefault();
             setSaving(true);
             try { if (await onSave({ bio: draft })) setDraft(null); }
