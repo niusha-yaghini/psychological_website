@@ -1,3 +1,4 @@
+import { outcome } from "./neutralSms.js";
 import { applicationData, stateOf } from "./professional.js";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -14,6 +15,7 @@ export const phone = z.string().max(32).transform(v => toEnglishDigits(v).replac
 const challenge = z.strictObject({ phone, purpose: z.enum(["login", "signup", "professional"]).transform(v=>v==="professional"?"apply":v) });
 const proof = challenge.extend({
   application:z.unknown().optional(),
+  adultTermsVersion:z.literal(1).optional(),
   code: z.string().regex(/^\d{6}$/),
   username: z.string().trim().min(1).max(75).optional(),
   version: z.number().int().positive().optional(),
@@ -54,7 +56,9 @@ export async function issueChallenge(phone:string,purpose:string) {
     }
     await tx.otpChallenge.update({ where: { phone }, data });
   });
-  try { await delivery.send(phone, code); }
+  try { await delivery.send(phone, code, async receipt=>{
+    await prisma.deliveryReceipt.create({data:{channel:"OTP",...outcome(receipt)}});
+  }); }
   catch (error) {
     await prisma.otpChallenge.deleteMany({ where: { phone, digest: data.digest, issuedAt } });
     throw error;
@@ -115,6 +119,7 @@ export async function consume(tx: Prisma.TransactionClient, phone: string, purpo
 
 export async function verify(input: unknown, previous?: string) {
   const data = proof.parse(input);
+  if(data.purpose!=="login" && data.adultTermsVersion!==1) throw new Failure(400,"TERMS","پذیرش شرایط بزرگسالان الزامی است.");
   const { phone, purpose, code, username } = data;
   const token = randomBytes(32).toString("hex");
   const account = await prisma.$transaction(async tx => {
@@ -134,6 +139,7 @@ export async function verify(input: unknown, previous?: string) {
     }
     const account = user && actor(user);
     if (!account) return null;
+    if(purpose!=="login") await tx.consentEvent.create({data:{userId:account.userId,kind:"ADULT_TERMS",version:1,accepted:true}});
     if (previous) await tx.authSession.deleteMany({ where: { digest: hash(previous) } });
     await tx.authSession.create({ data: { userId: account.userId, issuedRole: account.role, digest: hash(token), expiresAt: new Date(Date.now() + lifetime) } });
     return account;

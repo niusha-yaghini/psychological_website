@@ -47,6 +47,7 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
     if (actor.verified && !doctor && key === "notificationSettings") {
       const { sessionReminder } = notificationSettings.parse(row.value);
       const now = clinicNow();
+      await tx.consentEvent.create({data:{userId:actor.userId,kind:"PANEL_REMINDER",version:1,accepted:sessionReminder.enabled}});
       const hours = sessionReminder.enabled ? sessionReminder.timing : 0;
       await tx.$executeRaw`UPDATE Appointment SET patientReminderAt =
         IF(${hours} = 0, NULL, DATE_SUB(startAt, INTERVAL ${hours} HOUR))
@@ -216,6 +217,8 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
     const rating = id(row.rating);
     if (rating > 5 || await tx.review.findUnique({ where: { appointmentId: appointment.id } })) return deny();
     const comment = optional(row.comment, 500);
+    if(comment && row.textConsentVersion!==1) return deny();
+    await tx.consentEvent.create({data:{userId:actor.userId,kind:"REVIEW_TEXT",reference:appointment.id,version:1,accepted:!!comment}});
     await tx.review.create({ data: { appointmentId: appointment.id, rating, comment: comment || null, commentStatus: comment ? "PENDING" : "NOT_SUBMITTED" } });
     const ratings = await tx.review.aggregate({
       where: { appointment: { doctorId: appointment.doctorId, status: "COMPLETED" } },

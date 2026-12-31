@@ -110,7 +110,7 @@ try {
   await call("workspace", undefined, undefined, 401);
   await call("otp", { phone: "+۹۸۹۰۰۱۲۳۴۵۶۷", purpose: "signup" }, undefined, 202);
   await call("otp", { phone, purpose: "signup" }, undefined, 429);
-  const input = { phone, purpose: "signup", code: codes.get(phone), username: "کاربر آزمایشی", version: form.version };
+  const input = { adultTermsVersion:1,phone, purpose: "signup", code: codes.get(phone), username: "کاربر آزمایشی", version: form.version };
   await call("verify", { ...input, answers: { [first.id]: first.options[0].id } }, undefined, 400);
   await call("verify", { ...input, storeAnswers: true, answers: { [first.id]: "unknown" } }, undefined, 409);
   assert.equal(await prisma.user.count({ where: { phone } }), 0);
@@ -168,7 +168,7 @@ try {
 
   assert.equal((await call("workspace", undefined, patient)).profile.formData.firstName, "کاربر");
   await call("workspace", undefined, { ...patient, id: doctor.id }, 401);
-  const other = await login("9001234568", "signup", { username: "دوم" });
+  const other = await login("9001234568", "signup", { adultTermsVersion:1,username: "دوم" });
   const clinician = await login(doctorNumber);
   await call("workspace", [{ kind: "schedule", row: {
     availableDays: ["شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه"], availableTimes: ["۱۰:۰۰","۱۱:۰۰","۱۲:۰۰"],
@@ -207,6 +207,9 @@ try {
   assert.equal((await fetch(profileUrl)).status, 404);
   await prisma.professionalApplication.update({ where: application, data: { visible: true } });
   await call("checkout", { ...booking, expectedAmount: listed.pricePerHour + 1 }, patient, 409);
+  await prisma.patient.update({where:{userId:patient.id},data:{birthDate:new Date("2021-01-01")}});
+  await call("checkout",booking,patient,400);
+  await prisma.patient.update({where:{userId:patient.id},data:{birthDate:null}});
   assert.equal(await prisma.checkout.count(), 0);
   await Promise.all([call("checkout", booking, patient), call("checkout", booking, patient)]);
   await call("checkout", booking, patient);
@@ -323,6 +326,20 @@ try {
     assert.equal((await paymentNotices()).length, 3);
     const settled = await prisma.appointment.findFirstOrThrow({ where: { status: "CONFIRMED" } });
     const id = settled.id;
+    const report={action:"new",category:"COMPLAINT",appointmentId:id,note:"گزارش خصوصی آزمایشی"};
+    await call("help",report,other,404);
+    await call("help",{...report,note:"۱۲۳۴۵۶"},patient,400);
+    const ticket=await call("help",report,patient);
+    for(const who of [other,clinician]) {
+      assert.equal((await call("help?ticket="+ticket.id,undefined,who)).items.length,0);
+      await call("help",{action:"reopen",id:ticket.id,note:"بررسی دوباره"},who,404);
+    }
+    for(const category of ["ACCESS","CORRECT","RESTRICT"]){
+      const request=await call("help",{action:"new",category,note:"اطلاعات حساب"},patient);
+      assert.equal((await call("help?ticket="+request.id,undefined,patient)).items[0].escalated,true);
+    }
+    await call("help",{action:"new",category:"SETTLEMENT",note:"سهم جلسه",appointmentId:id},clinician);
+    console.info("PASS private complaint, scoped visits and data requests");
     await call("workspace", [{ kind: "link", row: { appointmentId: id, meetingLink: "http://meeting.invalid" } }], clinician, 400);
     await call("workspace", [{ kind: "link", row: { appointmentId: id, meetingLink: "https://meeting.invalid" } }], clinician);
     assert.equal((await call("workspace", undefined, patient)).appointments[0].meetingLink, null);
@@ -332,7 +349,8 @@ try {
       startAt: new Date("2020-01-01T09:00:00Z"), endAt: new Date("2020-01-01T10:00:00Z"),
     } });
     await call("workspace", complete, clinician);
-    const review = [{ kind: "review", row: { appointmentId: id, rating: 5, comment: "آزمون خصوصی" } }];
+    const review = [{ kind: "review", row: { appointmentId: id, rating: 5, textConsentVersion:1, comment: "آزمون خصوصی" } }];
+    await call("workspace",[{kind:"review",row:{appointmentId:id,rating:5,comment:"متن بدون رضایت"}}],patient,400);
     await call("workspace", review, patient);
     await call("workspace", review, patient, 400);
     assert.equal((await publicDoctor()).averageRating, 5);
@@ -458,7 +476,31 @@ try {
   await reminders(false);
   assert.equal((await savedAppointment()).patientReminderAt, null);
   await reminders(true);
+  process.env.NEUTRAL_SMS="enabled";
+  process.env.SMS_URL="https://mock.invalid/sms";
+  process.env.SMS_TOKEN="synthetic";
+  await call("help",{action:"sms",accepted:true,version:1},patient);
   await Promise.all([0,1].map(()=>processAppointmentFollowups(new Date(+upcoming.startAt-7200000))));
+  const {drainReminders}=await import("../src/services/neutralSms.js");
+  const queued=await prisma.deliveryReceipt.findFirstOrThrow({where:{channel:"REMINDER"}});
+  const cancelled=await prisma.appointment.findFirstOrThrow({where:{status:"CANCELLED"}});
+  await prisma.deliveryReceipt.create({data:{channel:"REMINDER",status:"QUEUED",dedup:"visit-"+cancelled.id+"-"+Number(cancelled.startAt)}});
+  let neutral=0;
+  globalThis.fetch=async(url,init)=>{
+    assert.equal(String(url),process.env.SMS_URL);
+    const body=JSON.parse(String(init?.body));
+    assert.equal(body.idempotencyKey,queued.dedup);
+    assert.doesNotMatch(body.text,/https|جلسه|درمان|روان/);
+    neutral++;
+    return Response.json({accepted:true,cost:25});
+  };
+  try{await Promise.all([drainReminders(),drainReminders()]);}finally{globalThis.fetch=request;}
+  assert.equal(neutral,1);
+  assert.equal((await prisma.deliveryReceipt.findUniqueOrThrow({where:{id:queued.id}})).cost,25);
+  assert.equal(await prisma.deliveryReceipt.count({where:{status:"SKIPPED"}}),1);
+  await call("help",{action:"sms",accepted:false,version:1},patient);
+  delete process.env.NEUTRAL_SMS;
+  console.info("PASS separate neutral SMS, deduplication, cost and cancellation");
   await reminders(true);
   await processAppointmentFollowups(new Date(+upcoming.startAt-60000));
   assert.equal((await notices()).filter(n=>n.userId===patient.id).length,1);
@@ -535,9 +577,9 @@ try {
   const expired = { phone: "9001234572", purpose: "signup" };
   await call("otp", expired, undefined, 202);
   await prisma.otpChallenge.update({ where: { phone: expired.phone }, data: { issuedAt: new Date(0), expiresAt: new Date(0) } });
-  await call("verify", { ...expired, code: codes.get(expired.phone), username: "تست" }, undefined, 401);
+  await call("verify", { ...expired, adultTermsVersion:1, code: codes.get(expired.phone), username: "تست" }, undefined, 401);
   await call("otp", expired, undefined, 202);
-  const concurrent = { ...expired, username: "تست", code: codes.get(expired.phone) };
+  const concurrent = { ...expired, adultTermsVersion:1, username: "تست", code: codes.get(expired.phone) };
   const responses = await Promise.all([1, 2].map(() => fetch(base + "/api/auth/verify", {
     method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(concurrent),
   })));

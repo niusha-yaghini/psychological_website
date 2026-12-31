@@ -2,7 +2,7 @@ import { z } from "zod";
 import { denied, record, type Context, type Tx } from "./identity.js";
 
 const policies = {
-  SUPPORT:{pages:["support"],post:["/action/resolve"]},
+  SUPPORT:{pages:["support"],post:["/action/resolve","/action/triage"]},
   FINANCE:{pages:["transactions","orders"],post:["/action/ledger"]},
   LICENSE:{pages:["doctors"],post:["/review","/evidence"]},
   MODERATOR:{pages:["comments"],post:["/action/moderate"]},

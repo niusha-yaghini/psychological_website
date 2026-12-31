@@ -1,3 +1,4 @@
+import { clinicNow, formatClinicDate, toEnglishDigits } from "../utils/clinicDates.js";
 import { z } from "zod";
 import { prisma } from "../config/prisma.js";
 import { Failure } from "../middleware/errors.js";
@@ -51,6 +52,12 @@ export async function checkout(actor: Actor, input: unknown) {
     if (previous) return { order: previous, initialize: false };
     if (row.typeKey !== "individual" || row.type !== "جلسه مشاوره فردی") {
       throw new DemoRequestError("تنها مشاورهٔ فردی آنلاین برای این برنامه فعال است.");
+    }
+    const {birthDate}=await tx.patient.findUniqueOrThrow({where:{id:actor.profileId},select:{birthDate:true}});
+    if(birthDate){
+      const civil=(date:Date)=>Number(toEnglishDigits(formatClinicDate(date)).replace(/\D/g,""));
+      if(civil(clinicNow())-civil(birthDate)<180000)
+        throw new DemoRequestError("در این مرحله فقط بزرگسالان ۱۸ سال به بالا امکان رزرو دارند.");
     }
     const amount = await book(tx, actor, row, { id });
     if (!amount) throw unavailable();

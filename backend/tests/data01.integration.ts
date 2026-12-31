@@ -399,7 +399,7 @@ try {
   const noteNotices = await prisma.notification.findMany({ where: { appointmentId: elapsed.id, type: "NOTE" } });
   assert.deepEqual(noteNotices.map(({ userId }) => userId), [treatingClinician.userId]);
   assert.ok(!(await workspace(patient)).data.appointments.some((row: object) => "sessionNotes" in row));
-  await patch(patient, "review", { appointmentId: completed.id, rating: 4, comment: "DATA-01 review" });
+  await patch(patient, "review", { appointmentId: completed.id, rating: 4, textConsentVersion:1, comment: "DATA-01 review" });
   const review = await prisma.review.findUniqueOrThrow({ where: { appointmentId: completed.id } });
   assert.equal(review.rating, 4);
   await patch(patient, "review", { appointmentId: completed.id, rating: 4 }, 400);

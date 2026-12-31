@@ -1,3 +1,5 @@
+import { info, inbox, submit, recover } from "../services/help.service.js";
+import { phone, issueChallenge } from "../services/auth.service.js";
 import { readChart } from "../services/workspace/chart.js";
 import { comments, postComment, removeComment } from "../services/content.service.js";
 import { readApplication, correctApplication } from "../services/professional.js";
@@ -36,7 +38,18 @@ authRoutes.post("/logout", requireAccount, async (req, res) => {
   if (value) await prisma.authSession.deleteMany({ where: { digest: hash(value) } });
   res.clearCookie(cookie, options).json({ success: true });
 });
+authRoutes.get("/help/info", (_req,res)=>{res.json({success:true,data:info()});});
+authRoutes.post("/recovery/start",throttle,async(req,res)=>{
+  await issueChallenge(z.strictObject({phone}).parse(req.body).phone,"recovery");
+  res.json({success:true});
+});
+authRoutes.post("/recovery/request",throttle,async(req,res)=>{
+  await recover(req.body);
+  res.json({success:true});
+});
 authRoutes.use(requireAccount);
+authRoutes.get("/help",async(req,res)=>{res.json({success:true,data:await inbox(res.locals.actor,req.query)});});
+authRoutes.post("/help",throttle,async(req,res)=>{res.json({success:true,data:await submit(res.locals.actor,req.body)});});
 authRoutes.get("/session", (_req, res) => { res.json({ success: true, data: res.locals.actor }); });
 authRoutes.get("/sessions", async (req, res) => {
   const current = hash(token(req)!);

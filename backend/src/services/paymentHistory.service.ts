@@ -33,7 +33,7 @@ export async function payments(actor: Actor, query: unknown, code?: string) {
   const orders = await prisma.checkout.findMany({
     where: { patientId: actor.profileId, status, ...(code && { id: orderKey(actor, code) }) },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * 10, take: 11,
-    select: { ...fields, cases: { where: { userId: actor.userId }, orderBy: { id: "desc" }, take: 1,
+    select: { ...fields, cases: { where: { visible:true, userId: actor.userId }, orderBy: { id: "desc" }, take: 1,
       select: { id: true, resolvedAt: true, resolution: true } } },
   });
   if (code && !orders.length) throw missing();
@@ -83,10 +83,10 @@ export async function requestHelp(actor: Actor, input: unknown) {
       note = { LINK: "لینک جلسه در دسترس نیست", OUTCOME: "پیگیری نتیجهٔ جلسه",
         CANCELLATION: "پیگیری مالی پس از لغو", CONNECTION: "مشکل اتصال به جلسه" }[action.issue];
     }
-    const data = { userId: actor.userId, checkoutId, appointmentId, note, category: checkoutId ? "PAYMENT" : "APPOINTMENT" };
+    const data = { visible:true,userId: actor.userId, checkoutId, appointmentId, note, category: checkoutId ? "PAYMENT" : "APPOINTMENT" };
     const existing = await tx.supportCase.findFirst({ where: { ...data, resolvedAt: null }, select: { id: true } });
     if (existing) return existing;
-    const ticket = await tx.supportCase.create({ data, select: { id: true } });
+    const ticket = await tx.supportCase.create({ data:{...data,dueAt:new Date(Date.now()+48*3600000)}, select: { id: true } });
     await tx.notification.create({ data: { userId: actor.userId, appointmentId, type: "SYSTEM",
       title: "درخواست پشتیبانی ثبت شد", message: note + "، شمارهٔ درخواست " + ticket.id.toLocaleString("fa-IR") } });
     return ticket;

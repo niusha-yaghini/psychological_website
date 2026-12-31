@@ -84,7 +84,50 @@ enum NotificationType {
 // USERS
 // ==========================================
 
+model ConsentEvent {
+  id Int @id @default(autoincrement())
+  userId Int
+  user User @relation(fields:[userId],references:[id], onDelete:Restrict)
+  kind String @db.VarChar(24)
+  version Int
+  accepted Boolean
+  reference Int?
+  createdAt DateTime @default(now())
+  @@index([userId,kind,id])
+}
+
+model CaseMessage {
+  id Int @id @default(autoincrement())
+  caseId Int
+  ticket SupportCase @relation(fields:[caseId],references:[id],onDelete:Cascade)
+  staff Boolean
+  body String @db.VarChar(600)
+  createdAt DateTime @default(now())
+  @@index([caseId,id])
+}
+
+model PhoneRequest {
+  caseId Int @id
+  ticket SupportCase @relation(fields:[caseId],references:[id],onDelete:Cascade)
+  oldPhone String? @db.VarChar(20)
+  newPhone String? @db.VarChar(20)
+  state String @default("PENDING") @db.VarChar(16)
+  expiresAt DateTime
+  @@index([state,expiresAt])
+}
+
+model DeliveryReceipt {
+  id Int @id @default(autoincrement())
+  channel String @db.VarChar(16)
+  dedup String? @unique @db.VarChar(120)
+  status String @db.VarChar(16)
+  cost Int?
+  createdAt DateTime @default(now())
+  @@index([channel,createdAt])
+}
+
 model User {
+  consents ConsentEvent[]
   id         Int      @id @default(autoincrement())
   phone      String   @unique @db.VarChar(20)
   role       UserRole
@@ -838,6 +881,14 @@ model AdminEvent {
 }
 
 model SupportCase {
+  visible Boolean @default(false)
+  messages CaseMessage[]
+  recovery PhoneRequest?
+  assignedTo Int?
+  priority String @default("NORMAL") @db.VarChar(12)
+  dueAt DateTime?
+  escalated Boolean @default(false)
+  @@index([userId,visible,id])
   checkoutId String? @db.VarChar(80)
   checkout Checkout? @relation(fields:[checkoutId],references:[id],onDelete:Restrict)
   id Int @id @default(autoincrement())

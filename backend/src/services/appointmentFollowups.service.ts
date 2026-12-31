@@ -1,3 +1,4 @@
+import { smsEnabled, drainReminders } from "./neutralSms.js";
 import {health,finishJob} from "./operationsHealth.js";
 import { prisma } from "../config/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
@@ -33,6 +34,9 @@ export async function applyAppointmentFollowups(
         message: "نوبت شما در تاریخ " + formatClinicDate(appointment.startAt) + " ساعت " +
           formatClinicTime(appointment.startAt) + " به وقت تهران است.",
       } });
+      if(smsEnabled() && (await tx.consentEvent.findFirst({where:{userId:appointment.patient.userId,kind:"SMS"},orderBy:{id:"desc"}}))?.accepted){
+        await tx.deliveryReceipt.createMany({data:[{channel:"REMINDER",status:"QUEUED",dedup:"visit-"+id+"-"+Number(appointment.startAt)}],skipDuplicates:true});
+      }
       await tx.appointment.update({ where: { id }, data: { patientRemindedAt: eventAt, patientReminderAt: null } });
     }
     if (remaining > 0 && remaining < gracePeriodMs && appointment.isOnline &&
@@ -101,6 +105,8 @@ export function startAppointmentFollowups(intervalMs = 30_000, wallClock = clini
   async function poll() {
     try {
       const result = await processAppointmentFollowups(wallClock());
+      await drainReminders();
+      await prisma.phoneRequest.updateMany({where:{state:"PENDING",expiresAt:{lte:new Date()}},data:{state:"EXPIRED",oldPhone:null,newPhone:null}});
       finishJob(health.followups,result.failures);
       if (!stopped) {
         timer = setTimeout(schedule, result.scanned === batchSize && !result.failures ? 0 : intervalMs);

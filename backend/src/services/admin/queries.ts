@@ -121,7 +121,9 @@ export async function list(section:string,input:unknown,ctx:Context){
   }
   if(section==="support"){
     await record(db,ctx,"LIST","support");
-    return result(await db.supportCase.findMany({...paging,where:{resolvedAt:state==="OPEN"?null:state==="DONE"?{not:null}:undefined,
+    return result(await db.supportCase.findMany({...paging,
+      include:{messages:{orderBy:{id:"asc"}},recovery:{select:{state:true,expiresAt:true,...(ctx.scope==="OWNER" && {newPhone:true})}}},
+      where:{...(ctx.scope==="SUPPORT" && {escalated:false}),resolvedAt:state==="OPEN"?null:state==="DONE"?{not:null}:undefined,
       ...(q&&{OR:[{id:number},{userId:number},{appointmentId:number}]})}}));
   }
   if(section==="notices"){

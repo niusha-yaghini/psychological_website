@@ -65,7 +65,7 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
   async function otp(number:string,purpose:string){
     await prisma.otpChallenge.updateMany({where:{phone:number},data:{issuedAt:new Date(0)}});
     await api("auth/otp",{phone:number,purpose},undefined,202);
-    return {phone:number,purpose,code:codes.get(number)};
+    return {phone:number,purpose,adultTermsVersion:1,code:codes.get(number)};
   }
   const first=await otp(phone,"professional");
   await api("auth/verify",{...first,application:{...details,accept:false}},undefined,400);
@@ -177,6 +177,14 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
   await action("notice",{userId:patient.id,note:"آزمون پیام"});
   await action("support",{userId:patient.id,appointmentId:appt.id,note:"آزمون",category:"PAYMENT"});
   await action("resolve",{id:(await api("admin/list/support",undefined,manager)).items[0].id,note:"پاسخ"});
+  // Simulate the next operator shift in the isolated database.
+  await prisma.requestWindow.updateMany({data:{expiresAt:new Date(0)}});
+  assert.equal((await api("auth/help",undefined,patient)).items.length,0);
+  const request=await api("auth/help",{action:"new",category:"RESTRICT",note:"درخواست محدودسازی"},patient);
+  await action("triage",{id:request.id,priority:"HIGH",escalate:false});
+  await action("resolve",{id:request.id,note:"در انتظار بررسی نگهداری"},200);
+  await api("auth/help",{action:"reopen",id:request.id,note:"بازبینی مجدد"},patient);
+  assert.equal((await api("auth/help",undefined,patient)).items[0].messages.length,2);
   await action("account",{userId:patient.id,updatedAt:person.user.updatedAt,active:false,reason:"SUPPORT"});
   await api("auth/session",undefined,patient,401);
   const blocked=await api("admin/account/"+patient.id,undefined,manager);
@@ -218,6 +226,26 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
   await action("media",media,403);
   await action("media",{...media,mediaLicense:"test-license"});
   assert.ok((await api("admin/list/media",undefined,manager)).items.some((p:{id:number})=>p.id===audio.id));
+  const oldPhone="9000000094";
+  const device=await api("auth/verify",{...await otp(oldPhone,"signup"),username:"حساب بازیابی"});
+  const second=await api("auth/verify",await otp(oldPhone,"login"));
+  async function change(newPhone:string){
+    await api("auth/recovery/start",{phone:newPhone});
+    const body={oldPhone,newPhone,code:codes.get(newPhone)};
+    await api("auth/recovery/request",body);
+    await api("auth/recovery/request",body,undefined,400);
+    return (await api("auth/help",undefined,device)).items[0];
+  }
+  const disputed=await change("9000000095");
+  assert.ok(!JSON.stringify(disputed).includes("9000000095"));
+  await api("auth/help",{action:"object",id:disputed.id},second);
+  await action("change-phone",{id:disputed.id,verifiedInPerson:true,newPhone:"9000000095"},409);
+  const fresh=await change("9000000096");
+  await action("change-phone",{id:fresh.id,verifiedInPerson:true,newPhone:"9000000096"});
+  for(const session of [device,second]) await api("auth/session",undefined,session,401);
+  assert.equal((await api("auth/verify",await otp("9000000096","login"))).id,device.id);
+  await api("auth/verify",await otp(oldPhone,"login"),undefined,401);
+  console.info("PASS recovery challenge, objection, old number and shared sessions");
   const events=await prisma.adminEvent.findMany();
   assert.ok(events.some(e=>e.action==="READ_EVIDENCE"));
   assert.ok(!JSON.stringify(events).includes("internal-only"));

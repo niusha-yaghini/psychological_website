@@ -1,3 +1,6 @@
+import { phone } from "../auth.service.js";
+import { object } from "../workspace/contract.js";
+import { safeText } from "../help.service.js";
 import { assignScope } from "./access.js";
 import { decideReview } from "../reviews.service.js";
 import {z} from "zod";
@@ -93,12 +96,52 @@ export async function operate(tx:Tx,ctx:Context,operation:string,input:unknown) 
       }
       return;
     }
+    case "triage":{
+      const d=z.strictObject({id,priority:z.enum(["HIGH","NORMAL"]),escalate:z.boolean()}).parse(input);
+      const updated=await tx.supportCase.updateMany({where:{id:d.id,resolvedAt:null,...(ctx.scope!=="OWNER" && {escalated:false})},
+        data:{priority:d.priority,assignedTo:d.escalate?null:ctx.adminId,...(d.escalate && {escalated:true}),
+          dueAt:new Date(Date.now()+(d.priority==="HIGH"?4:48)*3600000)}});
+      if(!updated.count) throw conflict();
+      await record(tx,ctx,d.escalate?"ESCALATE":"CLAIM","case",d.id,d.priority);
+      return;
+    }
+    case "change-phone":{
+      if(ctx.scope!=="OWNER") throw denied();
+      const d=z.strictObject({id,verifiedInPerson:z.literal(true),newPhone:z.string().regex(/^9\d{9}$/)}).parse(input);
+      const r=await tx.phoneRequest.findFirst({where:{caseId:d.id,state:"PENDING",expiresAt:{gt:new Date()},
+        newPhone:d.newPhone,ticket:{resolvedAt:null}},select:{oldPhone:true,ticket:{select:{userId:true}}}});
+      if(!r?.oldPhone || await tx.user.count({where:{phone:d.newPhone}})) throw conflict();
+      const userId=r.ticket.userId;
+      if(!(await tx.user.updateMany({where:{id:userId,phone:r.oldPhone,isActive:true,isVerified:true,
+        role:{in:["DOCTOR","PATIENT"]},demoIdentity:null},data:{phone:d.newPhone}})).count) throw conflict();
+      await tx.authSession.deleteMany({where:{userId}});
+      const patient=await tx.patient.findUnique({where:{userId},select:{profileDetails:true}});
+      const details=object(patient?.profileDetails);
+      if(patient && phone.safeParse(details.contact).data===r.oldPhone){
+        await tx.patient.update({where:{userId},data:{profileDetails:{...details,contact:d.newPhone}}});
+      }
+      await tx.otpChallenge.deleteMany({where:{phone:{in:[r.oldPhone,d.newPhone]}}});
+      await tx.consentEvent.create({data:{userId,kind:"SMS",version:1,accepted:false}});
+      await tx.phoneRequest.update({where:{caseId:d.id},data:{state:"APPROVED",oldPhone:null,newPhone:null}});
+      const resolution="شماره ورود پس از احراز هویت حضوری تغییر کرد و همه نشست‌ها بسته شدند.";
+      await tx.supportCase.update({where:{id:d.id},data:{resolution,resolvedAt:new Date(),assignedTo:ctx.adminId,
+        messages:{create:{staff:true,body:resolution}}}});
+      await record(tx,ctx,"CHANGE_PHONE","case",d.id,"IN_PERSON");
+      return;
+    }
     case "resolve":{
       const d=z.strictObject({id,note}).parse(input);
-      if(!(await tx.supportCase.updateMany({where:{id:d.id,resolvedAt:null},data:{resolution:d.note,resolvedAt:new Date()}})).count) throw conflict();
+      const current=await tx.supportCase.findFirst({where:{id:d.id,...(ctx.scope!=="OWNER" && {escalated:false})}});
+      if(!current) throw denied();
+      if(current.visible){
+        safeText.parse(d.note);
+        await tx.caseMessage.create({data:{caseId:d.id,staff:true,body:d.note}});
+      }
+      await tx.phoneRequest.updateMany({where:{caseId:d.id,state:"PENDING"},data:{state:"DECLINED",oldPhone:null,newPhone:null}});
+      if(!(await tx.supportCase.updateMany({where:{id:d.id,resolvedAt:null},data:{resolution:d.note,resolvedAt:new Date(),assignedTo:ctx.adminId}})).count) throw conflict();
       const ticket=await tx.supportCase.findUniqueOrThrow({where:{id:d.id}});
       await tx.notification.create({data:{userId:ticket.userId,appointmentId:ticket.appointmentId,type:"SYSTEM",
-        title:"پاسخ پشتیبانی به درخواست "+d.id.toLocaleString("fa-IR"),message:d.note}});
+        title:"پاسخ پشتیبانی به درخواست "+d.id.toLocaleString("fa-IR"),message:ticket.visible?"پاسخ را در بخش کمک و پیگیری بخوانید.":d.note}});
       await record(tx,ctx,"RESOLVE","case",d.id);return;
     }
     case "publish":return publish(tx,ctx,input);
