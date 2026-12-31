@@ -24,7 +24,11 @@ const sandbox: Gateway = {
   async request(intent) { return { ...intent, status: "PAID", reference: "test-" + intent.id }; },
 };
 const remote: Gateway = {
-  request(intent, action) { return providerRequest("PAYMENT", { ...intent, action }); },
+  request(intent, action) {
+    const origin = process.env.FRONTEND_ORIGIN;
+    const returnUrl = origin && new URL("/payments/" + intent.id.split(":").pop(), origin).href;
+    return providerRequest("PAYMENT", { ...intent, action, returnUrl });
+  },
 };
 function gateway(provider: string | null | undefined) {
   if (provider === "https") return remote;
@@ -45,6 +49,9 @@ export async function checkout(actor: Actor, input: unknown) {
     await tx.$queryRaw`SELECT id FROM Patient WHERE id = ${actor.profileId} FOR UPDATE`;
     const previous = await tx.checkout.findUnique({ where: { id } });
     if (previous) return { order: previous, initialize: false };
+    if (row.typeKey !== "individual" || row.type !== "جلسه مشاوره فردی") {
+      throw new DemoRequestError("تنها مشاورهٔ فردی آنلاین برای این برنامه فعال است.");
+    }
     const amount = await book(tx, actor, row, { id });
     if (!amount) throw unavailable();
     if (row.expectedAmount !== undefined && row.expectedAmount !== amount) {
@@ -89,7 +96,10 @@ async function settle(order: Checkout, actor: Actor, initialize: boolean) {
   const intent: Intent = { id, amount, currency: "IRT", expiresAt: holdUntil.toISOString() };
   async function request(action: "initialize" | "verify") {
     const result = receipt.safeParse(await client.request(intent, action));
-    if (!result.success || result.data.id !== id || result.data.amount !== amount) throw unavailable();
+    if (!result.success || result.data.id !== id || result.data.amount !== amount) {
+      await closeUnbooked(id, actor.userId, "REVIEW");
+      throw conflict();
+    }
     return result.data;
   }
   // The bridge must treat initialization as idempotent. Never trust redirects or client payment state.

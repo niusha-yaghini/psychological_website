@@ -154,6 +154,19 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
     transactions:{create:{amount:120000,status:"PAID",trackingCode:"hidden-payment"}},
     sessionNote:{create:{doctorId,content:"private-note"}}}});
   const before=await api("admin/overview",undefined,manager);
+  const order="rk:"+person.user.patient.id+":e08c7132-bc96-4416-83b6-653f65253aea";
+  await prisma.checkout.create({data:{id:order,doctorId,patientId:person.user.patient.id,booking:{},amount:120000,status:"PAID",reference:"test-match"}});
+  await prisma.transaction.updateMany({where:{appointmentId:appt.id},data:{bookingKey:order}});
+  await action("ledger",{order,kind:"MATCH",amount:100000,reference:"test-match"},409);
+  await action("ledger",{order,kind:"MATCH",amount:120000,reference:"test-match"});
+  await action("ledger",{order,kind:"REFUND",amount:20000,reference:"test-refund"});
+  await action("ledger",{order,kind:"PAYOUT",amount:120000,reference:"test-payout"},409);
+  await action("ledger",{order,kind:"PAYOUT",amount:100000,reference:"test-payout"});
+  const payout=await prisma.paymentEntry.findUniqueOrThrow({where:{reference:"test-payout"}});
+  await action("ledger",{order,kind:"REVERSE",amount:100000,reference:"test-reverse",reversesId:payout.id});
+  const report=(await api("admin/list/orders",undefined,manager)).items.find((row:{id:string})=>row.id===order);
+  assert.equal(report.refunded,20000);
+  assert.equal(report.settled,0);
   assert.equal(before.volumes[0]._sum.amount,120000);
   for(const path of ["patients","doctors","appointments","transactions","orders","audit","support","notices"]){
     const list=await api("admin/list/"+path+"?page=1&sort=asc",undefined,manager);

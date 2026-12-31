@@ -114,6 +114,7 @@ model User {
 // ==========================================
 
 model Doctor {
+  waitRequests WaitRequest[]
   id     Int @id @default(autoincrement())
   userId Int @unique
 
@@ -154,6 +155,7 @@ model Doctor {
 // ==========================================
 
 model Patient {
+  waitRequests WaitRequest[]
   id     Int @id @default(autoincrement())
   userId Int @unique
 
@@ -190,6 +192,7 @@ model Patient {
 // ==========================================
 
 model Appointment {
+  changes ScheduleChange[]
   supportCases SupportCase[]
   id Int @id @default(autoincrement())
 
@@ -670,6 +673,8 @@ model AuthSession {
 }
 
 model Checkout {
+  cases SupportCase[]
+  entries PaymentEntry[]
   id String @id @db.VarChar(80)
   patientId Int
   patient Patient @relation(fields: [patientId], references: [id])
@@ -796,6 +801,8 @@ model AdminEvent {
 }
 
 model SupportCase {
+  checkoutId String? @db.VarChar(80)
+  checkout Checkout? @relation(fields:[checkoutId],references:[id],onDelete:Restrict)
   id Int @id @default(autoincrement())
   userId Int
   user User @relation(fields:[userId],references:[id], onDelete: Restrict)
@@ -807,6 +814,44 @@ model SupportCase {
   resolution String? @db.VarChar(600)
   createdAt DateTime @default(now())
   @@index([resolvedAt,createdAt])
+  @@index([checkoutId,resolvedAt])
+}
+
+model WaitRequest {
+  patientId Int
+  doctorId Int
+  patient Patient @relation(fields:[patientId], references:[id],onDelete:Restrict)
+  doctor Doctor @relation(fields:[doctorId], references:[id],onDelete:Restrict)
+  expiresAt DateTime
+  nextCheck DateTime
+  @@id([patientId,doctorId])
+  @@index([nextCheck])
+}
+
+model ScheduleChange {
+  id Int @id @default(autoincrement())
+  appointmentId Int
+  appointment Appointment @relation(fields:[appointmentId],references:[id],onDelete:Restrict)
+  actorId Int
+  beforeStart DateTime
+  beforeEnd DateTime
+  afterStart DateTime
+  afterEnd DateTime
+  createdAt DateTime @default(now())
+  @@index([appointmentId,createdAt])
+}
+
+model PaymentEntry {
+  id Int @id @default(autoincrement())
+  checkoutId String @db.VarChar(80)
+  checkout Checkout @relation(fields:[checkoutId],references:[id],onDelete:Restrict)
+  kind String @db.VarChar(16)
+  amount Int
+  reference String @unique @db.VarChar(120)
+  reversesId Int? @unique
+  adminId Int
+  createdAt DateTime @default(now())
+  @@index([checkoutId,createdAt])
 }
 
 model Announcement {

@@ -29,7 +29,7 @@ export async function notifyAppointment(tx: Prisma.TransactionClient, appointmen
       );
       break;
     case "cancellation": {
-      const detail = `توسط ${event.byDoctor ? "روانشناس" : "مراجع"} لغو شد. علت لغو: ${event.reason || "دلیل ثبت نشده"}`;
+      const detail = `توسط ${event.byDoctor ? "روانشناس" : "مراجع"} لغو شد. علت لغو: ${event.reason || "دلیل ثبت نشده"}. لغو باعث بازپرداخت خودکار نمی‌شود.`;
       notices.push(
         { appointmentId, userId: patient.userId, type: "CANCELLED", title: "لغو نوبت", message: `${forPatient} ${detail}` },
         { appointmentId, userId: doctor.userId, type: "CANCELLED", title: "لغو نوبت", message: `${forDoctor} ${detail}` },

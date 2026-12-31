@@ -198,6 +198,9 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
     if (actor.verified && (appointment.status !== "CONFIRMED" || appointment.endAt <= clinicNow())) return deny();
     const meetingLink = required(row.meetingLink);
     if (actor.verified && (!appointment.isOnline || !safeMeetingLink(meetingLink))) return deny();
+    if (actor.verified && await tx.appointment.findFirst({
+      where: { id: { not: appointment.id }, meetingLink }, select: { id: true },
+    })) throw new DemoRequestError("برای هر نوبت از یک لینک اختصاصی استفاده کنید.");
     if (!/^https?:\/\/[^\s]+$/i.test(meetingLink)) return deny();
     await tx.appointment.update({ where: { id: appointment.id }, data: { meetingLink } });
     return;

@@ -11,6 +11,8 @@ import { updateWorkspace } from "../services/workspace/commands.js";
 import { hash } from "../utils/otp.js";
 import { registerWorkshop } from "../services/workshop.service.js";
 import { checkout } from "../services/checkout.service.js";
+import { payments, requestHelp } from "../services/paymentHistory.service.js";
+import { moveVisit, waitForVisit } from "../services/visit.service.js";
 
 export const authRoutes = Router();
 const forbidden = () => new Failure(403, "FORBIDDEN", "دسترسی مجاز نیست.");
@@ -96,4 +98,26 @@ authRoutes.patch("/workspace", async (req, res) => {
 authRoutes.post("/checkout", throttle, async (req, res) => {
   if (res.locals.actor.role !== "PATIENT") throw forbidden();
   res.json({ success: true, data: await checkout(res.locals.actor, req.body) });
+});
+authRoutes.get("/payments", async (req,res) => {
+  res.json({success:true,data:await payments(res.locals.actor,req.query)});
+});
+authRoutes.get("/payments/:code", async (req,res) => {
+  res.json({success:true,data:(await payments(res.locals.actor,{},req.params.code)).items[0]});
+});
+authRoutes.post("/visit-help", throttle, async (req,res) => {
+  res.json({success:true,data:await requestHelp(res.locals.actor,req.body)});
+});
+authRoutes.post("/move-visit", throttle, async (req,res) => {
+  res.json({success:true,data:await moveVisit(res.locals.actor,req.body)});
+});
+authRoutes.post("/waiting", throttle, async (req,res) => {
+  res.json({success:true,data:await waitForVisit(res.locals.actor,req.body)});
+});
+authRoutes.get("/waiting", async (_req,res) => {
+  const actor = res.locals.actor;
+  if (actor.role !== "PATIENT") throw forbidden();
+  res.json({success:true,data:await prisma.waitRequest.findMany({
+    where:{patientId:actor.profileId,expiresAt:{gt:new Date()}},select:{doctorId:true,expiresAt:true}
+  })});
 });

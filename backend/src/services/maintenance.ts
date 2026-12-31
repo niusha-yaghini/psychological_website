@@ -1,6 +1,7 @@
 import {health,finishJob} from "./operationsHealth.js";
 import { prisma } from "../config/prisma.js";
 import { reconcile } from "./checkout.service.js";
+import { checkWaiting } from "./visit.service.js";
 
 export function startMaintenance() {
   let stopped = false;
@@ -14,6 +15,7 @@ export function startMaintenance() {
       await prisma.otpChallenge.deleteMany({ where: { expiresAt: { lte: now } } });
       await prisma.requestWindow.deleteMany({ where: { expiresAt: { lte: now } } });
       await reconcile();
+      await checkWaiting();
       finishJob(health.maintenance);
     } catch {
       finishJob(health.maintenance,1);

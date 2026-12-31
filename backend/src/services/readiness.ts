@@ -2,6 +2,10 @@ import { prisma } from "../config/prisma.js";
 
 export async function checkSchema(production = process.env.NODE_ENV === "production") {
   await Promise.all([
+    prisma.paymentEntry.findFirst({select:{id:true}}),
+    prisma.waitRequest.findFirst({select:{patientId:true}}),
+    prisma.scheduleChange.findFirst({select:{id:true}}),
+    prisma.supportCase.findFirst({select:{checkoutId:true}}),
     prisma.adminEvent.findFirst({select:{id:true}}),
     prisma.professionalApplication.findFirst({select:{revision:true}}),
     prisma.requestWindow.findFirst({ select: { expiresAt: true } }),

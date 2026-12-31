@@ -5,6 +5,7 @@ import {id} from "./review.js";
 import {denied, record,type Context, type Tx} from "./identity.js";
 import {workshopStart} from "../workshop.service.js";
 import {clinicNow} from "../../utils/clinicDates.js";
+import {postEntry} from "./ledger.js";
 
 const note=z.string().trim().min(3).max(600);
 const reason=z.enum(["REQUEST","SAFETY","SUPPORT","IDENTITY","OPERATIONS"]);
@@ -47,6 +48,7 @@ async function publish(tx:Tx,ctx:Context,data:unknown){
 }
 export async function operate(tx:Tx,ctx:Context,operation:string,input:unknown) {
   switch(operation){
+    case "ledger":return postEntry(tx,ctx,input);
     case "account":{
       const {userId,updatedAt,active,reason:why}=z.strictObject({userId:id,updatedAt:z.iso.datetime(),active:z.boolean(),reason}).parse(input);
       const changed=await tx.user.updateMany({where:{id:userId,role:{in:["DOCTOR","PATIENT"]},demoIdentity:null,
@@ -75,6 +77,9 @@ export async function operate(tx:Tx,ctx:Context,operation:string,input:unknown) 
     case "resolve":{
       const d=z.strictObject({id,note}).parse(input);
       if(!(await tx.supportCase.updateMany({where:{id:d.id,resolvedAt:null},data:{resolution:d.note,resolvedAt:new Date()}})).count) throw conflict();
+      const ticket=await tx.supportCase.findUniqueOrThrow({where:{id:d.id}});
+      await tx.notification.create({data:{userId:ticket.userId,appointmentId:ticket.appointmentId,type:"SYSTEM",
+        title:"پاسخ پشتیبانی به درخواست "+d.id.toLocaleString("fa-IR"),message:d.note}});
       await record(tx,ctx,"RESOLVE","case",d.id);return;
     }
     case "publish":return publish(tx,ctx,input);

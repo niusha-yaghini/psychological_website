@@ -4,7 +4,7 @@ import { clinicNow, formatClinicDate as date, formatClinicTime as time, toEnglis
 import { type Transaction, type Actor, type Payload, notificationSettings, parseSchedule, DemoRequestError, required, optional, id, deny } from "./workspace/contract.js";
 
 // The caller owns the transaction. Quoting and confirming share participant locks and schedule validation.
-export async function book(tx: Transaction, actor: Actor, row: Payload, checkout?: { id: string; amount?: number }) {
+export async function book(tx: Transaction, actor: Actor, row: Payload, checkout?: { id: string; amount?: number; movingId?: number }) {
   const doctor = actor.role === "DOCTOR";
   if (doctor || (!checkout && (actor.verified || row.demoPayment !== "success"))) return deny();
   const requestId = required(row.requestId, 36);
@@ -61,6 +61,7 @@ export async function book(tx: Transaction, actor: Actor, row: Payload, checkout
     if (held) throw new DemoRequestError("پرداخت دیگری برای این بازه در حال بررسی است.", "PAYMENT_PENDING");
   }
   const conflicts = await tx.appointment.findMany({ where: {
+    ...(checkout?.movingId && { id: { not: checkout.movingId } }),
     status: "CONFIRMED", startAt: { lt: endAt }, endAt: { gt: startAt }, OR: [{ doctorId }, { patientId }],
   }, select: { patientId: true, doctorId: true } });
   if (conflicts.some(row => row.patientId === patientId && row.doctorId !== doctorId)) {

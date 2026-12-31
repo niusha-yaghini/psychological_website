@@ -132,6 +132,7 @@ export async function getWorkspace(actor: Actor, verified = false) {
   hidden.forEach(d=>available.add(d.id));
   const shared = {
     appointments: appointments.map((row) => appointmentView(verified && !available.has(row.doctorId) ? {...row,meetingLink:null}:row, actor)),
+    simulatedPayment: !verified || process.env.PAYMENT_PROVIDER === "sandbox",
     notifications: notifications.map((row) => ({
       id: row.id, recipientId: String(actor.userId), appointmentId: row.appointmentId,
       title: row.legacyType === "CONFIRMED" ? "اطلاع‌رسانی بایگانی‌شده" : row.title,

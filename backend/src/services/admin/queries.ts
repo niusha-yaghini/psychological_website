@@ -7,6 +7,7 @@ import { record, type Context, denied } from "./identity.js";
 import { evidenceEnabled } from "../evidence.js";
 import { id } from "./review.js";
 import { trainingAccount } from "./training.js";
+import { totals } from "../paymentHistory.service.js";
 
 const range=z.object({from:z.iso.date().optional(),to:z.iso.date().optional()}).refine(v=>!v.from||!v.to||v.from<=v.to);
 function bounds({from,to}:z.infer<typeof range>,civil=false){
@@ -85,9 +86,10 @@ export async function list(section:string,input:unknown,ctx:Context){
   }
   if(section==="orders"){
     const rows=await db.checkout.findMany({...paging,where:{status:state||undefined,createdAt:bounds(dates),
-      ...(q&&{OR:[{id:search},...names]})},select:{id:true,amount:true,status:true,createdAt:true,holdUntil:true,nextCheck:true,...parties}});
+      ...(q&&{OR:[{id:search},...names]})},select:{id:true,amount:true,status:true,createdAt:true,holdUntil:true,nextCheck:true,...parties,
+      provider:true,entries:{orderBy:{id:"asc"},select:{id:true,amount:true,kind:true,reversesId:true,createdAt:true,adminId:true}}}});
     await record(db,ctx,"LIST","orders");
-    return result(rows);
+    return result(rows.map(row=>({...row,...totals(row.entries)})));
   }
   if(section==="support"){
     await record(db,ctx,"LIST","support");

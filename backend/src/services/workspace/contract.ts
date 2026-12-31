@@ -83,6 +83,8 @@ export function safeMeetingLink(value: string | null): boolean {
   if (!value || !/^https:\/\/[^\s\\]+$/i.test(value)) return false;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password;
+      const allowed = process.env.MEETING_ALLOWED_ORIGINS?.split(",").map(s => s.trim()).filter(Boolean);
+      return url.protocol === "https:" && !url.username && !url.password &&
+        (allowed?.length ? allowed.includes(url.origin) : process.env.NODE_ENV !== "production");
   } catch { return false; }
 }
