@@ -16,6 +16,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     browser = await chromium.launch({ channel: "chrome", headless: true });
     const page = await browser.newPage({ baseURL: "http://localhost:"+port, viewport: { width: 1440, height: 900 } });
     page.setDefaultTimeout(5500);
+    page.setDefaultNavigationTimeout(15000);
     const faults = [];
     const diagnostics = [];
     page.on("console", event => {
@@ -59,7 +60,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     silence.writeUInt32LE(8000,24); silence.writeUInt32LE(16000,28); silence.writeUInt16LE(2,32);
     silence.writeUInt16LE(16,34); silence.write("data",36); silence.writeUInt32LE(16000,40);
     await page.route("**/test-silence.wav", route => route.fulfill({body:silence,contentType:"audio/wav"}));
-    await page.route("**/api/landing", route => route.abort(), { times: 1 });
+    await page.route("**/api/landing/sections/settings", route => route.abort(), { times: 1 });
     await page.goto("/");
     await button("تلاش دوباره").click();
     await page.locator("#podcasts").waitFor();

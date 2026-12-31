@@ -107,7 +107,18 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
   assert.ok(!(await api("auth/session",undefined,account)).limited);
   await api("auth/workspace",undefined,account);
   await api("auth/verify",{...await otp("9000000083","professional"),application:details},undefined,409);
+  const path=base+"/api/landing/directory?size=3";
+  const directory=await fetch(path);
+  assert.match(directory.headers.get("cache-control")??"",/must-revalidate/);
+  const etag=directory.headers.get("etag")!;
+  const payload=(await directory.json()).data;
+  assert.ok(payload.doctors.length===1&&!("workshops" in payload)&&!("podcasts" in payload));
+  const headers={"If-None-Match":etag,"Cache-Control":"max-age=0"};
+  assert.equal((await fetch(path,{headers})).status,304);
   await decide({revision:4,action:"HIDE",result:"OPERATIONAL"});
+  const hidden=await fetch(path,{headers});
+  assert.equal(hidden.status,200);
+  assert.equal((await hidden.json()).data.total,0);
   assert.equal(await publicCount(),0);
   await api("auth/workspace",undefined,account);
   await decide({revision:5,action:"SHOW",result:"OPERATIONAL"});

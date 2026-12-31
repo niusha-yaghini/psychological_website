@@ -1,9 +1,10 @@
+import {useDirectory} from "./useDirectory";
 import {useContext, useState} from "react";
 import { DirectoryContext } from "./DirectoryContext";
 import Link from "./DesignLink";
 import PropTypes from "prop-types";
 import {FiUsers,FiSearch,FiHeart,FiArrowLeft,FiStar,FiBriefcase,FiX} from "react-icons/fi";
-import {number,mediaUrl,matches} from "./content";
+import {number,mediaUrl} from "./content";
 import PageArtwork from "./PageArtwork";
 import s from "./Library.module.css";
 import profile from "./DoctorProfile.module.css";
@@ -39,12 +40,10 @@ export default function Doctors({items,home,area,onClear}){
   const setQuery = value => update(prev => ({ ...prev, query: value }));
   const setOrder = value => update(prev => ({ ...prev, order: value }));
   const setSpecialty = value => update(prev => ({ ...prev, specialty: value }));
-  const specialties=[...new Set(items.map(d=>d.specialty).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa"));
-  const filter = home ? area?.title : specialty;
-  const visible=items.filter(d=>typeof d?.fullName==="string" && (!filter || d.specialty===filter) && matches({title:d.fullName,tags:[d.specialty]},query));
-  visible.sort((a,b)=>order==="experience"?b.experienceYears-a.experienceYears:
-    order==="price"?(a.pricePerHour||Infinity)-(b.pricePerHour||Infinity):a.fullName.localeCompare(b.fullName,"fa"));
-  return <section id="doctors" className={home?s.strip:s.page}>
+  const directory=useDirectory(home,{query,specialty,order});
+    const specialties=directory.specialties??[];
+    const visible=home?items.filter(d=>!area||d.specialty===area.title):directory.doctors??[];
+    return <section id="doctors" className={home?s.strip:s.page}>
     <div className={s.wrap}>
       {home ? (
         <div className={s.heading}>
@@ -62,11 +61,11 @@ export default function Doctors({items,home,area,onClear}){
             <h1>روان‌شناسان <em>روان‌کوک</em></h1>
             <p>با رویکرد و تجربهٔ هر روان‌شناس آشنا شوید و کسی را پیدا کنید که با نیاز شما هم‌خوانی دارد.</p>
             <label className={s.search}><FiSearch/><input type="search" aria-label="جست‌وجوی روان‌شناس"
-              placeholder="جست‌وجوی نام یا تخصص" value={query} onChange={e=>setQuery(e.target.value)} /></label>
+              placeholder="جست‌وجوی نام یا تخصص" value={query} maxLength={75} onChange={e=>setQuery(e.target.value)} /></label>
           </div>
         </header>
         <div className={s.tools}>
-          <h2 aria-live="polite">روان‌شناسان <span className={s.count}>({number(visible.length)})</span></h2>
+          <h2 aria-live="polite">روان‌شناسان <span className={s.count}>({number(directory.total??visible.length)})</span></h2>
           <div className={s.filters}>
           <select value={specialty} aria-label="حوزهٔ تخصصی" onChange={e=>setSpecialty(e.target.value)}>
             <option value="">همهٔ تخصص‌ها</option>
@@ -86,7 +85,9 @@ export default function Doctors({items,home,area,onClear}){
           <div className={s.tags}>{area.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
           <Link to="/doctors">همهٔ روان‌شناسان <FiArrowLeft /></Link>
         </div>}
-        {visible.length ? <div className={s.grid}>
+        {directory.loading?<p role="status">در حال جست‌وجو…</p>:directory.error?
+            <p role="alert">فهرست دریافت نشد. <button onClick={directory.again}>تلاش دوباره</button></p>:
+            visible.length ? <div className={s.grid}>
           {(home ? visible.slice(0,3) : visible).map(doctor =>
             <DoctorCard key={doctor.id} doctor={doctor} home={home}/>
           )}
@@ -96,7 +97,12 @@ export default function Doctors({items,home,area,onClear}){
             ? <>نتیجه‌ای برای این جست‌وجو پیدا نشد. <button onClick={()=>{setQuery("");setSpecialty("")}}>پاک کردن جست‌وجو</button></>
             : "در حال حاضر پروفایلی برای نمایش عمومی وجود ندارد."}
         </div>}
-      </div>
+      {!home&&directory.total>directory.size&&<nav aria-label="صفحه‌های متخصصان" className={profile.pager}>
+            <button disabled={directory.page===1||directory.loading} onClick={()=>directory.move(directory.page-1)}>قبلی</button>
+            <span aria-live="polite">{number(directory.page)} از {number(Math.ceil(directory.total/directory.size))}</span>
+            <button disabled={directory.page*directory.size>=directory.total||directory.loading} onClick={()=>directory.move(directory.page+1)}>بعدی</button>
+          </nav>}
+        </div>
     </div>
   </section>;
 }

@@ -38,7 +38,7 @@ function Landing({ account, page = "home" }) {
 
     const fetchLandingData = async () => {
       try {
-        const landingData = await getLandingData();
+        const landingData = await getLandingData(page);
 
         if (isMounted) {
           setData(landingData);
@@ -59,7 +59,7 @@ function Landing({ account, page = "home" }) {
     return () => {
       isMounted = false;
     };
-  }, [requestAttempt]);
+  }, [requestAttempt,page]);
 
   useEffect(() => {
     if (loading) return;
@@ -105,7 +105,10 @@ function Landing({ account, page = "home" }) {
     <div className={styles.landing} data-design={version}>
       {/* ======== HEADER ======== */}
       <PublicHeader page={page} account={account} />
-      {data.announcements?.map(item=><p className={styles.announcement} key={item.id}>{item.message}</p>)}
+      {data.failed?.length>0&&<p role="alert" className={styles.announcement}>
+          بخشی از اطلاعات دریافت نشد. <button onClick={()=>setRequestAttempt(n=>n+1)}>تلاش دوباره</button>
+        </p>}
+        {data.announcements?.map(item=><p className={styles.announcement} key={item.id}>{item.message}</p>)}
 
       {home && <Home key={version} account={account} doctors={doctors} />}
       {page === "doctors" && <Doctors items={doctors} />}

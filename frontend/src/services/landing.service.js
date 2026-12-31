@@ -37,8 +37,19 @@ function hasValidItems(items) {
   );
 }
 
-export async function getLandingData() {
-  const { success, data } = await apiRequest("/landing");
+export async function getLandingData(page="home") {
+  const sections=page==="home"?["directory","workshops","podcasts","clinics","announcements","settings"]:
+    ["announcements","settings",...(page==="doctors"?[]:[page])];
+  const failed=[];
+  const parts=await Promise.all(sections.map(async name=>{
+    try{
+      const {data}=await apiRequest(name==="directory"?"/landing/directory?size=3":"/landing/sections/"+name);
+      if(!isObject(data)||(["workshops","podcasts"].includes(name)&&!hasValidItems(data[name])))throw new Error();
+      return data;
+    }catch{failed.push(name);return {};}
+  }));
+  const data=Object.assign({failed},...parts);
+  const success=failed.length<sections.length;
 
   if (success !== true || !isObject(data)) {
     throw new Error("Invalid landing data.");
