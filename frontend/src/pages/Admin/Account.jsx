@@ -53,8 +53,9 @@ function Review(){
   </section>;
 }
 export default function Account(){
-  const {data:{user,appointments,paid,earned,history,training},ask}=useAdmin();
+  const {data:{user,appointments,paid,earned,history,training,licenseOnly},ask}=useAdmin();
   const {patient,doctor}=user;
+  if(licenseOnly) return doctor.application?<Review/>:<p>درخواست پروانه موجود نیست.</p>;
   const facts = patient ? [
     ["ایمیل",patient.email],["جنسیت",({male:"مرد",female:"زن"})[patient.gender]||patient.gender],
     ["تاریخ تولد",patient.birthDate&&new Date(patient.birthDate).toLocaleDateString("fa-IR",{timeZone:"UTC"})],

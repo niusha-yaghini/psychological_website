@@ -36,6 +36,9 @@ export default function Registration({account, workshop, phone}) {
   return <>
     {registrations?.includes(workshop.id) ?
       workshop.isUpcoming ? <button className={styles.action} disabled={busy} onClick={()=>reserve(workshop.id,false)}>لغو ثبت‌نام من</button> : <p>در این کارگاه ثبت‌نام کرده‌اید.</p>
+      : !workshop.isUpcoming ? <p>ثبت‌نام این کارگاه پایان یافته است.</p>
+      : workshop.price > 0 ? <p>ثبت‌نام آنلاین کارگاه پولی فعلاً فعال نیست.</p>
+      : workshop.capacity > 0 && count >= workshop.capacity ? <p>ظرفیت این کارگاه تکمیل است.</p>
       : workshop.registrationOpen ? <>
         <p>ظرفیت باقی‌مانده {Math.max(0, workshop.capacity - count).toLocaleString("fa-IR")} نفر</p>
         {!account ? <Link className={styles.action} to="/login" state={{workshopId:workshop.id}}>ورود برای ثبت‌نام</Link>

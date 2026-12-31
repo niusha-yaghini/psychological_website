@@ -50,6 +50,16 @@ async function publish(tx:Tx,ctx:Context,data:unknown){
 }
 export async function operate(tx:Tx,ctx:Context,operation:string,input:unknown) {
   switch(operation){
+    case "media":{
+      const row=z.strictObject({id,updatedAt:z.iso.datetime(),mediaLicense:z.string().trim().max(200),
+        audioUrl:z.string().trim().max(500)}).parse(input);
+      if(row.audioUrl && (!row.mediaLicense || (!/^\/(?!\/)[^\\\s]+$/.test(row.audioUrl) && !url.safeParse(row.audioUrl).success))) throw denied();
+      const updated=await tx.podcast.updateMany({where:{id:row.id,updatedAt:new Date(row.updatedAt)},
+        data:{mediaLicense:row.mediaLicense || null,audioUrl:row.audioUrl || null}});
+      if(!updated.count) throw conflict();
+      await record(tx,ctx,"MEDIA","podcast",row.id,"PUBLICATION");
+      return;
+    }
     case "access": return assignScope(tx,ctx,input);
     case "moderate":{
       const data=z.strictObject({reviewId:id,status:z.enum(["APPROVED","REJECTED"])}).parse(input);

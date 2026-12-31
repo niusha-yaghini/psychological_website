@@ -49,15 +49,22 @@ export async function list(section:string,input:unknown,ctx:Context){
   const search=q?{contains:q}:undefined;
   const number=/^[1-9]\d{0,8}$/.test(q)?Number(q):-1;
   function result<T>(rows:T[]){return {page,more:rows.length>size,items:rows.slice(0,size)};}
+  if(section==="media"){
+    await record(db,ctx,"LIST","media");
+    const rows=await db.podcast.findMany({...paging,where:q?{OR:[{id:number},{title:search}]}:{},
+      select:{id:true,title:true,mediaLicense:true,publishedAt:true,updatedAt:true,transcript:true,audioUrl:true}});
+    return result(rows.map(({transcript,...row})=>({...row,hasTranscript:Array.isArray(transcript) && transcript.length>0})));
+  }
   if(section==="comments"){
     await record(db,ctx,"LIST","comments");
-    return result(await db.review.findMany({...paging,where:{commentStatus:"PENDING",comment:{not:null}},
+    return result(await db.review.findMany({...paging,where:{commentStatus:"PENDING",comment:{not:null},...(q&&{id:number})},
       select:{id:true,comment:true,createdAt:true}}));
   }
   if(section==="access"){
     await record(db,ctx,"LIST","access");
-    return result(await db.user.findMany({...paging,where:{role:"ADMIN",adminCredential:{isNot:null}},
-      select:{id:true,adminCredential:{select:{scope:true,reviewUntil:true}}}}));
+    const staff=await db.user.findMany({...paging,where:{role:"ADMIN",adminCredential:{isNot:null},...(q&&{id:number})},
+      select:{id:true,phone:true,adminCredential:{select:{scope:true,reviewUntil:true}}}});
+    return result(staff.map(({phone,...row})=>({...row,ending:phone.slice(-4)})));
   }
   if(section==="patients"||section==="doctors"){
     const patient=section==="patients";

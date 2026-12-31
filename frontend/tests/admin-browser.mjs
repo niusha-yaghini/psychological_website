@@ -177,7 +177,7 @@ export async function adminBrowser(api,codes,admin,png,fixtures) {
     await confirm();
     for(const [section,key] of [["نمای کلی","overview"],["نوبت‌ها","appointments"],["تراکنش‌ها","transactions"],
       ["پیگیری پرداخت","orders"],["اعلان‌ها","notices"],["پشتیبانی","support"],["تاریخچه مدیریت","audit"],
-      ["محتوای سایت","content"],["پرسش‌نامه","questionnaire"]]){
+      ["بازبینی دسترسی‌ها","access"],["نظارت بر نظرها","comments"],["رسانه و مجوز","media"],["محتوای سایت","content"],["پرسش‌نامه","questionnaire"]]){
       await menu(section);
       assert.equal(await manager.getByRole("alert").count(),0,section);
       await check(manager,"admin-"+key);

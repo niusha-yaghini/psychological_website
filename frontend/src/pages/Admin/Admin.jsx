@@ -15,7 +15,8 @@ const icons=[FiHome,FiUsers,FiBriefcase,FiCalendar,FiCreditCard,FiCheckSquare,Fi
 export default function Admin(){
   const [session,setSession]=useState();
   const [challenge,setChallenge]=useState(null);
-  const [page,setPage]=useState("overview");
+  const [requested,setPage]=useState("overview");
+  const page=session?.pages && !session.pages.includes(requested) ? session.pages[0] : requested;
   const [target,setTarget]=useState(null);
   const [filters,setFilters]=useState({});
   const [revision,reload]=useState(0);
@@ -42,7 +43,8 @@ export default function Admin(){
   useEffect(()=>{
     if(!userId)return;
     const expire=()=>window.location.reload();
-    const timer=setTimeout(expire,Math.max(0,Date.parse(session.expiresAt)-Date.now()));
+    const until=Math.min(Date.parse(session.expiresAt),session.pages ? Date.parse(session.reviewUntil):Infinity);
+    const timer=setTimeout(expire,Math.max(0,until-Date.now()));
     return ()=>clearTimeout(timer);
   },[userId,session]);
   useEffect(()=>{
@@ -116,13 +118,13 @@ export default function Admin(){
     </form>{error&&<p role="alert" className={s.error}>{error}</p>}
   </section></main>;
   const dateRange=["appointments","transactions","orders","audit","overview"].includes(page);
-  return <AdminContext.Provider value={{page,filters,data,navigate,update,ask}}>
+  return <AdminContext.Provider value={{page,filters,data,navigate,update,ask,userId}}>
     <main className={s.panel+" "+ui.console} dir="rtl">
       <aside className={s.nav}>
         <div className={s.line}><a href="/"><img src={logo} alt="روان‌کوک" className={s.brand}/></a>
           <button className={s.menuToggle} aria-expanded={menu} aria-controls="admin-nav" onClick={()=>setMenu(!menu)}><FiMenu/> منوی مدیریت</button></div>
         <nav id="admin-nav" aria-label="مدیریت" className={menu?s.open:""}>
-          {Object.entries(titles).map(([key,label],i)=>{const Icon=icons[i];return <button key={key} aria-current={key===page?"page":undefined}
+          {Object.entries(titles).map(([key,label],i)=>{if(session.pages && !session.pages.includes(key))return null;const Icon=icons[i]??FiShield;return <button key={key} aria-current={key===page?"page":undefined}
             onClick={()=>{setFilters({});navigate(key);}}><Icon/>{label}</button>;})}
           <button onClick={async()=>{try{await adminRequest("logout",{userId,body:{}});window.location.reload();}catch(e){setError(e.message);}}}><FiLogOut/>خروج مدیر</button>
         </nav>

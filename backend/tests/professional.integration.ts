@@ -213,6 +213,11 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
   await scope("LICENSE",new Date(0));
   await api("admin/list/doctors",undefined,manager,403);
   await scope("OWNER");
+  const audio=await prisma.podcast.create({data:{title:"test",publishedAt:new Date(0),transcript:[{at:0,text:"sample"}]}});
+  const media={id:audio.id,updatedAt:audio.updatedAt.toISOString(),audioUrl:"/demo.wav",mediaLicense:""};
+  await action("media",media,403);
+  await action("media",{...media,mediaLicense:"test-license"});
+  assert.ok((await api("admin/list/media",undefined,manager)).items.some((p:{id:number})=>p.id===audio.id));
   const events=await prisma.adminEvent.findMany();
   assert.ok(events.some(e=>e.action==="READ_EVIDENCE"));
   assert.ok(!JSON.stringify(events).includes("internal-only"));

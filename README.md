@@ -83,7 +83,7 @@ GRANT ALL ON ravan_local.* TO 'app'@'localhost';
 GRANT ALL ON ravan_shadow.* TO 'app'@'localhost';
 ```
 
-Backend terminal from the project root, after checking the target. The 15 migrations below are for a fresh database only. Older migrations change legacy records and retire a table. Never run the full sequence blindly on an existing installation.
+Backend terminal from the project root, after checking the target. The 16 migrations below are for a fresh database only. Older migrations change legacy records and retire a table. Never run the full sequence blindly on an existing installation.
 
 ```powershell
 Set-Location backend
@@ -114,7 +114,7 @@ Open http://localhost:5173. The backend binds to IPv4 loopback in all environmen
 ## Booking and follow-up operations
 
 For an installation already at `20261228120000_public_content_details`, review pending migrations
-`20261231090000_visit_tracking` and `20261231100000_consultation_policy`. Verify the target and backup
+`20261231090000_visit_tracking` and `20261231100000_consultation_policy`, followed by `20270101010000_clinic_operations`. Verify the target and backup
 before running `npx prisma migrate deploy` and `npx prisma generate` from backend. Restart the API and
 worker with the new client. The migrations add tables and fields and reserve fingerprints for existing
 room URLs. They do not require resetting the schema or loading fixtures. Check for duplicate legacy room
@@ -168,6 +168,53 @@ the confirmed session window. Enforce identity, host admission, room expiration 
 after cancellation or rescheduling at the provider. Disable recording by default. Test wrong-account
 access and copied links after closure with the contracted service. A website cannot revoke a copied
 third-party meeting URL without provider support.
+
+## Clinic operations
+
+Apply `20270101010000_clinic_operations` after the two booking migrations, then regenerate Prisma,
+rebuild both applications and restart the API. No reseed or reset is needed. Check that existing admin
+credentials belong to intended owners. The migration preserves their previous access. Clinic management
+should review ownership and approve role assignments before onboarding users.
+
+### Staff permissions
+
+Provision the first owner with the existing bootstrap procedure. For an additional employee, use the
+same protected stdin format with `node dist/bootstrap-admin.js <host/database> <mode> --staff`.
+The command creates a disabled account and does not promote existing users. The owner checks the
+staff ID and masked phone suffix under «بازبینی دسترسی‌ها» and reauthenticates to grant a role.
+Staff use the admin sign-in and second factor. Each grant lasts 90 days. Reassignment or disabling
+revokes existing sessions. An owner cannot change their own role through this interface.
+
+| Role | Allowed work |
+| --- | --- |
+| SUPPORT | Read cases and respond to the requester. Escalate bank decisions to finance |
+| FINANCE | Read transactions and orders, record verified ledger operations |
+| LICENSE | Review clinician applications, verify evidence and make licensing decisions |
+| MODERATOR | Read pending review text without clinical records, approve or reject |
+| OWNER | Manage the clinic, media, access, audit and all of the above |
+| Verified clinician | Read individual related charts through POST /auth/chart, write own notes and exercises |
+| Patient | Manage own profile, optional medication disclosure and exercise feedback |
+
+No role can issue or alter medication orders through the workspace. Retained medication rows are
+historical. A patient's self-report stays private unless the patient enables sharing with related
+clinicians. Any appointment establishes that relationship, including a cancellation. Withdrawing
+permission affects subsequent reads. ChartAccess records reads. ClinicalRevision holds sensitive
+version history separately from the administrative log. Restrict backups and agree on retention
+and access review with the clinic. Do not export clinical revisions in ordinary admin reports.
+
+### Daily checks
+
+- Keep the maintenance worker running. A clinician gets a panel warning within 30 days of expiration.
+  Review renewal evidence before granting a new term. Hiding a listing does not end clinical access.
+  For a suspended, revoked or expired practitioner, inspect CONTINUITY cases in the support queue.
+  Verify the patient’s preference, coordinate a new appointment or wait for renewal, refer payment
+  issues to finance and record the response. No automatic transfer of a chart, cancellation or refund.
+- Review outstanding results and exercise feedback on the clinician dashboard. Completion counts
+  describe exercise activity only. A conflicting edit is rejected instead of replacing a newer version.
+- Use «رسانه و مجوز» to preview the audio, verify distribution rights and record the public license
+  description. Production suppresses unlicensed playback. Clear the audio address to stop playback
+  without deleting the transcript. Confirm rights, publication dates and playback before release.
+  Paid workshop registration remains disabled.
 
 ## Registration and access
 

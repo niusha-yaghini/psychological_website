@@ -1,3 +1,4 @@
+import {mediaUrl} from "../Landing/content";
 import PropTypes from "prop-types";
 import { toEnglishDigits } from "../../utils/digits";
 import {useAdmin,readForm,text,date,money,number} from "./shared";
@@ -79,7 +80,8 @@ function Ledger({row}) {
 Ledger.propTypes = {row:PropTypes.object.isRequired};
 
 export function Records(){
-  const {data,page,navigate,ask}=useAdmin();
+  const {data,page,navigate,ask,userId}=useAdmin();
+  const scopes={OWNER:"مدیر اصلی",FINANCE:"مالی",SUPPORT:"پشتیبانی",LICENSE:"ارزیاب پروانه",MODERATOR:"ناظر نظرها",DISABLED:"مسدود"};
   const person=["patients","doctors"].includes(page);
   return <div className={person?ui.directory:s.stack}>
     {page==="orders" && data.journal && <section className={s.card}>
@@ -91,6 +93,38 @@ export function Records(){
     {page==="notices"&&<p>وضعیت پیام‌های سیستمی درون پنل. برای ارسال پیام، جزئیات حساب را باز کنید.</p>}
     {!data.items.length&&<p className={s.callout}>موردی پیدا نشد.</p>}
     {data.items.map(row=>{
+      if(page==="media")return <article key={row.updatedAt+row.id} className={s.card}>
+        <h2>{row.title}</h2>
+        <p>تاریخ انتشار {date(row.publishedAt,true)} · {row.hasTranscript?"متن ثبت شده":"بدون متن"}</p>
+        {mediaUrl(row.audioUrl) && <audio controls preload="none" style={{maxWidth:"100%"}} src={row.audioUrl}
+          onError={e=>{e.currentTarget.nextElementSibling.hidden=false;}}/>}
+        <p hidden role="alert">پخش ممکن نشد. نشانی فایل را بررسی کنید.</p>
+        <form className={s.stack} onSubmit={e=>{e.preventDefault();
+          ask("ثبت وضعیت پخش "+row.title,"action/media",{...readForm(e),id:row.id,updatedAt:row.updatedAt});}}>
+          <label>نشانی صوت (برای توقف پخش خالی بگذارید)<input dir="ltr" maxLength={500} name="audioUrl" defaultValue={row.audioUrl ?? ""}/></label>
+          <label>مجوز انتشار (عنوان عمومی، بدون اطلاعات محرمانه)<input name="mediaLicense" maxLength={200} defaultValue={row.mediaLicense ?? ""}/></label>
+          <small>پیش از انتشار، حق استفاده و پخش فایل را بررسی کنید. با توقف پخش، متن قسمت همچنان قابل خواندن است.</small>
+          <button>ثبت وضعیت پخش</button>
+        </form>
+      </article>;
+      if(page==="comments")return <article className={s.card} key={row.id}>
+        <h2>نظر شماره {number(row.id)}</h2><p>{row.comment}</p>
+        <div className={s.actions}>{["APPROVED","REJECTED"].map(status=><button key={status}
+          onClick={()=>ask("تصمیم دربارهٔ نظر "+number(row.id),"action/moderate",{reviewId:row.id,status})}>
+          {status==="APPROVED"?"تأیید نظر":"رد نظر"}</button>)}</div>
+      </article>;
+      if(page==="access")return <article className={s.card} key={row.id}>
+        <h2>مدیر {number(row.id)} · {scopes[row.adminCredential.scope]} · انتهای شماره {row.ending}</h2>
+        <p>مهلت بازبینی {date(row.adminCredential.reviewUntil)}</p>
+        {row.id!==userId && <form className={s.stack} onSubmit={e=>{e.preventDefault();
+          const {scope}=readForm(e);ask("مدیر "+number(row.id)+" · "+scopes[scope],"action/access",{userId:row.id,scope});}}>
+          <label>دسترسی برای ۹۰ روز<select name="scope" required defaultValue="">
+            <option value="">انتخاب نقش</option>
+            {Object.keys(scopes).filter(key=>key!=="OWNER").map(key=><option key={key} value={key}>{scopes[key]}</option>)}
+          </select></label>
+          <button>ثبت دسترسی و پایان نشست‌های قبلی</button>
+        </form>}
+      </article>;
       const relation=row.appointment??row;
       return <article key={row.id} className={s.card}>
         <div className={s.line}>
@@ -103,7 +137,7 @@ export function Records(){
         {page==="appointments"&&<>
           <p>{date(row.startAt,true)} · {number(row.durationMinutes)} دقیقه · {text(row.transactions[0]?.status)}</p>
           {row.cancelledAt&&<p>لغو {date(row.cancelledAt)} توسط {row.cancelledBy==="doctor"?"روان‌شناس":"مراجع"}</p>}
-          {row.noShowAt&&<p>عدم برگزاری {date(row.noShowAt)} · تعیین تکلیف {date(row.resolvedAt)}</p>}
+          {row.noShowAt&&<p>زمان ثبت نتیجهٔ معوق {date(row.noShowAt)} · تعیین تکلیف {date(row.resolvedAt)}</p>}
           <button className={s.secondary} onClick={()=>navigate("patients",row.patient.userId)}>پیگیری حساب مراجع</button>
         </>}
         {row.entries && ["PAID","REVIEW"].includes(row.status) && <Ledger row={row}/>}
