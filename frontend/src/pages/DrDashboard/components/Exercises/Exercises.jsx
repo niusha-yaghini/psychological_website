@@ -1,3 +1,7 @@
+import DatePicker from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persianFa from "react-date-object/locales/persian_fa";
+import { useDraft, useFilter, leaveDraft } from "../../../../components/Dashboard/navigation";
 import DialogOverlay from "../../../../components/DialogOverlay";
 import { notify } from "../../../../components/notify";
 import { appointmentShape, exerciseShape } from "../../../../demo/propTypes";
@@ -23,8 +27,8 @@ function ExercisesManagement({
 }) {
   // ===== State های فیلتر =====
   const [filterPatientId, setFilterPatientId] = useState("all");
-  const [filterStatus, setFilterStatus] = useState("all"); // all | pending | completed | overdue
-  const [filterType, setFilterType] = useState("all"); // all | daily | weekly | one-time
+  const [filterStatus, setFilterStatus] = useFilter("status",["all","pending","completed","overdue"],"all"); // all | pending | completed | overdue
+  const [filterType, setFilterType] = useFilter("type",["all","daily","weekly","one-time"],"all"); // all | daily | weekly | one-time
 
   // ===== State های مودال =====
   const [showExerciseModal, setShowExerciseModal] = useState(false);
@@ -230,6 +234,7 @@ function ExercisesManagement({
 
         return {
           ...app,
+          deleteVersion:exercise.version,
           exercises: (app.exercises || []).filter(
             (ex) => ex.id !== exercise.id,
           ),
@@ -492,6 +497,10 @@ function ExercisesManagement({
                                           styles.exerciseAccordionContent
                                         }
                                       >
+                                        {(exercise.feedback || exercise.difficult) && <div>
+                                          <strong>{exercise.difficult ? "مراجع انجام این تمرین را دشوار دانسته است." : "بازخورد مراجع"}</strong>
+                                          <p style={{overflowWrap:"anywhere"}}>{exercise.feedback}</p>
+                                        </div>}
                                         {exercise.description && (
                                           <p
                                             className={styles.exerciseItemDesc}
@@ -585,7 +594,8 @@ function ExercisesManagement({
           appointmentId={editingExercise.appointmentId}
           appointments={appointments}
           setAppointments={setAppointments}
-          onClose={() => {
+          onClose={(saved) => {
+            if (saved !== true && !leaveDraft()) return;
             setShowExerciseModal(false);
             setEditingExercise(null);
           }}
@@ -787,6 +797,8 @@ function ExerciseDesignModal({
     instructions: existingExercise?.instructions || [""],
   });
 
+  const [initial] = useState(form);
+  useDraft(form !== initial);
   // ===== آیکون‌های پیشنهادی =====
   const iconOptions = [
     "🧘",
@@ -840,7 +852,7 @@ function ExerciseDesignModal({
       .map((i) => i.trim())
       .filter((i) => i.length > 0);
 
-    const dueDateStr = form.dueDate || existingExercise?.dueDate || "";
+    const dueDateStr = form.dueDate.trim();
 
     // ===== ساخت آبجکت تمرین =====
     const exerciseData = {
@@ -860,8 +872,12 @@ function ExerciseDesignModal({
     };
 
     // ===== آپدیت appointment =====
-    if (await setAppointments((prev) =>
-      prev.map((app) => {
+    if (await setAppointments((prev) => {
+      const live=prev.find(a=>a.id===appointmentId);
+      if (!live || (existingExercise && !live.exercises.some(item=>item.id===existingExercise.id))) {
+        throw new Error("تمرین دیگر وجود ندارد.");
+      }
+      return prev.map((app) => {
         if (app.id !== appointmentId) return app;
 
         const currentExercises = app.exercises || [];
@@ -872,7 +888,7 @@ function ExerciseDesignModal({
             ...app,
             exercises: currentExercises.map((ex) =>
               ex.id === existingExercise.id
-                ? { ...exerciseData, id: ex.id }
+                ? { ...exerciseData, id: ex.id, version:existingExercise.version }
                 : ex,
             ),
           };
@@ -883,15 +899,15 @@ function ExerciseDesignModal({
             exercises: [...currentExercises, exerciseData],
           };
         }
-      }),
-    ) === false) return;
+      });
+    }) === false) return;
 
     notify(
       mode === "edit"
         ? "تمرین با موفقیت ویرایش شد."
         : "تمرین با موفقیت طراحی شد.",
     );
-    onClose();
+    onClose(true);
   };
 
   return (
@@ -987,21 +1003,15 @@ function ExerciseDesignModal({
             </div>
           </div>
 
-          {/* ===== مهلت انجام ===== */}
-          {/* <div className={styles.formGroup}>
-            <label>مهلت انجام *</label>
-            <DatePicker
-              value={form.dueDate}
-              onChange={(date) => updateField("dueDate", date)}
-              calendar={persian}
-              locale={persian_fa}
-              calendarPosition="bottom-right"
-              inputClass={styles.formInput}
-              placeholder="انتخاب تاریخ"
-              format="YYYY/MM/DD"
-              editable={false}
-            />
-          </div> */}
+          <div className={styles.formGroup}>
+            <label htmlFor="exercise-deadline">مهلت انجام (اختیاری)</label>
+            <DatePicker id="exercise-deadline" value={form.dueDate}
+              onChange={value=>updateField("dueDate",value?.format("YYYY/MM/DD") ?? "")}
+              calendar={persian} locale={persianFa} inputClass={styles.formInput}
+              placeholder="انتخاب تاریخ شمسی" format="YYYY/MM/DD" editable={false}/>
+            {form.dueDate && <button type="button" className={styles.btnCancelModal}
+              onClick={()=>updateField("dueDate","")}>حذف مهلت</button>}
+          </div>
 
           {/* ===== دستورالعمل‌ها ===== */}
           <div className={styles.formGroup}>

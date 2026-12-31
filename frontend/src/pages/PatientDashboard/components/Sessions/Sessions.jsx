@@ -1,3 +1,4 @@
+import { useFilter } from "../../../../components/Dashboard/navigation";
 import { CancellationPolicy } from "../../../../components/Dashboard/VisitOptions";
 import DeviceCheck from "../../../../components/Dashboard/DeviceCheck";
 import DialogOverlay from "../../../../components/DialogOverlay";
@@ -26,7 +27,7 @@ function SessionsManagement({
   toPersianDigits,
 }) {
 
-  const [activeTab, setActiveTab] = useState("upcoming");
+  const [activeTab, setActiveTab] = useFilter("period",["upcoming","past"],"upcoming");
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState(null);
   const [cancelReason, setCancelReason] = useState("");

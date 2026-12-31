@@ -41,7 +41,7 @@ export function appointmentCommands(current, update) {
     const changes = [];
     if (row.meetingLink !== previous.meetingLink) changes.push(command("link", { appointmentId, meetingLink: row.meetingLink }));
     if (row.sessionNotes !== previous.sessionNotes && row.sessionNotes) {
-      changes.push(command("note", { appointmentId, content: row.sessionNotes.summary }));
+      changes.push(command("note", { appointmentId, version:row.sessionNotes.version ?? 0, content: row.sessionNotes.summary }));
     }
     if (row.isPaid !== previous.isPaid) changes.push(command("payment", { appointmentId, paid: row.isPaid }));
     if (row.review && !previous.hasReview) changes.push(command("review", { ...row.review, appointmentId }));
@@ -51,7 +51,7 @@ export function appointmentCommands(current, update) {
         if (exercise !== oldExercises.get(exercise.id)) changes.push(command("exercise", { ...exercise, appointmentId }));
         oldExercises.delete(exercise.id);
       }
-      for (const id of oldExercises.keys()) changes.push(command("exercise-delete", { appointmentId, id }));
+      for (const id of oldExercises.keys()) changes.push(command("exercise-delete", { appointmentId, id, version:row.deleteVersion ?? oldExercises.get(id).version ?? 0 }));
     }
     return changes;
   });
@@ -65,17 +65,7 @@ export function patientCommands(current, update) {
     if (!previous || row === previous) return [];
     const changes = [];
     if (row.doctorNotes !== previous.doctorNotes) {
-      changes.push(command("patient-note", { patientId: row.id, content: row.doctorNotes }));
-    }
-    if (row.medications !== previous.medications) {
-      const existing = new Map(previous.medications.map(item => [item.id, item]));
-      for (const medication of row.medications) {
-        if (medication.id == null || !existing.has(medication.id)) {
-          changes.push(command("medication", { ...medication, patientId: row.id }));
-        } else if (existing.get(medication.id).status !== medication.status) {
-          changes.push(command("medication-status", { id: medication.id, patientId: row.id, status: medication.status }));
-        }
-      }
+      changes.push(command("patient-note", { patientId: row.id, version:row.version ?? 0, content: row.doctorNotes }));
     }
     return changes;
   });
@@ -84,8 +74,9 @@ export function patientCommands(current, update) {
 export function progressCommands(current, update) {
   const groups = new Map(current.map((row) => [row.appointmentId, row.exercises]));
   return apply(current, update).flatMap(({ appointmentId, exercises }) => exercises
-    .filter((row) => groups.get(appointmentId)?.find(({ id }) => id === row.id)?.completed !== row.completed)
-    .map(({ id, completed }) => command("exercise-progress", { appointmentId, id, completed })));
+    .filter(row => groups.get(appointmentId)?.find(item => item.id === row.id) !== row)
+    .map(({id,completed,version,difficult,feedback}) => command("exercise-progress",
+      {appointmentId,id,completed,version,difficult,feedback})));
 }
 
 export function notificationCommands(current, update) {

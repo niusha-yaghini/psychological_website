@@ -1,7 +1,8 @@
+import { useFilter } from "./navigation";
 import FilterTabs from "./FilterTabs";
 import { notificationShape } from "../../demo/propTypes";
 import PropTypes from "prop-types";
-import { useState } from "react";
+
 import styles from "./Notifications.module.css";
 
 // ============================================
@@ -15,7 +16,7 @@ function Notifications({
   onMarkAllAsRead,
   formatNotificationTime,
 }) {
-  const [filter, setFilter] = useState(initialFilter); // all | unread | read
+  const [filter, setFilter] = useFilter("read",["all","unread","read"],initialFilter); // all | unread | read
 
 
   const getFilteredNotifications = () => {

@@ -132,8 +132,10 @@ export async function browserSuite(api, codes, doctorNumber) {
     assert.equal(await menu("پیشرفت من").count(), 0);
     await menu("سابقه پرداخت").click();
     await page.getByText("هنوز پرداختی ثبت نشده است.").waitFor();
-    await menu("داشبورد").click();
-    await button("رزرو نوبت جدید").click();
+    await page.reload();
+    await page.getByText("هنوز پرداختی ثبت نشده است.").waitFor();
+    await page.goBack();
+    await button("انتخاب روان‌شناس و رزرو نوبت جدید").click();
     await page.getByRole("dialog").waitFor();
     await page.keyboard.press("Escape");
     await page.getByRole("dialog").waitFor({state:"hidden"});
@@ -243,6 +245,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     assert.equal((await sidebar.boundingBox()).width, expandedWidth);
     await page.emulateMedia({reducedMotion: "no-preference"});
     await menu("نوبت‌های من").click();
+    await history.waitFor({state:"detached"});
     assert.equal(await history.count(), 0);
     const filters = page.getByRole("group", { name: "وضعیت نوبت" });
     await filters.getByRole("button", { name: /انجام نشده/ }).click();
@@ -272,6 +275,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     const days = page.getByRole("group", {name: "انتخاب روز"}).getByRole("button");
     assert.equal(await days.count(), 7);
     await days.nth(1).click();
+    await page.waitForFunction(element=>element.getAttribute("aria-pressed")==="true",await days.nth(1).elementHandle());
     assert.equal(await days.nth(1).getAttribute("aria-pressed"), "true");
     await days.first().click();
     await button("مدیریت جلسه").click();
@@ -283,9 +287,21 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.getByRole("heading", {name: "تمارین بیماران"}).waitFor();
     await menu("بیماران من").click();
     await page.locator("main button[aria-pressed]").first().click();
+    await button("تاریخچه دارویی").click();
+    assert.equal(await page.getByRole("button",{name:/افزودن.*دارو/}).count(),0);
+    await button("توضیحات کلی").click();
+    await page.getByPlaceholder(/توضیحات کلی درباره/).fill("متن ساختگی");
+    const warn=page.waitForEvent("dialog");
+    await menu("داشبورد").click();
+    assert.match((await warn).message(),/بدون ذخیره/);
+    assert.equal(await page.getByPlaceholder(/توضیحات کلی درباره/).inputValue(),"متن ساختگی");
+    const savedNote=page.waitForResponse(r=>r.request().method()==="PATCH" && r.url().endsWith("/workspace"));
+    await button("ذخیره توضیحات").click();
+    assert.equal((await savedNote).status(),200);
+    await button("بستن پیام").click();
     await button("تاریخچه جلسات").click();
     assert.equal(await button("تاریخچه جلسات").getAttribute("aria-pressed"), "true");
-    await button("بازگشت به لیست").click();
+    await page.goBack();
     await page.getByLabel("جستجو در بیماران").waitFor();
     await page.setViewportSize({width: 1440, height: 900});
     for (const label of ["نوبت‌ها", "جلسات آنلاین", "بیماران من", "تمارین", "اعلان‌ها", "مالی", "تقویم", "تنظیمات", "پروفایل"]) {

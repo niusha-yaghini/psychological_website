@@ -1,0 +1,5 @@
+.feedback {display:grid;gap:.6rem;min-width:0;background:#edf6f2;color:#19493c;border-radius:16px;padding:1rem;margin-block:.8rem;text-align:start;line-height:1.9}
+.feedback textarea {width:100%;box-sizing:border-box;display:block;border:1px solid #abcac3;border-radius:10px;padding:10px;font:inherit;resize:vertical}
+.feedback button {background:#166457;color:white;border:none;border-radius:12px;min-height:44px;padding:.6rem 1rem;font:inherit;cursor:pointer;justify-self:start}
+.feedback button:disabled {background:#57726b;cursor:default}
+.feedback input {accent-color:#166457;vertical-align:middle;width:20px;height:20px}

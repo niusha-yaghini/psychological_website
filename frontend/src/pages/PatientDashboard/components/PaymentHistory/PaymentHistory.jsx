@@ -1,3 +1,4 @@
+import { useFilter,usePageNumber } from "../../../../components/Dashboard/navigation";
 import VisitHelp from "../../../../components/Dashboard/VisitHelp";
 import { Link } from "react-router-dom";
 import { getVisits, receiptPath } from "../../../../services/visits";
@@ -17,8 +18,8 @@ const statuses = {
 };
 
 function PaymentHistory({ payments = [], userId }) {
-  const [filter, setFilter] = useState("");
-  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useFilter("payment",["",...Object.keys(statuses)],"",["page"]);
+  const [page, setPage] = usePageNumber("page",1,1,100000);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -46,7 +47,7 @@ function PaymentHistory({ payments = [], userId }) {
           <p>{!userId && payments.length === 50 ? "۵۰ تراکنش اخیر رزرو نوبت" : "تراکنش‌های رزرو نوبت، از جدید به قدیم"}</p>
         </div>
         {(available.length > 1 || selected) && (
-          <select aria-label="وضعیت پرداخت" value={selected} onChange={event => { setPage(1); setFilter(event.target.value); }}>
+          <select aria-label="وضعیت پرداخت" value={selected} onChange={event => { setFilter(event.target.value); }}>
             <option value="">همه وضعیت‌ها</option>
             {available.map(key => <option key={key} value={key}>{statuses[key].label}</option>)}
           </select>

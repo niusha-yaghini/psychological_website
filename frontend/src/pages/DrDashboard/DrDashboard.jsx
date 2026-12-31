@@ -3,7 +3,8 @@ import SessionControls from "../../components/SessionControls";
 import { clinicWallTime, historicalDisposition, historicalLabels } from "../../demo/appointmentLifecycle";
 import PropTypes from "prop-types";
 import { appointmentShape, doctorShape, notificationShape, patientShape } from "../../demo/propTypes";
-import { lazy, Suspense, useState, useMemo } from "react";
+import { usePanel } from "../../components/Dashboard/navigation";
+import { lazy, Suspense, useMemo } from "react";
 import DashboardLayout from "../../components/Dashboard/DashboardLayout";
 import DashboardOverview from "./components/DashboardOverview/DashboardOverview";
 import AppointmentsManagement from "./components/Appointments/Appointments";
@@ -126,16 +127,12 @@ function DoctorDashboard({
   setPatients,
   notifications,
   setNotifications,
-  profile, saveProfile, saveSchedule,
+  profile, saveProfile, saveSchedule, reviewExercise,
   preferences,
   updatePreference,
   onLogout, userId,
 }) {
-  const [{ activeTab, appointmentId }, navigate] = useState({ activeTab: "dashboard" });
-  const setActiveTab = (tab, id) => {
-    navigate({ activeTab: tab, appointmentId: id });
-    window.scrollTo({ top: 0, behavior: "instant" });
-  };
+  const {activeTab,appointmentId,setActiveTab} = usePanel(true);
   const markNotificationAsRead = (id) => setNotifications(prev =>
     prev.map(item => item.id === id ? { ...item, isRead: true } : item));
   const markAllNotificationsAsRead = () => setNotifications(prev =>
@@ -177,7 +174,7 @@ function DoctorDashboard({
       default:
       case "dashboard":
         return (
-          <DashboardOverview getDisplayStatus={getDisplayStatus} setActiveTab={setActiveTab}
+          <DashboardOverview reviewExercise={reviewExercise} changeAppointmentStatus={changeAppointmentStatus} getDisplayStatus={getDisplayStatus} setActiveTab={setActiveTab}
             appointments={appointments}
             name={profile.name}
             activePatientsCount={
@@ -230,7 +227,7 @@ function DoctorDashboard({
         );
       case "patients":
         return (
-          <PatientsList
+          <PatientsList userId={userId}
             patients={patients}
             setPatients={setPatients}
             appointments={appointments}
@@ -240,12 +237,11 @@ function DoctorDashboard({
             getAppointmentMoment={getAppointmentMoment}
             getDisplayStatus={getDisplayStatus}
             getDisplayStatusInfo={getDisplayStatusInfo}
-            doctorName={profile.name}
           />
         );
       case "exercises":
         return (
-          <ExercisesManagement
+          <ExercisesManagement doctorName={profile.name}
             patients={patients}
             appointments={appointments}
             setAppointments={setAppointments}
@@ -254,7 +250,6 @@ function DoctorDashboard({
             toPersianDigits={toPersianDigits}
             getDisplayStatus={getDisplayStatus}
             getAppointmentMoment={getAppointmentMoment}
-            doctorName={profile.name}
           />
         );
       case "messages":
@@ -318,6 +313,7 @@ DoctorDashboard.propTypes = {
   setPatients: PropTypes.func.isRequired,
   notifications: PropTypes.arrayOf(notificationShape).isRequired,
   setNotifications: PropTypes.func.isRequired,
+  reviewExercise: PropTypes.func,
   saveSchedule: PropTypes.func.isRequired,
   saveProfile: PropTypes.func.isRequired,
   profile: doctorShape.isRequired,

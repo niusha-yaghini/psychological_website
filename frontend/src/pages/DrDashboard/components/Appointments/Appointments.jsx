@@ -1,9 +1,10 @@
+import { useFilter } from "../../../../components/Dashboard/navigation";
 import { FiCalendar, FiClock, FiUser, FiVideo } from "react-icons/fi";
 import FilterTabs from "../../../../components/Dashboard/FilterTabs";
 import { notify } from "../../../../components/notify";
 import { canCancelAppointment, canCompleteAppointment, historicalDisposition, historicalLabels } from "../../../../demo/appointmentLifecycle";
 import PropTypes from "prop-types";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { appointmentShape } from "../../../../demo/propTypes";
 import styles from "./Appointments.module.css";
 
@@ -26,7 +27,7 @@ function AppointmentsManagement({
   getRelativeDateLabel,
   toPersianDigits,
 }) {
-  const [activeFilter, setActiveFilter] = useState("all");
+  const [activeFilter, setActiveFilter] = useFilter("status",["all","confirmed","completed","not-completed"],"all");
   // ===== مرتب‌سازی نوبت‌ها (جدیدترین اول) =====
   const sortedAppointments = useMemo(() => {
     return [...appointments].sort((a, b) => {

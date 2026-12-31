@@ -7,8 +7,8 @@ import PropTypes from "prop-types";
 import {
   appointmentShape, bookingSlotShape, doctorShape, exerciseShape, notificationShape, patientProfileShape,
 } from "../../demo/propTypes";
-import { useState, useMemo } from "react";
-import { useLocation } from "react-router-dom";
+import { useMemo } from "react";
+import { usePanel } from "../../components/Dashboard/navigation";
 
 import DashboardLayout from "../../components/Dashboard/DashboardLayout";
 import { FiCalendar, FiGrid, FiVideo, FiMessageSquare, FiCheckSquare, FiCreditCard } from "react-icons/fi";
@@ -308,14 +308,7 @@ function PatientDashboard({
   updatePreference,
   onLogout, userId, simulatedPayment, refreshVisits,
 }) {
-  const tab = useLocation().state?.tab;
-  const [{ activeTab, initialView }, navigate] = useState({
-    activeTab: ["appointments", "payments"].includes(tab) ? tab : "dashboard",
-  });
-  const setActiveTab = (tab, view) => {
-    navigate({ activeTab: tab, initialView: view });
-    window.scrollTo({ top: 0, behavior: "instant" });
-  };
+  const {activeTab,initialView,setActiveTab} = usePanel(false);
   const { firstName, lastName } = profile.formData;
   const fullName = [firstName, lastName].filter(Boolean).join(" ");
   const initials = [firstName?.[0], lastName?.[0]].filter(Boolean).join(" ");
@@ -418,7 +411,7 @@ function PatientDashboard({
         );
       case "appointments":
         return (
-          <AppointmentsManagement userId={userId} simulatedPayment={simulatedPayment} refreshVisits={refreshVisits} initialView={initialView}
+          <AppointmentsManagement key={initialView} userId={userId} simulatedPayment={simulatedPayment} refreshVisits={refreshVisits} initialView={initialView}
             appointments={patientAppointments}
             setAppointments={setPatientAppointments}
             changeAppointmentStatus={changeAppointmentStatus}

@@ -3,7 +3,8 @@ import { FiUser } from "react-icons/fi";
 import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
 import { appointmentShape } from "../../../../demo/propTypes";
 import PropTypes from "prop-types";
-import { useState, useMemo, useCallback } from "react";
+import { useFilter,usePageNumber } from "../../../../components/Dashboard/navigation";
+import { useMemo, useCallback } from "react";
 import styles from "./FinancialView.module.css";
 
 import {
@@ -27,11 +28,11 @@ function FinancialView({
   getDisplayStatus,
   toPersianDigits,
 }) {
-  const [dateRange, setDateRange] = useState("all");
-  const [paymentFilter, setPaymentFilter] = useState("all");
+  const [dateRange, setDateRange] = useFilter("range",["all","thisWeek","thisMonth","thisYear"],"all",["offset","paid"]);
+  const [paymentFilter, setPaymentFilter] = useFilter("paid",["all","paid","unpaid"],"all");
 
   // صفر = بازه فعلی، منفی = بازه‌های گذشته
-  const [periodOffset, setPeriodOffset] = useState(0);
+  const [periodOffset, setPeriodOffset] = usePageNumber("offset",0,-100,0);
 
   // ============================================
   // DATE HELPERS
@@ -421,8 +422,7 @@ function FinancialView({
   // ============================================
   const handleRangeChange = (value) => {
     setDateRange(value);
-    setPeriodOffset(0);
-    setPaymentFilter("all");
+
   };
 
   const handlePreviousPeriod = () => {

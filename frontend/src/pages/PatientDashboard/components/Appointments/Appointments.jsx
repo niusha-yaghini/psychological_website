@@ -1,3 +1,4 @@
+import { useFilter } from "../../../../components/Dashboard/navigation";
 import { Link } from "react-router-dom";
 import { receiptPath } from "../../../../services/visits";
 import { VisitOptions, CancellationPolicy } from "../../../../components/Dashboard/VisitOptions";
@@ -47,7 +48,7 @@ function AppointmentsManagement({
     toEnglishDigits,
   } = helpers;
 
-  const [activeFilter, setActiveFilter] = useState(initialView === "book" ? "all" : initialView ?? "all");
+  const [activeFilter, setActiveFilter] = useFilter("status",["all","confirmed","completed","not-completed"],initialView === "book" ? "all" : initialView ?? "all");
   const [confirmation, setConfirmation] = useState(null);
   const [showModal, setShowModal] = useState(initialView === "book");
   const [showCancelModal, setShowCancelModal] = useState(false);

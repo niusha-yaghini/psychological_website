@@ -7,9 +7,8 @@ import { useState, useMemo, useEffect, useRef } from "react";
 
 import styles from "./PatientsList.module.css";
 
-import DatePicker from "react-multi-date-picker";
-import persian from "react-date-object/calendars/persian";
-import persian_fa from "react-date-object/locales/persian_fa";
+import { visitAction } from "../../../../services/visits";
+import { useDetail, useDraft, leaveDraft } from "../../../../components/Dashboard/navigation";
 
 // ============================================
 // COMPONENT: Patients List (Split View)
@@ -24,9 +23,9 @@ function PatientsList({
   getAppointmentMoment,
   getDisplayStatus,
   getDisplayStatusInfo,
-  doctorName,
+  userId,
 }) {
-  const [selectedPatientId, setSelectedPatientId] = useState(null);
+  const [selectedPatientId, setSelectedPatientId] = useDetail();
   const returnButton = useRef(null);
   const patientButton = useRef(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -44,41 +43,36 @@ function PatientsList({
 
   const [generalNotesInput, setGeneralNotesInput] = useState("");
 
-  const [showMedicationModal, setShowMedicationModal] = useState(false);
-  const [medicationForm, setMedicationForm] = useState({
-    name: "",
-    dosage: "",
-    frequency: "",
-    startDate: null,
-    endDate: null,
-    prescribedBy: "",
-    notes: "",
-    status: "active",
-  });
-
-  // ==========================================
-  // مشتق‌ها
-  // ==========================================
-
-  // ===== لیست بیماران فیلترشده =====
+  const [chart,setChart] = useState(null);
+  const [error,setError] = useState("");
+  const [retry,setRetry] = useState(0);
   const filteredPatients = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
     return patients.filter((p) => {
       if (!query) return true;
-      return (
-        p.name.toLowerCase().includes(query) ||
-        p.phone.includes(query) ||
-        p.email?.toLowerCase().includes(query)
-      );
+      return p.name.toLowerCase().includes(query);
     });
   }, [patients, searchQuery]);
 
   // ===== بیمار انتخاب‌شده =====
-  const selectedPatient = useMemo(() => {
-    if (!selectedPatientId) return null;
-    return patients.find((p) => p.id === selectedPatientId);
-  }, [patients, selectedPatientId]);
+  const selectedPatient = chart?.id === selectedPatientId ? chart : null;
+  useEffect(() => {
+    let live = true;
+    setChart(null);
+    setError("");
+    setShowNoteModal(false);
+    setActiveTab("info");
+    if (selectedPatientId) {
+      if (!userId) setError("مشاهدهٔ پرونده نیاز به ورود حرفه‌ای دارد.");
+      else visitAction(userId,"chart",{patientId:selectedPatientId}).then(value=>{
+        if (live) setChart(value);
+      }).catch(e=>{ if(live) setError(e.message); });
+    }
+    return () => {live=false;};
+  }, [selectedPatientId,userId,retry]);
+  const dirty = Boolean(selectedPatient && generalNotesInput !== (selectedPatient.doctorNotes || ""));
+  useDraft(dirty || (showNoteModal && noteInput !== (selectedAppointmentForNote?.sessionNotes?.summary || "")));
 
   // ===== نوبت‌های بیمار انتخاب‌شده =====
   const patientAppointments = useMemo(() => {
@@ -129,7 +123,7 @@ function PatientsList({
   // ==========================================
   const handleSelectPatient = (patientId, trigger) => {
     patientButton.current = trigger;
-    setSelectedPatientId(patientId);
+    if (!setSelectedPatientId(patientId)) return;
     setActiveTab("info");
     setExpandedAppointmentId(null);
   };
@@ -168,6 +162,7 @@ function PatientsList({
           ? {
               ...item,
               sessionNotes: {
+                version:selectedAppointmentForNote.sessionNotes?.version ?? 0,
                 summary: noteInput.trim(),
                 createdAt:
                   item.sessionNotes?.createdAt ||
@@ -194,6 +189,7 @@ function PatientsList({
         p.id === selectedPatient.id
           ? {
               ...p,
+              version:selectedPatient.version,
               doctorNotes: generalNotesInput.trim(),
               doctorNotesUpdatedAt: toPersianDigits(
                 moment().format("jYYYY/jMM/jDD"),
@@ -203,6 +199,8 @@ function PatientsList({
       ),
     ) === false) return;
 
+    setChart({...selectedPatient,version:selectedPatient.version+1,doctorNotes:generalNotesInput.trim(),
+      doctorNotesUpdatedAt:toPersianDigits(moment().format("jYYYY/jMM/jDD"))});
     notify("توضیحات با موفقیت ذخیره شد.");
   };
 
@@ -215,94 +213,13 @@ function PatientsList({
     }
   }, [selectedPatient]);
 
-  const changeMedication = async (med, status) => {
-    const label = status === "completed" ? "اتمام دوره" : "قطع مصرف";
-    if (!window.confirm("آیا " + label + " برای «" + med.name + "» ثبت شود؟")) return;
-    await setPatients(prev => prev.map(p => p.id !== selectedPatient.id ? p : {
-      ...p, medications: p.medications.map(item => item.id === med.id ? { ...item, status } : item),
-    }));
-  };
-
-  const handleOpenMedicationModal = () => {
-    setMedicationForm({
-      name: "",
-      dosage: "",
-      frequency: "",
-      startDate: null,
-      endDate: null,
-      prescribedBy: doctorName || "",
-      notes: "",
-      status: "active",
-    });
-
-    setShowMedicationModal(true);
-  };
-
-  const handleSaveMedication = async () => {
-    if (!selectedPatient) return;
-
-    // اعتبارسنجی
-    if (!medicationForm.name.trim()) {
-      notify("لطفاً نام دارو را وارد کنید.");
-      return;
-    }
-    if (!medicationForm.dosage.trim()) {
-      notify("لطفاً دوز دارو را وارد کنید.");
-      return;
-    }
-    if (!medicationForm.frequency.trim()) {
-      notify("لطفاً نحوه‌ی مصرف را وارد کنید.");
-      return;
-    }
-    if (!medicationForm.startDate) {
-      notify("لطفاً تاریخ شروع را انتخاب کنید.");
-      return;
-    }
-    if (!medicationForm.prescribedBy.trim()) {
-      notify("لطفاً نام تجویزکننده را وارد کنید.");
-      return;
-    }
-
-    // ===== ساخت آبجکت دارو =====
-    const newMedication = {
-      name: medicationForm.name.trim(),
-      dosage: medicationForm.dosage.trim(),
-      frequency: medicationForm.frequency.trim(),
-      startDate: toPersianDigits(medicationForm.startDate.format("YYYY/MM/DD")),
-      endDate: medicationForm.endDate
-        ? toPersianDigits(medicationForm.endDate.format("YYYY/MM/DD"))
-        : null,
-      prescribedBy: medicationForm.prescribedBy.trim(),
-      notes: medicationForm.notes.trim(),
-      status: medicationForm.status,
-    };
-
-    // ===== آپدیت patient =====
-    if (await setPatients((prev) =>
-      prev.map((p) =>
-        p.id === selectedPatient.id
-          ? {
-              ...p,
-              medications: [...(p.medications || []), newMedication],
-            }
-          : p,
-      ),
-    ) === false) return;
-
-    setShowMedicationModal(false);
-    notify("دارو با موفقیت اضافه شد.");
-  };
-
-
-  // ==========================================
-  // رندر تب‌ها
-  // ==========================================
   const tabs = [
     { id: "info", label: "اطلاعات فردی" },
     { id: "medications", label: "تاریخچه دارویی" },
     { id: "sessions", label: "تاریخچه جلسات" },
     { id: "notes", label: "یادداشت‌ها و تمارین" },
     { id: "general", label: "توضیحات کلی" },
+    { id: "history", label: "تاریخچه تغییرات" },
   ];
 
   // ==========================================
@@ -332,7 +249,7 @@ function PatientsList({
               type="text"
               aria-label="جستجو در بیماران"
               className={styles.patientSearchInput}
-              placeholder="جستجو در بیماران..."
+              placeholder="جستجو با نام مراجع"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -393,7 +310,11 @@ function PatientsList({
         </div>
 
         {/* ===== Patient Record - پنل راست ===== */}
-        {selectedPatient ? (
+        {selectedPatientId && !selectedPatient ? <div className={styles.patientRecordPanel} role="status">
+          <p>{error || "در حال دریافت پرونده…"}</p>
+          {error && <button onClick={()=>setRetry(retry+1)}>تلاش دوباره</button>}
+          <button onClick={handleCloseRecord}>بازگشت به فهرست</button>
+        </div> : selectedPatient ? (
           <div className={styles.patientRecordPanel}>
             <div className={styles.patientRecordHeader}>
               {/* دکمه بستن (فقط موبایل) */}
@@ -426,7 +347,7 @@ function PatientsList({
                     activeTab === tab.id ? styles.patientRecordTabActive : ""
                   }`}
                   aria-pressed={activeTab === tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {if (dirty && !leaveDraft()) return; setActiveTab(tab.id);}}
                 >
                   {tab.label}
                 </button>
@@ -491,6 +412,8 @@ function PatientsList({
               {/* ===== تب 2: تاریخچه دارویی ===== */}
               {activeTab === "medications" && (
                 <div className={styles.patientMedicationsTab}>
+                  {selectedPatient.reportedMedications && <p style={{overflowWrap:"anywhere"}}><strong>گزارش مراجع، بدون تجویز</strong> · {selectedPatient.reportedMedications}</p>}
+                  <p>سوابق قبلی، فقط برای مطالعه. ثبت یا تغییر دستور دارویی در این پنل فعال نیست.</p>
                   {selectedPatient.medications &&
                   selectedPatient.medications.length > 0 ? (
                     <>
@@ -532,15 +455,7 @@ function PatientsList({
                         </div>
                       </div>
 
-                      {/* دکمه افزودن دارو */}
-                      <button
-                        className={styles.btnAddMedication}
-                        onClick={handleOpenMedicationModal}
-                      >
-                        + افزودن دارو
-                      </button>
 
-                      {/* لیست داروها */}
                       <div className={styles.medicationsList}>
                         {selectedPatient.medications.map((med) => (
                           <div
@@ -593,10 +508,7 @@ function PatientsList({
                                 <label>تجویزکننده</label>
                                 <p>{med.prescribedBy}</p>
                               </div>
-                              {med.status === "active" && <div className={styles.medicationItemFull}>
-                                <button className={styles.btnAddMedication} onClick={() => changeMedication(med, "completed")}>ثبت اتمام دوره</button>
-                                <button className={styles.btnAddMedication} onClick={() => changeMedication(med, "stopped")}>ثبت قطع مصرف</button>
-                              </div>}
+
                               {med.notes && (
                                 <div className={styles.medicationItemFull}>
                                   <label>توضیحات</label>
@@ -612,12 +524,7 @@ function PatientsList({
                     <div className={styles.emptyState}>
                       <h3>هیچ دارویی ثبت نشده</h3>
                       <p>برای این بیمار هیچ دارویی در پرونده ثبت نشده است.</p>
-                      <button
-                        className={styles.btnAddMedication}
-                        onClick={handleOpenMedicationModal}
-                      >
-                        + افزودن اولین دارو
-                      </button>
+
                     </div>
                   )}
                 </div>
@@ -910,6 +817,16 @@ function PatientsList({
               )}
 
               {/* ===== تب ۵: توضیحات کلی ===== */}
+              {activeTab === "history" && <section className={styles.patientMedicationsTab}>
+                <h3>۳۰ تغییر اخیر تا زمان باز کردن پرونده</h3>
+                {!selectedPatient.revisions?.length && <p>تغییری ثبت نشده است.</p>}
+                {selectedPatient.revisions?.map(r=><article key={r.id} className={styles.medicationCard}>
+                  <strong>{{note:"یادداشت","exercise-delete":"حذف تمرین","exercise-review":"بررسی تمرین","exercise-progress":"بازخورد یا انجام تمرین",exercise:"ثبت یا ویرایش تمرین"}[r.action]}</strong>
+                  <p>{r.subject==="general"?"توضیحات کلی":(r.subject.startsWith("session:")?"جلسه ":"تمرین ")+toPersianDigits(r.subject.split(":")[1])}
+                    {" · نسخهٔ "}{toPersianDigits(r.version+Number(r.subject.startsWith("exercise:")))} · {r.author}</p>
+                  <time>{new Date(r.createdAt).toLocaleString("fa-IR",{timeZone:"Asia/Tehran"})}</time>
+                </article>)}
+              </section>}
               {activeTab === "general" && (
                 <div className={styles.patientGeneralTab}>
                   <p className={styles.generalTabHint}>
@@ -963,6 +880,7 @@ function PatientsList({
               <button
                 className={styles.modalClose}
                 onClick={() => {
+                  if (!leaveDraft()) return;
                   setShowNoteModal(false);
                   setNoteInput("");
                   setSelectedAppointmentForNote(null);
@@ -1012,6 +930,7 @@ function PatientsList({
               <button
                 className={styles.btnCancelModal}
                 onClick={() => {
+                  if (!leaveDraft()) return;
                   setShowNoteModal(false);
                   setNoteInput("");
                   setSelectedAppointmentForNote(null);
@@ -1029,180 +948,6 @@ function PatientsList({
           </div>
         </DialogOverlay>
       )}
-      {/* ===== مودال افزودن دارو ===== */}
-      {showMedicationModal && selectedPatient && (
-        <DialogOverlay label="افزودن دارو" className={styles.modalOverlay}>
-          <div className={styles.addModal}>
-            <div className={styles.modalHeader}>
-              <h3>افزودن دارو</h3>
-              <button
-                className={styles.modalClose}
-                onClick={() => setShowMedicationModal(false)}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className={styles.modalBody}>
-              {/* نام دارو */}
-              <div className={styles.formGroup}>
-                <label>نام دارو *</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  placeholder="مثلاً: سرترالین"
-                  value={medicationForm.name}
-                  onChange={(e) =>
-                    setMedicationForm((prev) => ({
-                      ...prev,
-                      name: e.target.value,
-                    }))
-                  }
-                />
-              </div>
-
-              {/* دوز و نحوه مصرف */}
-              <div className={styles.formRow}>
-                <div className={styles.formGroup}>
-                  <label>دوز *</label>
-                  <input
-                    type="text"
-                    className={styles.formInput}
-                    placeholder="مثلاً: ۵۰ میلی‌گرم"
-                    value={medicationForm.dosage}
-                    onChange={(e) =>
-                      setMedicationForm((prev) => ({
-                        ...prev,
-                        dosage: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-                <div className={styles.formGroup}>
-                  <label>نحوه‌ی مصرف *</label>
-                  <input
-                    type="text"
-                    className={styles.formInput}
-                    placeholder="مثلاً: روزانه یک‌بار - صبح"
-                    value={medicationForm.frequency}
-                    onChange={(e) =>
-                      setMedicationForm((prev) => ({
-                        ...prev,
-                        frequency: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-              </div>
-
-              {/* تاریخ شروع و پایان */}
-              <div className={styles.formRow}>
-                <div className={styles.formGroup}>
-                  <label>تاریخ شروع *</label>
-                  <DatePicker
-                    value={medicationForm.startDate}
-                    onChange={(date) =>
-                      setMedicationForm((prev) => ({
-                        ...prev,
-                        startDate: date,
-                      }))
-                    }
-                    calendar={persian}
-                    locale={persian_fa}
-                    calendarPosition="bottom-right"
-                    inputClass={styles.formInput}
-                    placeholder="انتخاب تاریخ"
-                    format="YYYY/MM/DD"
-                    editable={false}
-                  />
-                </div>
-                <div className={styles.formGroup}>
-                  <label>تاریخ پایان (اختیاری)</label>
-                  <DatePicker
-                    value={medicationForm.endDate}
-                    onChange={(date) =>
-                      setMedicationForm((prev) => ({
-                        ...prev,
-                        endDate: date,
-                      }))
-                    }
-                    calendar={persian}
-                    locale={persian_fa}
-                    calendarPosition="bottom-right"
-                    inputClass={styles.formInput}
-                    placeholder="در حال مصرف (خالی بگذارید)"
-                    format="YYYY/MM/DD"
-                    editable={false}
-                  />
-                </div>
-              </div>
-
-              {/* تجویزکننده و وضعیت */}
-              <div className={styles.formRow}>
-                <div className={styles.formGroup}>
-                  <label>تجویزکننده *</label>
-                  <input
-                    type="text"
-                    className={styles.formInput}
-                    placeholder="نام پزشک"
-                    value={medicationForm.prescribedBy} readOnly
-                  />
-                </div>
-                <div className={styles.formGroup}>
-                  <label>وضعیت</label>
-                  <select
-                    className={styles.formSelect}
-                    value={medicationForm.status}
-                    onChange={(e) =>
-                      setMedicationForm((prev) => ({
-                        ...prev,
-                        status: e.target.value,
-                      }))
-                    }
-                  >
-                    <option value="active">در حال مصرف</option>
-                    <option value="stopped">قطع شده</option>
-                    <option value="completed">تمام شده</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* توضیحات */}
-              <div className={styles.formGroup}>
-                <label>توضیحات (اختیاری)</label>
-                <textarea
-                  className={styles.formInput}
-                  placeholder="توضیحات اضافه درباره‌ی دارو..."
-                  value={medicationForm.notes}
-                  onChange={(e) =>
-                    setMedicationForm((prev) => ({
-                      ...prev,
-                      notes: e.target.value,
-                    }))
-                  }
-                  rows="3"
-                />
-              </div>
-            </div>
-
-            <div className={styles.modalFooter}>
-              <button
-                className={styles.btnCancelModal}
-                onClick={() => setShowMedicationModal(false)}
-              >
-                انصراف
-              </button>
-              <button
-                className={styles.btnConfirmModal}
-                onClick={handleSaveMedication}
-              >
-                افزودن دارو
-              </button>
-            </div>
-          </div>
-        </DialogOverlay>
-      )}
-
     </div>
   );
 }
@@ -1217,7 +962,7 @@ PatientsList.propTypes = {
   getAppointmentMoment: PropTypes.func.isRequired,
   getDisplayStatus: PropTypes.func.isRequired,
   getDisplayStatusInfo: PropTypes.func.isRequired,
-  doctorName: PropTypes.string,
+  userId: PropTypes.number,
 };
 
 export default PatientsList;

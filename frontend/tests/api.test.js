@@ -37,11 +37,11 @@ test("large notification batches stay within the workspace command limit", () =>
     [{ kind: "notifications-read", row: { through: 101 } }]);
 });
 
-test("medication state updates use the persisted id and a narrow command", () => {
+test("ordinary clinicians cannot issue medication commands", () => {
   const patient = { id: 12, medications: [{ id: 8, name: "example", status: "active" }] };
   const stopped = { ...patient, medications: [{ ...patient.medications[0], status:"stopped" }] };
-  assert.deepEqual(patientCommands([patient], [stopped]),
-    [{ kind:"medication-status", row: { id:8, patientId:12, status:"stopped" } }]);
+  assert.deepEqual(patientCommands([patient],[stopped]),[]);
+  assert.deepEqual(patientCommands([patient],[{...patient,medications:[{name:"new"}]}]),[]);
 });
 
 test("temporary holds and full-day closures block only the owning calendar", async () => {

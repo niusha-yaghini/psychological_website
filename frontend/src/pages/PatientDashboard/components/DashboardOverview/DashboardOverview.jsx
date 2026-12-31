@@ -40,10 +40,13 @@ function DashboardOverview({ appointments, doctors, getDisplayStatus, notificati
     <div className={styles.dashboardContent}>
       <section className={styles.welcome}>
         <h2>سلام {profile.formData.firstName}، خوش اومدی</h2>
-        <p>امروز هم فرصتی برای رسیدگی به خودته.</p>
-        <button className={styles.primary} onClick={() => setActiveTab("appointments", "book")}>
-          <FiPlus />رزرو نوبت جدید
-        </button>
+        <p>{next ? "در «نوبت‌های من» زمان را مدیریت کنید و از «جلسات آنلاین» وارد جلسه شوید." :
+          completedExercises < totalExercises ? "تمرین‌های باقی‌مانده را به انتخاب خودت انجام بده." : "برای شروع، روان‌شناس و زمان مناسب خودت را انتخاب کن."}</p>
+        {!next && (completedExercises < totalExercises ?
+          <button className={styles.primary} onClick={()=>setActiveTab("exercise")}><FiClipboard/>مشاهده تمرین‌ها</button> :
+          <button className={styles.primary} onClick={() => setActiveTab("appointments", "book")}>
+            <FiPlus />انتخاب روان‌شناس و رزرو نوبت جدید
+          </button>)}
       </section>
 
       <section className={styles.panel}>
@@ -72,9 +75,11 @@ function DashboardOverview({ appointments, doctors, getDisplayStatus, notificati
                 <span><FiCalendar />{fa(date.format("dddd، jD jMMMM jYYYY"))}</span>
                 <span><FiClock /><bdi dir="ltr">{fa(next.time)}</bdi></span>
               </div>
+              {ongoing && next.isOnline && next.meetingLink ?
+                <a className={styles.primary} href={next.meetingLink} target="_blank" rel="noopener noreferrer">ورود به جلسه <FiVideo/></a> :
               <button className={styles.primary} onClick={() => next.isOnline ? setActiveTab("sessions") : setActiveTab("appointments", "confirmed")}>
-                مشاهده جلسه <FiArrowLeft />
-              </button>
+                {ongoing && next.isOnline ? "پیگیری لینک جلسه" : "مشاهده جلسه"} <FiArrowLeft />
+              </button>}
             </div>
           </>
         ) : (

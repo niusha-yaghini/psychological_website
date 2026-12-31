@@ -1,3 +1,4 @@
+import { useDraft } from "../../../../components/Dashboard/navigation";
 import { toPersianDigits as fa } from "../../../../utils/digits";
 import { notify } from "../../../../components/notify";
 import { patientProfileShape } from "../../../../demo/propTypes";
@@ -16,6 +17,7 @@ function PatientProfile({ profileData, onSave }) {
 
   const [activeTab, setActiveTab] = useState("info");
 
+  useDraft(isEditing && JSON.stringify(formData)!==JSON.stringify(profileData.formData));
   const userStats = profileData.userStats;
   const medicalInfo = profileData.medicalInfo;
   // ===== تغییرات فرم =====
@@ -276,6 +278,19 @@ function PatientProfile({ profileData, onSave }) {
                 </div>
               </div>
 
+              <div className={styles.emergencySection}>
+                <h4>داروهای مصرفی به گزارش خودتان (اختیاری)</h4>
+                <p>این بخش برای ثبت سابقه است و دستور مصرف دارو محسوب نمی‌شود.</p>
+                {isEditing ? <>
+                  <label>داروهای گزارش‌شده
+                    <textarea name="reportedMedications" className={styles.editInput} maxLength={500} rows={3}
+                      value={formData.reportedMedications ?? ""} onChange={handleInputChange}/>
+                  </label>
+                  <label><input type="checkbox" checked={Boolean(formData.shareMedicationReport)}
+                    onChange={e=>setFormData({...formData,shareMedicationReport:e.target.checked})}/>
+                    اجازه می‌دهم این گزارش را روان‌شناسان مرتبط با نوبت‌های فعلی و قبلی من، حتی نوبت لغوشده، در پرونده ببینند.</label>
+                </> : <p style={{overflowWrap:"anywhere"}}>{formData.reportedMedications || "ثبت نشده"} · {formData.shareMedicationReport ? "اشتراک‌گذاری فعال" : "خصوصی"}</p>}
+              </div>
               {/* اطلاعات اضطراری */}
               <div className={styles.emergencySection}>
                 <h4>تماس اضطراری</h4>

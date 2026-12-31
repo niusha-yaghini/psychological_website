@@ -1,3 +1,5 @@
+import ExerciseFeedback from "./ExerciseFeedback";
+import { useFilter, leaveDraft } from "../../../../components/Dashboard/navigation";
 import { notify } from "../../../../components/notify";
 import { toEnglishDigits, toPersianDigits as fa } from "../../../../utils/digits";
 import { appointmentShape, exerciseShape } from "../../../../demo/propTypes";
@@ -17,7 +19,7 @@ function ExerciseManagement({
 }) {
   const [selectedExercise, setSelectedExercise] = useState(null);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState(null);
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useFilter("type",["all","daily","weekly","one_time"],"all");
   const [showCompleted, setShowCompleted] = useState(true);
 
   // ==========================================
@@ -131,7 +133,7 @@ function ExerciseManagement({
   // ==========================================
   // Toggle Exercise Completion
   // ==========================================
-  const toggleComplete = (exerciseId, appointmentId) => {
+  const toggleComplete = (exerciseId, appointmentId, version) => {
     if (!setExercises) return;
 
     setExercises((prev) =>
@@ -152,7 +154,7 @@ function ExerciseManagement({
 
             return {
               ...exercise,
-              completed: nextCompleted,
+              version, completed: nextCompleted,
               progress: nextCompleted ? 100 : 0,
             };
           }),
@@ -243,6 +245,7 @@ function ExerciseManagement({
                   className={styles.appointmentSelect}
                   value={selectedAppointment?.id ?? ""}
                   onChange={(e) => {
+                    if (!leaveDraft()) return;
                     setSelectedAppointmentId(e.target.value);
                     setSelectedExercise(null);
                     setFilter("all");
@@ -342,7 +345,7 @@ function ExerciseManagement({
               <input
                 type="checkbox"
                 checked={showCompleted}
-                onChange={(e) => setShowCompleted(e.target.checked)}
+                onChange={(e) => leaveDraft() && setShowCompleted(e.target.checked)}
               />
               <span className={styles.toggleSlider}></span>
               نمایش انجام‌شده‌ها
@@ -384,7 +387,7 @@ function ExerciseManagement({
                         isCompleted ? styles.checked : ""
                       }`}
                       onClick={() =>
-                        toggleComplete(exercise.id, selectedAppointment.id)
+                        leaveDraft() && toggleComplete(exercise.id, selectedAppointment.id, exercise.version)
                       }
                       aria-label={
                         isCompleted
@@ -447,7 +450,7 @@ function ExerciseManagement({
                         type="button"
                         className={styles.expandBtn}
                         onClick={() =>
-                          setSelectedExercise(isExpanded ? null : exercise.id)
+                          leaveDraft() && setSelectedExercise(isExpanded ? null : exercise.id)
                         }
                         aria-expanded={isExpanded}
                       >
@@ -461,6 +464,7 @@ function ExerciseManagement({
                       {/* Exercise Details */}
                       {isExpanded && (
                         <div className={styles.exerciseDetails}>
+                          <ExerciseFeedback exercise={exercise} appointmentId={selectedAppointment.id} save={setExercises}/>
                           {exercise.instructions?.length > 0 && (
                             <div className={styles.instructionsSection}>
                               <h5>📋 دستورالعمل:</h5>
@@ -519,7 +523,7 @@ function ExerciseManagement({
 
       <div className={styles.overallProgress}>
         <div className={styles.progressInfo}>
-          <span className={styles.progressTitle}>پیشرفت کلی تمرین‌ها</span>
+          <span className={styles.progressTitle}>درصد تمرین‌های انجام‌شده</span>
 
           <span className={styles.progressPercentage}>{fa(overallProgress)}٪</span>
         </div>

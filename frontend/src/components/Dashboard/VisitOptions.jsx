@@ -101,8 +101,9 @@ export function VisitOptions({ appointment:a, userId, refreshVisits, movable }) 
   const [open,setOpen] = useState(false);
   const pending = a.status === "no-show" || (a.status === "confirmed" && a.clinicEndMs <= clinicWallTime());
   return <div className={s.actions}>
+    {a.needsContinuity && <p className={s.note}>برگزاری جلسه نیاز به بررسی کلینیک دارد. برای هماهنگی جایگزین، پیام‌های پشتیبانی را بررسی کنید. <Link to="/doctors">مشاهدهٔ روان‌شناسان دیگر</Link></p>}
     {a.status === "confirmed" && a.clinicStartMs > clinicWallTime() && <CancellationPolicy start={a.clinicStartMs}/>}
-    {movable && a.isOnline !== false && <button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "بستن تقویم" : "تغییر زمان"}</button>}
+    {movable && !a.needsContinuity && a.isOnline !== false && <button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "بستن تقویم" : "تغییر زمان"}</button>}
     {(pending || a.status !== "confirmed") && <Link to={"/doctors/"+a.doctorId}>رزرو دوباره با همین روان‌شناس</Link>}
     {(pending || a.status === "cancelled") && <VisitHelp userId={userId} appointmentId={a.id} issue={pending ? "OUTCOME" : "CANCELLATION"}>
       {pending ? "پیگیری نتیجهٔ جلسه" : "پیگیری لغو نوبت"}

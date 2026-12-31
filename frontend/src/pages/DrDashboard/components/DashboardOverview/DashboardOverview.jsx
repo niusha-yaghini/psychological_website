@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
-import { useState } from "react";
+import { useFilter } from "../../../../components/Dashboard/navigation";
+import WorkQueue from "./WorkQueue";
 import moment from "moment-jalaali";
 import { FiArrowLeft, FiCalendar, FiCheckSquare, FiChevronLeft, FiClock, FiMapPin, FiUsers, FiVideo } from "react-icons/fi";
 import { appointmentShape } from "../../../../demo/propTypes";
@@ -11,11 +12,12 @@ const format = (ms, pattern) => fa(moment.utc(ms).format(pattern));
 const dayMs = 86_400_000;
 
 export default function DashboardOverview({
-  name, appointments, getDisplayStatus, setActiveTab, activePatientsCount, exercisesSentCount,
+  changeAppointmentStatus, reviewExercise, name, appointments, getDisplayStatus, setActiveTab, activePatientsCount, exercisesSentCount,
 }) {
   // Clinic times are Tehran wall-clock values encoded as UTC.
   const today = moment.utc(clinicWallTime()).startOf("day").valueOf();
-  const [selected, setSelected] = useState(null);
+  const [offset, chooseDay] = useFilter("day",["0","1","2","3","4","5","6"],"0");
+  const selected=today+Number(offset)*dayMs;
   const day = selected >= today && selected < today + 7 * dayMs ? selected : today;
   const agenda = appointments.filter(a => a.status === "confirmed")
     .sort((a, b) => a.clinicStartMs - b.clinicStartMs);
@@ -67,6 +69,8 @@ export default function DashboardOverview({
         <button className={styles.primary} onClick={() => setActiveTab("calendar")}><FiCalendar />مشاهده تقویم</button>
       </section>
 
+      <WorkQueue appointments={appointments} changeAppointmentStatus={changeAppointmentStatus}
+        reviewExercise={reviewExercise} setActiveTab={setActiveTab}/>
       <section className={styles.card} aria-label="برنامه جلسات">
         <header>
           <h3>برنامه جلسات</h3>
@@ -74,7 +78,7 @@ export default function DashboardOverview({
         </header>
         <div className={styles.week} role="group" aria-label="انتخاب روز">
           {days.map(({ start, sessions }, i) => (
-            <button key={start} aria-pressed={day === start} onClick={() => setSelected(start)}
+            <button key={start} aria-pressed={day === start} onClick={() => chooseDay(String((start-today)/dayMs))}
               aria-label={`${format(start, "dddd jD jMMMM")}، ${fa(sessions.length)} جلسه`}
               data-busy={sessions.length > 0}>
               <span>{i === 0 ? "امروز" : format(start, "dddd")}</span>
@@ -113,6 +117,7 @@ export default function DashboardOverview({
 }
 
 DashboardOverview.propTypes = {
+  changeAppointmentStatus:PropTypes.func,reviewExercise:PropTypes.func,
   name: PropTypes.string.isRequired,
   appointments: PropTypes.arrayOf(appointmentShape).isRequired,
   getDisplayStatus: PropTypes.func.isRequired,

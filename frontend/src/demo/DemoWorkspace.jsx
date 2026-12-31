@@ -252,7 +252,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
             saveProfile={(row) => commit(() => [{ kind: "profile", row }])}
           />
         ) : (
-          <DoctorDashboard key={account.userId} {...shared}
+          <DoctorDashboard reviewExercise={(appointmentId,ex)=>commit(()=>[{kind:"exercise-review",row:{appointmentId,id:ex.id,version:ex.version}}])} key={account.userId} {...shared}
             saveSchedule={row => commit(() => [{ kind: "schedule", row }])}
             saveProfile={row => commit(() => [{ kind: "doctor-profile", row }])}
             setPatients={(update) => commit((fresh) => patientCommands(fresh.patients, update))}

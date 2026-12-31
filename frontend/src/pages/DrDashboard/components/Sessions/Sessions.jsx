@@ -1,3 +1,4 @@
+import { useDraft, useFilter, leaveDraft } from "../../../../components/Dashboard/navigation";
 import { FiEdit2, FiLink, FiPlus, FiVideo } from "react-icons/fi";
 import FilterTabs from "../../../../components/Dashboard/FilterTabs";
 import DialogOverlay from "../../../../components/DialogOverlay";
@@ -24,7 +25,7 @@ function SessionsManagement({
   getTypeLabel,
   moment,
 }) {
-  const [activeTab, setActiveTab] = useState("upcoming");
+  const [activeTab, setActiveTab] = useFilter("period",["upcoming","past"],"upcoming");
   const [timeLeft, setTimeLeft] = useState(null);
 
   // ===== State های لینک inline =====
@@ -146,6 +147,7 @@ function SessionsManagement({
   };
 
   // ===== باز کردن مودال یادداشت =====
+  useDraft(showNoteModal && noteInput !== (selectedSessionForNote?.sessionNotes?.summary || ""));
   const handleOpenNoteModal = (session) => {
     setSelectedSessionForNote(session);
     setNoteInput(session.sessionNotes?.summary || "");
@@ -165,6 +167,7 @@ function SessionsManagement({
           ? {
               ...item,
               sessionNotes: {
+                version:selectedSessionForNote.sessionNotes?.version ?? 0,
                 summary: noteInput.trim(),
                 createdAt:
                   item.sessionNotes?.createdAt ||
@@ -539,6 +542,7 @@ function SessionsManagement({
               <button
                 className={styles.modalClose}
                 onClick={() => {
+                  if (!leaveDraft()) return;
                   setShowNoteModal(false);
                   setNoteInput("");
                   setSelectedSessionForNote(null);
@@ -584,6 +588,7 @@ function SessionsManagement({
               <button
                 className={styles.btnCancelModal}
                 onClick={() => {
+                  if (!leaveDraft()) return;
                   setShowNoteModal(false);
                   setNoteInput("");
                   setSelectedSessionForNote(null);
