@@ -11,7 +11,7 @@ export const labels={PENDING:"در انتظار",CORRECTION:"نیاز به اص�
   CONTINUITY:"تداوم نوبت",ADMIN:"مدیر",DOCTOR:"روان‌شناس",PATIENT:"مراجع",ACTIVE:"فعال",INACTIVE:"غیرفعال",OPEN:"باز",DONE:"بسته",
   APPROVE:"تأیید پروانه",CORRECT:"درخواست اصلاح",DOCUMENT:"درخواست مدرک",REJECT:"رد درخواست",RECHECK:"بررسی مجدد",
   SUSPEND:"تعلیق حرفه‌ای",REVOKE:"لغو صلاحیت",HIDE:"توقف نمایش عمومی",SHOW:"نمایش عمومی",
-  ACCOUNT:"حساب کاربری",COMPLAINT:"شکایت",PAYMENT:"پیگیری مالی",APPOINTMENT:"نوبت",ERASURE:"بررسی درخواست حذف",
+  PHONE:"تغییر شماره",TECH:"فنی",LICENSE:"پروانه",SETTLEMENT:"تسویه",ACCESS:"دریافت داده",RESTRICT:"محدودسازی داده",ACCOUNT:"حساب کاربری",COMPLAINT:"شکایت",PAYMENT:"پیگیری مالی",APPOINTMENT:"نوبت",ERASURE:"بررسی درخواست حذف",
   INCOMPLETE:"ناقص",UNAVAILABLE:"استعلام در دسترس نیست",MISMATCH:"عدم تطابق",INVALID:"نامعتبر",RESTRICTED:"محدودیت حرفه‌ای",MATCH:"تطابق کامل",OPERATIONAL:"عملیاتی"};
 export const text=value=>labels[value]??value??"—";
 export const titles={overview:"نمای کلی",patients:"مراجعان",doctors:"روان‌شناسان",appointments:"نوبت‌ها",transactions:"تراکنش‌ها",

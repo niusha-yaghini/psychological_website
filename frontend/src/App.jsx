@@ -1,3 +1,4 @@
+import HelpCenter from "./components/Help/HelpCenter";
 import { Component, lazy, Suspense, useState } from "react";
 import { Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import PropTypes from "prop-types";
@@ -43,7 +44,7 @@ function App() {
   }
 
   const renderRoutes = (workspace = {}) => (
-    <Routes>
+    <><Routes>
       <Route path="/" element={<Landing account={workspace.account} />} />
       <Route path="/doctors" element={<Landing key="doctors" page="doctors" account={workspace.account} />} />
       <Route path="/payments/:code" element={<PaymentResult key={location.pathname} account={workspace.account} restoring={workspace.restoring} />} />
@@ -80,7 +81,7 @@ function App() {
         element={workspace.doctor ?? <Navigate to="/login" replace />}
       />
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    </Routes><HelpCenter key={location.key+":"+workspace.account?.userId} account={workspace.account}/></>
   );
 
   return (

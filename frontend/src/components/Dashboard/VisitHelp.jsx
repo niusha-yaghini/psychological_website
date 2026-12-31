@@ -1,3 +1,4 @@
+import { openHelp } from "../Help/content";
 import { useState } from "react";
 import PropTypes from "prop-types";
 import { FiHelpCircle } from "react-icons/fi";
@@ -22,8 +23,9 @@ export default function VisitHelp({ userId, code, appointmentId, issue, children
   }
   return <div className={s.help}>
     {current ? <span role="status">درخواست {toPersianDigits(current.id)}‌
-      {current.resolvedAt ? " پاسخ داده شد. " + current.resolution : " در حال پیگیری است. پاسخ در اعلان‌های پنل نمایش داده می‌شود."}</span> :
+      {current.resolvedAt ? " پاسخ داده شد. " + current.resolution : " در حال پیگیری است. پاسخ در بخش پیگیری در دسترس است."}</span> :
       <button type="button" onClick={open} disabled={busy}><FiHelpCircle aria-hidden="true"/>{busy ? "در حال ثبت…" : children}</button>}
+    {current&&<button type="button" onClick={()=>openHelp("tickets",current.id)}>پیگیری و مشاهدهٔ پاسخ</button>}
     {error && <span role="alert">{error}</span>}
   </div>;
 }

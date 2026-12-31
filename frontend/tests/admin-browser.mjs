@@ -51,6 +51,7 @@ export async function adminBrowser(api,codes,admin,png,fixtures) {
     };
     const phone="9000000098";
     async function otp(signup){
+      if(signup)await applicant.locator("#adult-terms").check();
       await applicant.locator("#auth-phone").fill("0"+phone);
       const response=applicant.waitForResponse(r=>r.url().endsWith("/auth/otp"));
       await applicant.locator('form button[type="submit"]').tap();

@@ -146,6 +146,7 @@ export default function OriginalIntro({ account, children }) {
                   <h3>{area.title}</h3>
                 </div>
                 <div className={styles.areaContent}>
+                  <strong>{["درمان فردی","مدیریت اضطراب"].includes(area.title) ? "فقط فردی · ۱۸ سال به بالا" : "معرفی حوزه · فعلاً بدون رزرو"}</strong>
                   <p>{area.description}</p>
                   <div className={styles.areaTags}>
                     {area.tags.map(tag => <span key={tag}>{tag}</span>)}

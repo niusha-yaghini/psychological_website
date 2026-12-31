@@ -37,6 +37,7 @@ function SessionsManagement({
   const [selectedSession, setSelectedSession] = useState(null);
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
+  const [textConsent,setTextConsent]=useState(false);
   const [comment, setComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -46,6 +47,7 @@ function SessionsManagement({
     setRating(0);
     setHoverRating(0);
     setComment("");
+    setTextConsent(false);
     setShowReviewModal(true);
   };
 
@@ -56,6 +58,7 @@ function SessionsManagement({
     setRating(0);
     setHoverRating(0);
     setComment("");
+    setTextConsent(false);
   };
 
   // ===== ثبت نظر =====
@@ -77,7 +80,8 @@ function SessionsManagement({
                 review: {
                   id: Date.now(),
                   rating: rating,
-                  comment: comment.trim() || "", // ← خالی قبول میشه
+                  comment: comment.trim() || "",
+                  ...(comment.trim() && textConsent && {textConsentVersion:1}),
                   date: toPersianDigits(moment.utc(clinicWallTime()).format("jYYYY/jMM/jDD")),
                   doctorId: item.doctorId,
                   doctorName: item.doctor,
@@ -553,7 +557,8 @@ function SessionsManagement({
 
               {/* یادداشت */}
               <p className={styles.reviewNote}>
-                متن نظر برای بررسی ثبت می‌شود و در صفحه عمومی نمایش داده نمی‌شود.
+                متن نظر اختیاری است. اطلاعات هویتی و درمانی را ننویسید.
+                {comment.trim()&&<label><input type="checkbox" checked={textConsent} onChange={e=>setTextConsent(e.target.checked)}/> با ارسال متن برای بررسی موافقم. متن فعلاً عمومی نمی‌شود.</label>}
               </p>
             </div>
 
@@ -569,7 +574,7 @@ function SessionsManagement({
               <button
                 className={styles.btnSubmitReview}
                 onClick={handleSubmitReview}
-                disabled={isSubmitting || !rating}
+                disabled={isSubmitting || !rating || (!!comment.trim()&&!textConsent)}
               >
                 {isSubmitting ? (
                   <>

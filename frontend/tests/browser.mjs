@@ -83,6 +83,17 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.goto("/patient-dashboard");
     await page.locator("#auth-phone").waitFor();
     await checkLayout("login");
+    await page.setViewportSize({width:320,height:630});
+    const help=button("راهنمای ورود");
+    await help.click();
+    const panel=page.locator("dialog[open]");
+    await panel.getByRole("searchbox").fill("پيامك");
+    await panel.locator("summary").filter({hasText:"پیامک ورود"}).click();
+    assert.ok(await panel.evaluate(el=>[el,...el.querySelectorAll("div")].every(n=>n.scrollWidth<=n.clientWidth+1)));
+    await page.keyboard.press("Escape");
+    await panel.waitFor({state:"hidden"});
+    assert.ok(await help.evaluate(el=>el===document.activeElement));
+    await page.setViewportSize({width:1440,height:900});
     await verifyView(page,"login","#auth-phone");
     await page.goto("/");
     await page.getByRole("link", { name: "انتخاب روان‌شناس", exact: true }).click();
@@ -103,6 +114,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.getByRole("slider").waitFor();
     if(process.env.RK_MATRIX) await checkLayout("question");
     await button("رد کردن همه سؤالات").click();
+    await page.locator("#adult-terms").check();
     await page.locator("#auth-username").fill("کاربر آزمایشی");
     if(process.env.RK_MATRIX) await checkLayout("details");
     async function signIn(phone, patient, returnToDoctor = false) {
@@ -128,6 +140,13 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.getByRole("link", { name: "پنل کاربری" }).first().click();
     await menu("داشبورد").waitFor();
     await checkLayout("patient");
+    await button("کمک و پشتیبانی").click();
+    await panel.getByRole("button",{name:"ثبت درخواست",exact:true}).click();
+    await panel.locator("select[name=category]").selectOption("TECH");
+    await panel.locator("textarea").fill("آزمون پیگیری از پنل");
+    await panel.getByText("ارسال درخواست").click();
+    await panel.locator("summary").filter({hasText:"خرابی و اتصال"}).waitFor();
+    await page.keyboard.press("Escape");
     await verifyView(page,"patient","aside button:visible");
     assert.equal(await menu("پیشرفت من").count(), 0);
     await menu("سابقه پرداخت").click();

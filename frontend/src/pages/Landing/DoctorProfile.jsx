@@ -43,7 +43,7 @@ function Introduction({ doctor }) {
     {doctor.bio && <details className={s.bio} open={doctor.bio.length < 300}>
       <summary>دربارهٔ من</summary><p>{doctor.bio}</p>
     </details>}
-    <div className={s.service}><span><FiVideo /> مشاورهٔ فردی آنلاین</span><span><FiClock /> ۶۰ دقیقه</span></div>
+    <div className={s.service}><span><FiVideo /> مشاورهٔ فردی آنلاین · ۱۸ سال به بالا</span><span><FiClock /> ۶۰ دقیقه</span></div>
     {doctor.pricePerHour > 0 && <div className={s.price}>هزینهٔ جلسه <strong>{number(doctor.pricePerHour)} تومان</strong></div>}
   </section>;
 }

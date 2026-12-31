@@ -1,3 +1,4 @@
+import { toPersianDigits } from "../../utils/digits";
 import {mediaUrl} from "../Landing/content";
 import PropTypes from "prop-types";
 import { toEnglishDigits } from "../../utils/digits";
@@ -146,10 +147,28 @@ export function Records(){
         {page==="audit"&&<><p>مدیر {row.adminId??"—"} · {row.entity} {row.target} · {text(row.reason)}</p><small><bdi>{row.requestId}</bdi></small></>}
         {row.userId&&<p>شناسه کاربر {number(row.userId)}</p>}
         {page==="support"&&<>
-          <p>{row.note}</p>{row.resolvedAt?<p>بسته شده در {date(row.resolvedAt)} · {row.resolution}</p>:
+          <p>{row.note}</p>
+          <p>{row.visible?"درخواست کاربر":"یادداشت داخلی"} · {row.priority==="HIGH"?"اولویت بالا":"عادی"}
+            {row.escalated?" · ارجاع به مدیر اصلی":""} · {row.assignedTo?"مسئول "+number(row.assignedTo):"بدون مسئول"}</p>
+          {row.dueAt&&!row.resolvedAt&&<p>هدف پاسخ {date(row.dueAt)} {Date.parse(row.dueAt)<Date.now()?" · مهلت گذشته":""}</p>}
+          {row.messages?.map(m=><p key={m.id}>{m.staff?"پشتیبانی":"کاربر"} · {date(m.createdAt)} · {m.body}</p>)}
+          {!row.resolvedAt&&<div className={s.actions}>
+            <button onClick={()=>ask("بر عهده گرفتن درخواست","action/triage",{id:row.id,priority:row.priority,escalate:false})}>پذیرش در شیفت من</button>
+            <button onClick={()=>ask("پیگیری با اولویت بالا","action/triage",{id:row.id,priority:"HIGH",escalate:false})}>اولویت بالا · ۴ ساعت</button>
+            {!row.escalated&&<button onClick={()=>ask("ارجاع به مدیر اصلی","action/triage",{id:row.id,priority:"HIGH",escalate:true})}>ارجاع به مدیر</button>}
+          </div>}
+          {row.recovery&&<p>بازیابی · {({PENDING:"منتظر احراز",APPROVED:"تغییر انجام شد",DISPUTED:"اعتراض، توقف تغییر",EXPIRED:"منقضی",DECLINED:"رد شد"})[row.recovery.state]} · {date(row.recovery.expiresAt)}</p>}
+          {row.recovery?.newPhone&&Date.parse(row.recovery.expiresAt)>Date.now()&&<form className={s.stack} onSubmit={e=>{
+            e.preventDefault();ask("تغییر شماره و خروج همهٔ دستگاه‌ها","action/change-phone",{id:row.id,newPhone:row.recovery.newPhone,verifiedInPerson:true});
+          }}>
+            <p>شماره تازه <bdi dir="ltr">{toPersianDigits("0"+row.recovery.newPhone)}</bdi> · تأیید پیامک به تنهایی کافی نیست.</p>
+            <label><input type="checkbox" required/> اصل مدرک را حضوری با صاحب حساب و سوابق مستقل تطبیق دادم. واگذاری شماره و اعتراض احتمالی را بررسی کردم.</label>
+            <button>تغییر شماره و بستن نشست‌ها</button>
+          </form>}
+          {row.resolvedAt?<p>بسته شده در {date(row.resolvedAt)} {!row.messages?.length&&row.resolution}</p>:
             <form className={s.stack} onSubmit={e=>{e.preventDefault();ask("بستن درخواست شماره "+row.id,"action/resolve",{...readForm(e),id:row.id});}}>
-              <label>نتیجه پیگیری غیرپزشکی<textarea required minLength={3} maxLength={600} name="note"/></label>
-              <button>بستن درخواست</button>
+              <label>نتیجهٔ غیرپزشکی برای کاربر، بدون کد، رمز یا شماره<textarea required minLength={3} maxLength={600} name="note"/></label>
+              <button>{row.recovery?.state==="PENDING"?"رد تغییر شماره و بستن درخواست":"بستن درخواست"}</button>
             </form>}</>}
         {page==="orders" && data.journal && <section className={s.card}>
       <h2>گردش دفتر مالی</h2>

@@ -1,3 +1,4 @@
+import { openHelp } from "../../../components/Help/content";
 import PropTypes from "prop-types";
 import { useLocation } from "react-router-dom";
 import { doctorReturn } from "../../Landing/doctorPaths";
@@ -26,6 +27,7 @@ function PhoneVerification(props) {
   const [timer, setTimer] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [terms,setTerms]=useState(false);
   const [storeAnswers, setStoreAnswers] = useState(false);
   const canVerify = Boolean(onRequestCode && onVerified);
   const inputRefs = useRef([]);
@@ -56,6 +58,10 @@ function PhoneVerification(props) {
   const validateForm = () => {
     if (cleanPhone.length !== 10 || cleanPhone[0] !== "9") {
       setError("شماره موبایل معتبر وارد کنید. (مثال: ۹۱۲۳۴۵۶۷۸۹)");
+      return false;
+    }
+    if ((isSignup || professional) && !terms) {
+      setError("برای ایجاد حساب، شرایط استفاده و سن را تأیید کنید.");
       return false;
     }
     if (isSignup && !username.trim()) {
@@ -169,6 +175,7 @@ function PhoneVerification(props) {
       await onVerified({
         phone: cleanPhone,
         code: code.join(""),
+        ...((isSignup || professional) && {adultTermsVersion:1}),
         ...(isSignup && { username: username.trim(), ...(storeAnswers && { answers, version, storeAnswers: true }) }),
       });
     } catch (error) {
@@ -258,6 +265,10 @@ function PhoneVerification(props) {
             <p className={styles.errorMessage} role="alert">{error}</p>
           )}
 
+          {(isSignup || professional) && <div style={{lineHeight:2,marginBlock:"12px"}}>
+            <label><input id="adult-terms" type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/> ۱۸ سال یا بیشتر دارم و شرایط استفادهٔ نسخهٔ ۱ را می‌پذیرم.</label>
+            <button type="button" style={{color:"#146459",textDecoration:"underline"}} onClick={()=>openHelp("privacy")}>مطالعهٔ شرایط و حریم خصوصی</button>
+          </div>}
           <button
             type="submit"
             className={styles.btnVerification}
@@ -286,6 +297,7 @@ function PhoneVerification(props) {
               ارسال کد و تأیید شماره هنوز فعال نیست.
             </p>
           )}
+          {!professional && !isSignup&&<button type="button" className={styles.btnBack} onClick={()=>openHelp("phone")}>به شمارهٔ قبلی دسترسی ندارم</button>}
           {professional ? <button type="button" className={styles.btnBack} onClick={props.onEdit}>ویرایش درخواست</button> : <AccountLinks signup={isSignup} />}
         </form>
       ) : (

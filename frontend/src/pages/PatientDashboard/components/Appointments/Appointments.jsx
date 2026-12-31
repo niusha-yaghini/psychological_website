@@ -789,7 +789,7 @@ function NewAppointmentModal({
                 <div className={styles.confirmItem}>
                   <span className={styles.confirmLabel}>نوع جلسه:</span>
                   <span className={styles.confirmValue}>
-                    {appointmentType === "individual" && "جلسه مشاوره فردی"}
+                    {appointmentType === "individual" && "جلسه مشاوره فردی · ۱۸ سال به بالا"}
                     {appointmentType === "couple" && "جلسه زوج درمانی"}
                     {appointmentType === "teen" && "جلسه مشاوره نوجوان"}
                   </span>

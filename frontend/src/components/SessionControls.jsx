@@ -1,3 +1,4 @@
+import { openHelp } from "./Help/content";
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { protectedRequest } from "../services/auth.service";
@@ -29,6 +30,10 @@ export default function SessionControls({ userId }) {
     {info?.expiresAt && <p>اعتبار این نشست تا {new Date(info.expiresAt).toLocaleString("fa-IR", { timeZone: "Asia/Tehran", dateStyle: "short", timeStyle: "short" })} به وقت تهران</p>}
     {info && <p>تعداد نشست‌های دیگر شما ‌{info.others.toLocaleString("fa-IR")}</p>}
     {!!info?.others && <button type="button" disabled={saving} onClick={revoke}>خروج از سایر نشست‌ها</button>}
+    <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+      <button type="button" onClick={()=>openHelp("phone")}>تغییر شمارهٔ ورود</button>
+      <button type="button" onClick={()=>openHelp("tickets")}>پیگیری درخواست‌ها</button>
+    </div>
     <div role="status">{message}</div>
   </section>;
 }

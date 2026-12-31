@@ -1,3 +1,4 @@
+import { openHelp } from "../../../../components/Help/content";
 import PropTypes from "prop-types";
 import styles from "./PatientSettings.module.css";
 
@@ -69,7 +70,7 @@ function PatientSettings({
       <div className={styles.settingsSection}>
         <h3>اعلان‌ها و یادآوری‌ها</h3>
         <p className={styles.sectionDescription}>
-          یادآوری جلسه داخل پنل فعال می‌شود. گزینه‌های تمرین، پیام و گزارش هفتگی فعلاً فقط ترجیحات شما را ذخیره می‌کنند و ارسال پیامک یا ایمیل فعال نیست.
+          یادآوری جلسه داخل پنل فعال می‌شود. گزینه‌های تمرین، پیام و گزارش هفتگی فعلاً فقط ترجیحات شما را ذخیره می‌کنند و ارسال این موارد فعال نیست.
         </p>
 
         {/* یادآوری جلسات */}
@@ -79,6 +80,7 @@ function PatientSettings({
               <div>
                 <h4>یادآوری جلسات</h4>
                 <p>یک اعلان در همین پنل پیش از هر جلسه دریافت کنید.</p>
+                <button type="button" onClick={()=>openHelp('privacy')}>مدیریت رضایت پیامک جلسه</button>
               </div>
             </div>
             <label className={styles.switch}>
@@ -121,7 +123,7 @@ function PatientSettings({
           <div className={styles.settingHeader}>
             <div className={styles.settingInfo}>
               <div>
-                <h4>یادآوری تمارین</h4>
+                <h4>یادآوری تمارین</h4><small>فقط ذخیرهٔ ترجیح · ارسال غیرفعال</small>
                 <p>یادآوری برای انجام تمارین روزانه</p>
               </div>
             </div>
@@ -162,7 +164,7 @@ function PatientSettings({
             <div className={styles.settingInfo}>
               {/* <span className={styles.settingIcon}>💬</span> */}
               <div>
-                <h4>پیام‌های روانشناس</h4>
+                <h4>پیام‌های روانشناس</h4><small>فقط ذخیرهٔ ترجیح · ارسال غیرفعال</small>
                 <p>دریافت پیام‌های جدید از روانشناس</p>
               </div>
             </div>
@@ -212,7 +214,7 @@ function PatientSettings({
           <div className={styles.settingHeader}>
             <div className={styles.settingInfo}>
               <div>
-                <h4>گزارش هفتگی</h4>
+                <h4>گزارش هفتگی</h4><small>فقط ذخیرهٔ ترجیح · ارسال غیرفعال</small>
                 <p>دریافت گزارش پیشرفت هفتگی</p>
               </div>
             </div>
@@ -334,10 +336,10 @@ function PatientSettings({
             <div className={styles.settingInfo}>
               <div>
                 <h4>تغییر شماره موبایل</h4>
-                <p>برای تغییر شماره ورود با پشتیبانی کلینیک تماس بگیرید.</p>
+                <p>درخواست تغییر با تأیید شمارهٔ تازه و بررسی حضوری هویت انجام می‌شود.</p>
               </div>
             </div>
-            <button disabled className={styles.actionBtn}>تغییر</button>
+            <button onClick={()=>openHelp('phone')} className={styles.actionBtn}>تغییر</button>
           </div>
         </div>
       </div>
@@ -348,7 +350,7 @@ function PatientSettings({
         <p>
           برای بررسی درخواست حذف حساب و وضعیت سوابق درمانی با کلینیک تماس بگیرید.
         </p>
-        <button disabled className={styles.deleteAccountBtn}>🗑️ حذف حساب کاربری</button>
+        <button onClick={()=>openHelp('privacy')} className={styles.deleteAccountBtn}>درخواست بررسی حذف</button>
       </div>
     </div>
   );
