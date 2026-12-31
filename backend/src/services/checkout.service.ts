@@ -153,20 +153,28 @@ async function settle(order: Checkout, actor: Actor, initialize: boolean) {
 }
 
 // Poll durable pending orders independently of the original browser or server process.
-export async function reconcile() {
+export async function reconcile(stopping=()=>false) {
   if (process.env.PAYMENT_PROVIDER !== "https") return;
   const due = { status: "PENDING", provider: "https", nextCheck: { lte: new Date() } };
-  const orders = await prisma.checkout.findMany({ where: due, orderBy: { nextCheck: "asc" }, take: 10,
+  const orders = await prisma.checkout.findMany({ where: due, orderBy: [{ nextCheck: "asc" },{id:"asc"}], take: 32,
     include: { patient: { select: { userId: true } } } });
-  for (const order of orders) {
+  async function processOrder(order:typeof orders[number]) {
     const overdue = order.holdUntil && +order.holdUntil < Date.now();
     const claim = await prisma.checkout.updateMany({ where: { ...due, id: order.id },
-      data: { nextCheck: new Date(Date.now() + (overdue ? 15 * 60_000 : 60_000)) } });
-    if (!claim.count) continue;
+      data: { attempts:{increment:1}, nextCheck: new Date(Date.now()+Math.min(overdue?900000:120000,30000*2**Math.min(order.attempts,5))) } });
+    if (!claim.count) return;
     try {
-      await settle(order, { userId: order.patient.userId, profileId: order.patientId, role: "PATIENT", verified: true }, false);
+      const result=await settle(order, { userId: order.patient.userId, profileId: order.patientId, role: "PATIENT", verified: true }, false);
+      if(result.status==="PENDING" && order.attempts>=11 && overdue) await closeUnbooked(order.id,order.patient.userId,"REVIEW");
     } catch (error) {
-      if (!(error instanceof Failure && error.status === 402)) console.error("Checkout requires reconciliation");
+      if (!(error instanceof Failure && error.status === 402)) {
+        if(order.attempts>=11 && overdue) await closeUnbooked(order.id,order.patient.userId,"REVIEW");
+        console.error("Checkout requires reconciliation");
+      }
     }
   }
+  for(let i=0;i<orders.length&&!stopping();i+=4){
+    await Promise.all(orders.slice(i,i+4).map(processOrder));
+  }
+  return orders.length===32;
 }

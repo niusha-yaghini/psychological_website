@@ -9,13 +9,24 @@ export function startMaintenance() {
   let running: Promise<void> | undefined;
   function schedule() { health.maintenance.startedAt=new Date(); running = tick(); }
   let timer: NodeJS.Timeout;
+  let payments:Promise<void>|undefined;
+  let paymentTimer:NodeJS.Timeout;
+  function reconcileDue(){
+    payments=(async()=>{
+      let backlog=false;
+      try {backlog=!!await reconcile(()=>stopped);}
+      catch {health.maintenance.failures++;}
+      if(!stopped) paymentTimer=setTimeout(reconcileDue,backlog?200:15000).unref();
+    })();
+  }
+  reconcileDue();
   async function tick() {
     try {
       const now = new Date();
       await prisma.authSession.deleteMany({ where: { expiresAt: { lte: now } } });
       await prisma.otpChallenge.deleteMany({ where: { expiresAt: { lte: now } } });
       await prisma.requestWindow.deleteMany({ where: { expiresAt: { lte: now } } });
-      await reconcile();
+
       await checkWaiting();
       await checkContinuity();
       finishJob(health.maintenance);
@@ -26,5 +37,5 @@ export function startMaintenance() {
     if (!stopped) timer = setTimeout(schedule, 30_000).unref();
   }
   schedule();
-  return () => { stopped = true; clearTimeout(timer); return running; };
+  return () => { stopped = true; clearTimeout(timer); clearTimeout(paymentTimer); return Promise.all([running,payments]); };
 }

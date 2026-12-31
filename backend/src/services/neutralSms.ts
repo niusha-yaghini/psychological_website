@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { prisma } from "../config/prisma.js";
 import { providerRequest } from "../integrations/provider.js";
 import { clinicNow } from "../utils/clinicDates.js";
@@ -24,22 +25,27 @@ export async function sendNeutral(channel:"SECURITY",phone:string,dedup:string){
   await prisma.deliveryReceipt.update({where:{id:receipt.id},data:await dispatch(channel,phone,dedup)});
 }
 
-// Reserve once, even on an ambiguous gateway failure. Never replay an uncertain send.
-export async function drainReminders(){
-  const rows=await prisma.deliveryReceipt.findMany({where:{channel:"REMINDER",status:"QUEUED"},orderBy:{id:"asc"},take:10});
-  for(const {id,dedup} of rows){
-    if(!dedup || !(await prisma.deliveryReceipt.updateMany({where:{id,status:"QUEUED"},data:{status:"SENDING"}})).count) continue;
+// Reserve once, even on an ambiguous gateway failure. The bridge must deduplicate on the durable event key across restarts.
+export async function drainReminders(stopping=()=>false){
+  const rows=await prisma.deliveryReceipt.findMany({where:{channel:"REMINDER",status:{in:["QUEUED","SENDING"]},nextAttempt:{lte:new Date()}},orderBy:{id:"asc"},take:10});
+  for(const {id,dedup,attempts} of rows){
+    if(stopping())return;
+    const lease=randomUUID();
+    if(!dedup || !(await prisma.deliveryReceipt.updateMany({where:{id,attempts,nextAttempt:{lte:new Date()},status:{in:["QUEUED","SENDING"]}},data:{lease,status:"SENDING",attempts:{increment:1},nextAttempt:new Date(Date.now()+30000)}})).count) continue;
     const [,visit,start]=dedup.split("-");
     const appointmentId=Number(visit);
     await prisma.$transaction(async tx=>{
       await tx.$queryRaw`SELECT id FROM Appointment WHERE id=${appointmentId} FOR UPDATE`;
+      if(!await tx.deliveryReceipt.count({where:{id,lease}}))return;
       const row=await tx.appointment.findFirst({where:{id:appointmentId,status:"CONFIRMED",startAt:new Date(Number(start))},
         select:{patient:{select:{user:{select:{id:true,isActive:true,phone:true}}}}}});
       const user=row?.patient.user;
       const consent=user?.isActive && await tx.consentEvent.findFirst({where:{userId:user.id,kind:"SMS"},orderBy:{id:"desc"}});
       const data=smsEnabled() && user && consent && consent.accepted && Number(start)>+clinicNow()
         ? await dispatch("REMINDER",user.phone,dedup) : {status:"SKIPPED"};
-      await tx.deliveryReceipt.update({where:{id},data});
+      const failed=["UNKNOWN","FAILED"].includes(data.status);
+      await tx.deliveryReceipt.update({where:{id,lease},data:{...data,lease:null,
+        ...(failed && {status:attempts>=3?"DEAD":"QUEUED",nextAttempt:new Date(Date.now()+30000*2**attempts)})}});
     },{timeout:12000});
   }
 }

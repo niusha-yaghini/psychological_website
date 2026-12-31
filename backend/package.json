@@ -11,6 +11,7 @@
     "admin:local:copy": "powershell.exe -NoProfile -File ./local-admin.ps1",
     "admin:local:temporary": "powershell.exe -NoProfile -File ./local-admin.ps1 -Temporary",
     "admin:local:restore": "powershell.exe -NoProfile -File ./local-admin.ps1 -Restore",
+    "worker": "node dist/worker.js",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "db:seed": "tsx prisma/run-seed.ts --public",

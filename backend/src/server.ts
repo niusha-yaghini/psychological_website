@@ -1,12 +1,11 @@
 import { checkSchema } from "./services/readiness.js";
 import { validateRuntime } from "./config/runtime.js";
-import { startMaintenance } from "./services/maintenance.js";
+import { workerConfig,startWorkers } from "./services/workers.js";
 import "dotenv/config";
 
 import app from "./app.js";
 import { prisma } from "./config/prisma.js";
-import { demoDatabaseEnabled } from "./config/demo.js";
-import { startAppointmentFollowups } from "./services/appointmentFollowups.service.js";
+
 
 validateRuntime(process.env);
 const PORT = Number(process.env.PORT ?? 5000);
@@ -14,10 +13,7 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error("Invali
 
 async function startServer() {
   try {
-    const followupInterval = Number(process.env.APPOINTMENT_FOLLOWUP_INTERVAL_MS ?? 30_000);
-    if (!Number.isSafeInteger(followupInterval) || followupInterval < 0 || followupInterval > 2_147_483_647) {
-      throw new Error("Invalid APPOINTMENT_FOLLOWUP_INTERVAL_MS");
-    }
+    const config=workerConfig();
     await prisma.$connect();
     await prisma.$queryRaw`SELECT 1`;
     await checkSchema();
@@ -34,8 +30,7 @@ async function startServer() {
       void prisma.$disconnect();
     });
     server.once("listening", () => {
-      const stopFollowups = startAppointmentFollowups(followupInterval);
-      const stopMaintenance = demoDatabaseEnabled() ? undefined : startMaintenance();
+      const stop=config.embedded?startWorkers(config.interval):undefined;
       let draining = false;
       const shutdown = () => {
         if (draining) return;
@@ -46,7 +41,7 @@ async function startServer() {
         }, 30000);
         deadline.unref();
         const closed = new Promise<void>(resolve => server.close(() => resolve()));
-        void Promise.all([closed, stopFollowups(), stopMaintenance?.()])
+        void Promise.all([closed, stop?.()])
           .then(() => prisma.$disconnect())
           .then(() => clearTimeout(deadline))
           .catch(() => { console.error("Shutdown failed"); process.exitCode = 1; });

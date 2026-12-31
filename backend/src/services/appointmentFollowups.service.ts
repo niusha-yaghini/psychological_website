@@ -105,7 +105,7 @@ export function startAppointmentFollowups(intervalMs = 30_000, wallClock = clini
   async function poll() {
     try {
       const result = await processAppointmentFollowups(wallClock());
-      await drainReminders();
+      await drainReminders(()=>stopped);
       await prisma.phoneRequest.updateMany({where:{state:"PENDING",expiresAt:{lte:new Date()}},data:{state:"EXPIRED",oldPhone:null,newPhone:null}});
       finishJob(health.followups,result.failures);
       if (!stopped) {

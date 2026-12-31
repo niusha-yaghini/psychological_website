@@ -117,6 +117,9 @@ model PhoneRequest {
 }
 
 model DeliveryReceipt {
+  attempts Int @default(0)
+  nextAttempt DateTime @default(now())
+  lease String? @db.Char(36)
   id Int @id @default(autoincrement())
   channel String @db.VarChar(16)
   dedup String? @unique @db.VarChar(120)
@@ -750,7 +753,21 @@ model AuthSession {
   @@index([expiresAt])
 }
 
+model PanelRevision {
+  scope String @id @db.VarChar(48)
+  revision BigInt @default(1)
+}
+
+model CommandReceipt {
+  userId Int
+  requestId String @db.Char(36)
+  fingerprint String @db.Char(64)
+  createdAt DateTime @default(now())
+  @@id([userId,requestId])
+}
+
 model Checkout {
+  attempts Int @default(0)
   cases SupportCase[]
   entries PaymentEntry[]
   id String @id @db.VarChar(80)

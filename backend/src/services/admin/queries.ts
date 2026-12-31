@@ -33,7 +33,12 @@ export async function overview(input:unknown){
     db.professionalApplication.count({where:{state:"VERIFIED",validUntil:{lte:new Date()}}}),
   ]);
   const recent=await db.adminEvent.findMany({where:{createdAt},select:{action:true,createdAt:true},orderBy:{id:"desc"},take:5});
-  return {health,recent,users,active,registered,verified,pending,restricted,appointments,upcoming,volumes,orders,openCases,late,missing,expired,
+  const [pendingOrders,reviewCount,dead]=await Promise.all([
+    db.checkout.aggregate({where:{status:"PENDING"},_min:{createdAt:true},_sum:{attempts:true}}),
+    db.checkout.count({where:{status:"REVIEW"}}),
+    db.deliveryReceipt.count({where:{status:"DEAD"}})
+  ]);
+  return {queue:{oldest:pendingOrders._min.createdAt,attempts:pendingOrders._sum.attempts??0,reviewCount,dead},health,recent,users,active,registered,verified,pending,restricted,appointments,upcoming,volumes,orders,openCases,late,missing,expired,
     evidenceEnabled:evidenceEnabled(),checkedAt:new Date()};
 }
 const filter=z.object({page:z.coerce.number().int().min(1).max(100000).default(1),
@@ -103,7 +108,7 @@ export async function list(section:string,input:unknown,ctx:Context){
   }
   if(section==="orders"){
     const rows=await db.checkout.findMany({...paging,where:{status:state||undefined,createdAt:bounds(dates),
-      ...(q&&{OR:[{id:search},...names]})},select:{id:true,amount:true,status:true,createdAt:true,holdUntil:true,nextCheck:true,...parties,
+      ...(q&&{OR:[{id:search},...names]})},select:{id:true,amount:true,status:true,createdAt:true,holdUntil:true,nextCheck:true,attempts:true,...parties,
       provider:true,entries:{orderBy:{id:"asc"},select:{id:true,amount:true,kind:true,reversesId:true,createdAt:true,adminId:true}}}});
     await record(db,ctx,"LIST","orders");
     // Use posting dates, independent of checkout creation or current page. A correction

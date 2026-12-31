@@ -36,6 +36,12 @@ export function Overview(){
       <p>آخرین پاسخ پایگاه داده {date(d.checkedAt)} · دریافت مدرک {d.evidenceEnabled?"فعال":"غیرفعال"}</p>
     </section>
     <section className={s.card}><h2>وضعیت همین پردازش سرور</h2>
+      {d.queue&&<section>
+        <h3>صف پرداخت و ارسال</h3>
+        <p>قدیمی‌ترین سفارش باز {d.queue.oldest?date(d.queue.oldest):"ندارد"} · تعداد تلاش‌های سفارش‌های باز {number(d.queue.attempts)}</p>
+        <p>نیازمند بررسی مالی {number(d.queue.reviewCount)} · ارسال ناموفق نهایی {number(d.queue.dead)}</p>
+        <button onClick={()=>navigate("orders")}>بررسی سفارش‌ها</button>
+      </section>}
       <p>از {date(d.health.since)} · خطاهای سمت سرور {number(d.health.serverErrors)}</p>
       {[["پیگیری نوبت‌ها",d.health.followups],["نگهداری و تطبیق",d.health.maintenance]].map(([label,task])=><p key={label}>{label} · {task.startedAt?"آخرین پایان اجرا «"+date(task.finishedAt)+"» · خطاها "+number(task.failures):"اجرایی ثبت نشده"}</p>)}
       <h2>آخرین رویدادهای مدیریت در بازه</h2>{d.recent.map((row,i)=><p key={i}>{text(row.action)} · {date(row.createdAt)}</p>)}
@@ -142,7 +148,7 @@ export function Records(){
           <button className={s.secondary} onClick={()=>navigate("patients",row.patient.userId)}>پیگیری حساب مراجع</button>
         </>}
         {row.entries && ["PAID","REVIEW"].includes(row.status) && <Ledger row={row}/>}
-        {row.amount!=null&&<p>{money(row.amount)} {row.paidAt&&" · پرداخت "+date(row.paidAt)} {row.holdUntil&&" · مهلت "+date(row.holdUntil)} {row.nextCheck&&" · بررسی بعدی "+date(row.nextCheck)}</p>}
+        {row.amount!=null&&<p>{money(row.amount)} {row.paidAt&&" · پرداخت "+date(row.paidAt)} {row.holdUntil&&" · مهلت "+date(row.holdUntil)} {row.attempts!=null&&" · تلاش "+number(row.attempts)} {row.nextCheck&&" · بررسی بعدی "+date(row.nextCheck)}</p>}
         {row.appointmentId&&<p>نوبت شماره {number(row.appointmentId)}</p>}
         {page==="audit"&&<><p>مدیر {row.adminId??"—"} · {row.entity} {row.target} · {text(row.reason)}</p><small><bdi>{row.requestId}</bdi></small></>}
         {row.userId&&<p>شناسه کاربر {number(row.userId)}</p>}
