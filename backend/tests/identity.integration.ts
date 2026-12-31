@@ -79,6 +79,9 @@ try {
   const doctor = await provisionClinician(profile);
   await assert.rejects(checkSchema(true), /Development records/);
   if (process.argv.includes("--browser")) {
+    // A returning patient has a separate phone from the signup flow (OTP cooldown).
+    await prisma.user.create({ data: { phone: "9001234572", role: "PATIENT", isVerified: true,
+      settings: { create: {} }, patient: { create: { fullName: "مراجع بازگشتی آزمایشی" } } } });
     await prisma.doctor.update({ where: { id: doctor.doctor!.id }, data: {
       availableDays: ["شنبه"], availableTimes: ["۱۰:۰۰","۱۱:۰۰"],
     } });
@@ -199,6 +202,10 @@ try {
   assert.deepEqual(Object.keys(listed.availability[0]).sort(), ["date", "times", "weekday"]);
   assert.ok(!/phone|patientId|meetingLink|closedDates|availableDays|license|sessionNote/i.test(JSON.stringify(listed)));
   assert.equal((await fetch(profileUrl + "x")).status, 404);
+  const application = { doctorId: booking.doctorId };
+  await prisma.professionalApplication.update({ where: application, data: { visible: false } });
+  assert.equal((await fetch(profileUrl)).status, 404);
+  await prisma.professionalApplication.update({ where: application, data: { visible: true } });
   await call("checkout", { ...booking, expectedAmount: listed.pricePerHour + 1 }, patient, 409);
   assert.equal(await prisma.checkout.count(), 0);
   await Promise.all([call("checkout", booking, patient), call("checkout", booking, patient)]);
@@ -354,7 +361,9 @@ try {
 
   const schedule = { availableDays: ["شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه"], availableTimes:["10:00","11:00"] };
   await call("workspace", [{ kind:"schedule", row:{ ...schedule, closedDates:["۱۵۰۰/۱۳/۰۳"] } }],clinician,400);
-  await call("workspace", [{ kind:"schedule", row:{ ...schedule, closedDates:["۱۵۰۰/۰۱/۰۳"] } }],clinician);
+  const holiday = listed.availability[2].date;
+  await call("workspace", [{ kind:"schedule", row:{ ...schedule, closedDates:["۱۵۰۰/۰۱/۰۳", holiday] } }],clinician);
+  assert.ok(!(await publicDoctor()).availability.some((d: { date: string }) => d.date === holiday));
   assert.ok((await call("availability",undefined,patient)).some((slot: {status:string}) => slot.status === "closed"));
   await call("checkout", { ...booking, requestId:randomUUID() }, patient, 400);
   await call("workspace", [{ kind:"schedule", row:{ ...schedule, closedDates:[] } }],clinician);

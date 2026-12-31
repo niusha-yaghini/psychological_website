@@ -84,7 +84,17 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.locator("#auth-phone").waitFor();
     await checkLayout("login");
     await verifyView(page,"login","#auth-phone");
-    await page.goto("/signup");
+    await page.goto("/");
+    await page.getByRole("link", { name: "انتخاب روان‌شناس", exact: true }).click();
+    const clinicianLink = page.getByRole("link", { name: "پروفایل و نوبت‌های آزمون پزشک" });
+    await clinicianLink.waitFor();
+    const profilePath = await clinicianLink.getAttribute("href");
+    await clinicianLink.click();
+    await page.locator("#doctor-name").waitFor();
+    await button("۱۱:۰۰").click();
+    await checkLayout("public-profile");
+    await page.getByRole("link", { name: "ورود و ادامهٔ رزرو" }).click();
+    await page.getByRole("link", { name: "ثبت‌نام کنید" }).click();
     await checkLayout("signup");
     await button("شروع پاسخ به سوالات").click();
     await button("بعدی").click();
@@ -95,7 +105,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     await button("رد کردن همه سؤالات").click();
     await page.locator("#auth-username").fill("کاربر آزمایشی");
     if(process.env.RK_MATRIX) await checkLayout("details");
-    async function signIn(phone, patient) {
+    async function signIn(phone, patient, returnToDoctor = false) {
       await page.locator("#auth-phone").fill("0" + phone);
       const delivery = page.waitForResponse(r => r.url().endsWith("/auth/otp"));
       await page.locator('form button[type="submit"]').click();
@@ -104,11 +114,19 @@ export async function browserSuite(api, codes, doctorNumber) {
       await pin.waitFor();
       if (patient) await checkLayout("otp");
       await pin.fill(codes.get(phone));
-      await button(patient ? "تأیید و ساخت حساب" : "تأیید و ورود به پنل").click();
+      await button(patient ? "تأیید و ساخت حساب" : returnToDoctor ? "تأیید و ادامهٔ رزرو" : "تأیید و ورود به پنل").click();
+      if (returnToDoctor) {
+        await page.waitForURL("**" + profilePath);
+        await button("ثبت نوبت آزمایشی").waitFor();
+        assert.equal(await button("۱۱:۰۰").getAttribute("aria-pressed"), "true");
+        return;
+      }
       await menu("داشبورد").waitFor().catch(async error => {console.log(new URL(page.url()).pathname, await page.locator("[role=alert]").allTextContents(), await page.locator("aside button").count()); throw error; });
       assert.ok(page.url().endsWith(patient ? "patient-dashboard" : "doctor-dashboard"));
     }
-    await signIn("9001234571", true);
+    await signIn("9001234571", true, true);
+    await page.getByRole("link", { name: "پنل کاربری" }).first().click();
+    await menu("داشبورد").waitFor();
     await checkLayout("patient");
     await verifyView(page,"patient","aside button:visible");
     assert.equal(await menu("پیشرفت من").count(), 0);
@@ -274,6 +292,26 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.getByText("معرفی آزمایشی").waitFor();
     await menu("خروج").click();
     await page.waitForURL("http://localhost:"+port+"/");
+    await page.setViewportSize({width:390,height:844});
+    await clinicianLink.click();
+    await button("۱۱:۰۰").click();
+    await page.getByRole("link", { name: "ورود و ادامهٔ رزرو" }).click();
+    await signIn("9001234572", false, true);
+    const checkout = page.waitForResponse(r => r.url().endsWith("/auth/checkout"));
+    await button("ثبت نوبت آزمایشی").click();
+    const receipt = await checkout;
+    assert.equal(receipt.status(), 200);
+    assert.equal(receipt.request().postDataJSON().doctorId, Number(profilePath.split("/").pop()));
+    await page.getByText("نوبت شما ثبت شد", { exact: true }).waitFor();
+    await page.getByRole("link", { name: "مشاهدهٔ نوبت‌های من" }).click();
+    await page.locator("main").getByText(/آزمون پزشک/).first().waitFor();
+    await page.goto(profilePath);
+    await page.reload();
+    await page.locator("#doctor-name").waitFor();
+    const booked = receipt.request().postDataJSON();
+    const profileData = await (await page.request.get("/api/landing" + profilePath)).json();
+    assert.ok(!profileData.data.availability.find(d => d.date === booked.date)?.times.includes(booked.startTime));
+    console.info("PASS clinician profile, selection across signup/login, mobile checkout and slot removal");
     console.info("Chrome diagnostic counts", JSON.stringify(Object.fromEntries([...new Set(diagnostics)].map(key => [key, diagnostics.filter(item => item === key).length]))));
     assert.deepEqual(faults, []);
     console.info("PASS Chrome: hidden progress links, patient profile persistence, audio playback and fallback, cancel dialog keys, free workshop, mobile menu, settings reload, wrong role, Escape, landing retry, protected redirect, skip, OTP, reload, booking, appointment filters, upcoming session, payment history, dashboard sections, clinician bio, logout and overflow checks");
