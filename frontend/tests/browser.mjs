@@ -203,6 +203,7 @@ export async function browserSuite(api, codes, doctorNumber) {
     await button("پرداخت و ثبت نوبت").click();
     assert.equal((await paid).status(), 200);
     await page.getByRole("heading", { name: "رزرو نوبت جدید" }).waitFor({ state: "hidden" });
+    await page.getByRole("link",{name:"مشاهدهٔ رسید",exact:true}).waitFor();
     await checkLayout("appointments");
     assert.equal(await page.locator("main").getByText(/سابقه پرداخت|پیگیری پرداخت/).count(), 0);
     await menu("داشبورد").click();

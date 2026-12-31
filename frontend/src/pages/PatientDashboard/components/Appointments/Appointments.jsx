@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { receiptPath } from "../../../../services/visits";
 import { VisitOptions, CancellationPolicy } from "../../../../components/Dashboard/VisitOptions";
 import DialogOverlay from "../../../../components/DialogOverlay";
 import { notify } from "../../../../components/notify";
@@ -46,6 +48,7 @@ function AppointmentsManagement({
   } = helpers;
 
   const [activeFilter, setActiveFilter] = useState(initialView === "book" ? "all" : initialView ?? "all");
+  const [confirmation, setConfirmation] = useState(null);
   const [showModal, setShowModal] = useState(initialView === "book");
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState(null);
@@ -177,7 +180,7 @@ function AppointmentsManagement({
     ]) === false) return false;
     setShowModal(false);
     setActiveFilter("all");
-    notify(demo || simulatedPayment ? "نوبت پس از پرداخت نمایشی ثبت شد." : "پرداخت تأیید و نوبت شما ثبت شد.");
+    setConfirmation(newAppointment.requestId);
   };
 
   const filters = [
@@ -204,6 +207,11 @@ function AppointmentsManagement({
         </button>
       </div>
 
+      {confirmation && <div className={styles.confirmation} role="status">
+        <strong>{demo || simulatedPayment ? "نوبت آزمایشی ثبت شد. مبلغی دریافت نشد." : "پرداخت تأیید و نوبت ثبت شد."}</strong>
+        {userId && <Link to={receiptPath(confirmation)}>مشاهدهٔ رسید</Link>}
+        <button type="button" aria-label="بستن پیام ثبت نوبت" onClick={() => setConfirmation(null)}>×</button>
+      </div>}
       <FilterTabs label="وضعیت نوبت" options={filters} value={activeFilter} onChange={setActiveFilter} />
 
       {/* لیست نوبت‌ها */}
