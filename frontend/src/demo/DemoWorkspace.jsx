@@ -1,4 +1,5 @@
 import Feedback from "../components/Feedback";
+import { doctorReturn } from "../pages/Landing/doctorPaths";
 import { demo, session, logoutAccount, requestCode, verifyCode } from "../services/auth.service";
 import { bookingFailureMessage } from "./bookingAvailability";
 import PropTypes from "prop-types";
@@ -66,7 +67,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     setData(null);
     setAccount(match);
     const id = location.state?.workshopId;
-    const afterLogin = Number.isSafeInteger(id) && id > 0 ? "/workshops/" + id : null;
+    const afterLogin = doctorReturn(location.search) || (Number.isSafeInteger(id) && id > 0 ? "/workshops/" + id : null);
     navigate(match.limited ? "/professional" : afterLogin || (match.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard"), { replace: true });
     return true;
   };
@@ -179,7 +180,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
       loading = false;
       if (!stopped) timer = setTimeout(poll, 15_000);
     }
-    timer = setTimeout(poll, selection.data ? 15_000 : 0);
+    timer = setTimeout(poll, 0);
     document.addEventListener('visibilitychange', poll);
     return () => {
       document.removeEventListener('visibilitychange', poll);
@@ -200,13 +201,14 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     : { professional:<Professional verification={verification("professional")} />, login: <>{!account && error && <p role="alert">{error}</p>}<Login {...verification("login")} /></>, signup: verification("signup") };
   if (restoring) {
     const loading = <p role="status">در حال بررسی ورود…</p>;
-    return renderRoutes({ professional:loading, login: loading, patient: loading, doctor: loading });
+    return renderRoutes({ restoring:true, professional:loading, login: loading, patient: loading, doctor: loading });
   }
   if (!account) return renderRoutes(routes);
 
+  routes.account = demo ? { ...account, demoId: active.current.phone } : account;
   if (!demo) {
-    routes.account = account;
-    routes.destination = account.limited ? "/professional" : account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard";
+    routes.destination = account.limited ? "/professional" : doctorReturn(location.search) ||
+      (account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard");
     routes.login = <Navigate to={routes.destination} replace />;
     if (account.limited) return renderRoutes({ ...routes, doctor:routes.login, patient:routes.login,
       professional:<Professional key={account.userId} account={account} logout={logout}/> });

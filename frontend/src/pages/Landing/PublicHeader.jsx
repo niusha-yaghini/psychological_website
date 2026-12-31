@@ -7,8 +7,11 @@ import PropTypes from "prop-types";
 import styles from "./Landing.module.css";
 import logo from "../../../public/images/logo/logo2.png";
 import { dashboardPath } from "./content";
+import { useLocation } from "react-router-dom";
+import { doctorQuery } from "./doctorPaths";
 
 export default function PublicHeader({page,account}) {
+  const query = doctorQuery(useLocation());
   const version = useDesign();
   const [params, setParams] = useSearchParams();
   const dashboard = dashboardPath(account);
@@ -83,10 +86,10 @@ export default function PublicHeader({page,account}) {
               </select>
             </label>}
             {account ? <Link to={dashboard} className={styles.btnlogin}>پنل کاربری</Link> : <>
-            <Link to="/login" className={styles.btnlogin}>
+            <Link to={"/login" + query} className={styles.btnlogin}>
               ورود
             </Link>
-            <Link to="/signup" className={styles.btnlogin}>
+            <Link to={"/signup" + query} className={styles.btnlogin}>
               ثبت‌نام
             </Link>
             </>}

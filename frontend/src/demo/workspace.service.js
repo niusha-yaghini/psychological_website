@@ -22,13 +22,21 @@ export async function loginDemo(phone) {
   return data;
 }
 
+export async function submitBooking(account, row) {
+  if (demo) {
+    await fetchWorkspace(account, [{ kind: "booking", row: { ...row, demoPayment: "success" } }]);
+    return "PAID";
+  }
+  const { data } = await protectedRequest(account, "checkout", {
+    method: "POST", body: JSON.stringify(row),
+  });
+  if (data.status === "PENDING" && data.redirect) window.location.assign(data.redirect);
+  return data.status;
+}
+
 export async function fetchWorkspace(phone, commands) {
   if (!demo && commands?.[0]?.kind === "booking") {
-    const { data } = await protectedRequest(phone, "checkout", {
-      method: "POST", body: JSON.stringify(commands[0].row),
-    });
-    if (data.status !== "PAID") {
-      if (data.redirect) window.location.assign(data.redirect);
+    if (await submitBooking(phone, commands[0].row) !== "PAID") {
       throw new Error("پرداخت در انتظار تأیید است.");
     }
     commands = undefined;

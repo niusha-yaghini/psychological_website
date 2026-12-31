@@ -1,4 +1,6 @@
 import PropTypes from "prop-types";
+import { useLocation } from "react-router-dom";
+import { doctorReturn } from "../../Landing/doctorPaths";
 import { useEffect, useRef, useState } from "react";
 import { FiArrowLeft, FiSmartphone, FiUser, FiEdit2 } from "react-icons/fi";
 import AuthLayout, { AccountLinks, AuthHeading } from "../AuthLayout";
@@ -16,6 +18,7 @@ function PhoneVerification(props) {
   const demoLogin = import.meta.env.DEV && props.onDemoLogin;
   const professional = mode === "professional";
   const isSignup = mode === "signup";
+  const booking = doctorReturn(useLocation().search);
   const [phone, setPhone] = useState(normalizeDigits(initialPhone).replace(/\D/g, ""));
   const [username, setUsername] = useState("");
   const [step, setStep] = useState("phone");
@@ -339,7 +342,8 @@ function PhoneVerification(props) {
             ) : (
               <>
                 <span>
-                  {professional ? "تأیید و ارسال درخواست" : isSignup ? "تأیید و ساخت حساب" : "تأیید و ورود به پنل"}
+                  {professional ? "تأیید و ارسال درخواست" : isSignup ? "تأیید و ساخت حساب" :
+                    booking ? "تأیید و ادامهٔ رزرو" : "تأیید و ورود به پنل"}
                 </span>
                 <FiArrowLeft aria-hidden="true"/>
               </>

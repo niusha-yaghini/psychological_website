@@ -1,9 +1,11 @@
 import PropTypes from "prop-types";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { doctorQuery, doctorReturn } from "../Landing/doctorPaths";
 import { FiArrowLeft } from "react-icons/fi";
 import s from "./AuthLayout.module.css";
 
 function AuthLayout({ children, questionnaire = false }) {
+  const profile = doctorReturn(useLocation().search);
   return (
     <main className={s.layout} lang="fa" dir="rtl" data-questions={questionnaire}>
       <div className={s.room} aria-hidden="true">
@@ -18,7 +20,10 @@ function AuthLayout({ children, questionnaire = false }) {
         </svg>
       </div>
       <div className={s.panel}>
-        <div className={s.content}>{children}</div>
+        <div className={s.content}>
+          {profile && <Link className={s.profile} to={profile}>بازگشت به پروفایل و زمان‌های آزاد</Link>}
+          {children}
+        </div>
       </div>
     </main>
   );
@@ -55,11 +60,12 @@ export function AuthHeading({ children, description }) {
 AuthHeading.propTypes = {children: PropTypes.node.isRequired, description: PropTypes.node.isRequired};
 
 export function AccountLinks({ signup = false }) {
+  const query = doctorQuery(useLocation());
   return (
     <div className={s.links}>
       <span>
         {signup ? "حساب کاربری دارید؟" : "هنوز حساب ندارید؟"}{" "}
-        <Link to={signup ? "/login" : "/signup"}>{signup ? "وارد شوید" : "ثبت‌نام کنید"}</Link>
+        <Link to={(signup ? "/login" : "/signup") + query}>{signup ? "وارد شوید" : "ثبت‌نام کنید"}</Link>
       </span>
       {signup && !(import.meta.env.DEV && import.meta.env.VITE_DEMO === "true") && (
         <Link to="/professional">ثبت‌نام روان‌شناس <FiArrowLeft aria-hidden="true"/></Link>

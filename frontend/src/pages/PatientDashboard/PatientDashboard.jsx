@@ -8,6 +8,7 @@ import {
   appointmentShape, bookingSlotShape, doctorShape, exerciseShape, notificationShape, patientProfileShape,
 } from "../../demo/propTypes";
 import { useState, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 
 import DashboardLayout from "../../components/Dashboard/DashboardLayout";
 import { FiCalendar, FiGrid, FiVideo, FiMessageSquare, FiCheckSquare, FiCreditCard } from "react-icons/fi";
@@ -307,7 +308,10 @@ function PatientDashboard({
   updatePreference,
   onLogout, userId,
 }) {
-  const [{ activeTab, initialView }, navigate] = useState({ activeTab: "dashboard" });
+  const tab = useLocation().state?.tab;
+  const [{ activeTab, initialView }, navigate] = useState({
+    activeTab: ["appointments", "payments"].includes(tab) ? tab : "dashboard",
+  });
   const setActiveTab = (tab, view) => {
     navigate({ activeTab: tab, initialView: view });
     window.scrollTo({ top: 0, behavior: "instant" });

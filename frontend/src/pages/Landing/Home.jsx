@@ -84,8 +84,9 @@ export default function Home({ account, doctors }) {
   }
 
   if (version === "01") return <>
-    <OriginalIntro account={account} />
-    <Doctors items={doctors} home />
+    <OriginalIntro account={account}>
+      <Doctors items={doctors} home />
+    </OriginalIntro>
   </>;
 
   return (

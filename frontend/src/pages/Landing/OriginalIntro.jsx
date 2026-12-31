@@ -45,7 +45,7 @@ const steps = [
 ];
 
 // Public home sections at the start of release-candidate (dec39dc).
-export default function OriginalIntro({ account }) {
+export default function OriginalIntro({ account, children }) {
   const dashboard = dashboardPath(account);
   return (
     <div className={styles.landing}>
@@ -57,8 +57,8 @@ export default function OriginalIntro({ account }) {
             <p className={styles.intro}>مشاوره و روان‌درمانی آنلاین، متناسب با نیاز شما</p>
             <p>برای شروع، لازم نیست همه‌چیز را از قبل بدانید. می‌توانید از همان موضوعی بگویید که این روزها ذهنتان را مشغول کرده است.</p>
             <div className={styles.heroButtons}>
-              <Link to={account ? dashboard : "/signup"} className={styles.primary}>
-                {account?"ورود به پنل":"شروع مشاوره"} <FiArrowLeft/>
+              <Link to="/doctors" className={styles.primary}>
+                انتخاب روان‌شناس <FiArrowLeft/>
               </Link>
               <a href="#howItWorks">مراحل مشاوره</a>
             </div>
@@ -75,6 +75,7 @@ export default function OriginalIntro({ account }) {
       </section>
 
 
+      {children}
       <section id="howItWorks" className={styles.howItWorks}>
         <div className={styles.container}>
           <div className={styles.sectionHeader}>
@@ -112,7 +113,7 @@ export default function OriginalIntro({ account }) {
                   بعد می‌توانید راه‌های تازه‌ای برای بیان خواسته‌هایتان پیدا کنید و بین جلسات، آن‌ها را در زندگی روزمره تمرین کنید.
                 </p>
               </div>
-              <Link to={account ? dashboard : "/signup"}>{account ? "ورود به پنل" : "شروع مشاوره"} <FiArrowLeft /></Link>
+              <Link to={account ? dashboard : "/doctors"}>{account ? "ورود به پنل" : "دیدن روان‌شناسان"} <FiArrowLeft /></Link>
             </div>
           </div>
         </div>
@@ -159,4 +160,4 @@ export default function OriginalIntro({ account }) {
   );
 }
 
-OriginalIntro.propTypes = { account: PropTypes.object };
+OriginalIntro.propTypes = { account: PropTypes.object, children: PropTypes.node };

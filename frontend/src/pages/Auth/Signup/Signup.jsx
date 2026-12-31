@@ -1,6 +1,7 @@
 import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { doctorQuery } from "../../Landing/doctorPaths";
 import styles from "./Signup.module.css";
 import { apiRequest } from "../../../services/api";
 
@@ -42,6 +43,7 @@ function Signup({ onComplete, verification }) {
   const [selectedMulti, setSelectedMulti] = useState([]);
   const [sliderValue, setSliderValue] = useState(5);
   const navigate = useNavigate();
+  const query = doctorQuery(useLocation());
 
   useEffect(() => {
     let active = true;
@@ -59,7 +61,7 @@ function Signup({ onComplete, verification }) {
 
   const finishOnboarding = (finalAnswers) => {
     onComplete({ answers: finalAnswers, version });
-    navigate("/signup/details");
+    navigate("/signup/details" + query);
   };
 
   const moveToNextQuestion = (updatedAnswers) => {

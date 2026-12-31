@@ -1,5 +1,13 @@
 import { apiRequest } from "./api";
 
+export async function getDoctorProfile(id, signal) {
+  const { data } = await apiRequest("/landing/doctors/" + encodeURIComponent(id), { signal });
+  if (data?.id !== Number(id) || !Array.isArray(data.availability) || typeof data.fullName !== "string") {
+    throw new Error("پاسخ پروفایل معتبر نیست.");
+  }
+  return data;
+}
+
 // Legacy API paths have no matching files in Vite's public directory.
 const workshopImageAliases = new Map([
   ["images/workshop1.jpg", "images/avatar/kargah_maharathayezendegi.png"],

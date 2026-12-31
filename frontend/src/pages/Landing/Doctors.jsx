@@ -1,16 +1,19 @@
-import {useState} from "react";
+import {useContext, useState} from "react";
+import { DirectoryContext } from "./DirectoryContext";
 import Link from "./DesignLink";
 import PropTypes from "prop-types";
 import {FiUsers,FiSearch,FiHeart,FiArrowLeft,FiStar,FiBriefcase,FiX} from "react-icons/fi";
 import {number,mediaUrl,matches} from "./content";
 import PageArtwork from "./PageArtwork";
 import s from "./Library.module.css";
+import profile from "./DoctorProfile.module.css";
+import { doctorPath } from "./doctorPaths";
 
 function DoctorCard({doctor,home}){
   const [failed,setFailed] = useState(false);
   const image = mediaUrl(doctor.image);
   const initials = doctor.fullName.trim().split(/\s+/).slice(-2).map(word=>word[0]).join(" ");
-  return <article className={s.doctor}>
+  return <article id={"doctor-" + doctor.id} className={s.doctor}>
     <div className={s.intro}>
       <div className={s.portrait} aria-hidden="true">
         {image && !failed ? <img src={image} alt="" onError={()=>setFailed(true)}/> : initials}
@@ -20,18 +23,22 @@ function DoctorCard({doctor,home}){
     <div className={s.meta}>
       {doctor.experienceYears>0 && <span><FiBriefcase/>{number(doctor.experienceYears)} سال تجربه</span>}
       {image?.startsWith("/images/preview/") && <span>پروفایل آزمایشی</span>}
-      {doctor.ratingCount>0 && <span><FiStar/>{number(doctor.averageRating)} از ۵ ({number(doctor.ratingCount)} امتیاز)</span>}
+      {doctor.ratingCount>0 && <span><FiStar/>{number(Math.round(doctor.averageRating * 10) / 10)} از ۵ ({number(doctor.ratingCount)} امتیاز)</span>}
     </div>
-    {doctor.bio && <p className={home?s.shortBio:s.bio}>{doctor.bio}</p>}
+    {doctor.bio && <p className={s.shortBio}>{doctor.bio}</p>}
     {doctor.pricePerHour>0 && <div className={s.cost}>جلسهٔ ۶۰ دقیقه‌ای <strong>{number(doctor.pricePerHour)} <small>تومان</small></strong></div>}
+    <Link className={profile.cardLink} to={doctorPath(doctor.id)}
+      aria-label={"پروفایل و نوبت‌های " + doctor.fullName}>{home ? "مشاهدهٔ پروفایل و نوبت‌ها" : "دیدن پروفایل و وقت‌های آزاد"} <FiArrowLeft aria-hidden="true"/></Link>
   </article>;
 }
 DoctorCard.propTypes={doctor:PropTypes.object.isRequired,home:PropTypes.bool};
 
 export default function Doctors({items,home,area,onClear}){
-  const [query,setQuery]=useState("");
-  const [order,setOrder]=useState("name");
-  const [specialty,setSpecialty]=useState("");
+  const [filters, update] = useContext(DirectoryContext);
+  const { query, order, specialty } = home ? { query: "", order: "name", specialty: "" } : filters;
+  const setQuery = value => update(prev => ({ ...prev, query: value }));
+  const setOrder = value => update(prev => ({ ...prev, order: value }));
+  const setSpecialty = value => update(prev => ({ ...prev, specialty: value }));
   const specialties=[...new Set(items.map(d=>d.specialty).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa"));
   const filter = home ? area?.title : specialty;
   const visible=items.filter(d=>typeof d?.fullName==="string" && (!filter || d.specialty===filter) && matches({title:d.fullName,tags:[d.specialty]},query));
