@@ -186,7 +186,7 @@ try {
   assert.equal(retained.profile.medicalInfo.allergies,"test");
   assert.ok(!JSON.stringify(retained).includes("synthetic-private"));
   console.info("PASS registration, challenge replay, validation rollback, sessions, role checks, profile");
-  const booking = { doctorId: doctor.doctor!.id, type: "جلسه مشاوره فردی", typeKey: "individual",
+  const booking = { expectedAmount:100000, doctorId: doctor.doctor!.id, type: "جلسه مشاوره فردی", typeKey: "individual",
     date: "1500/01/03", startTime: "10:00", endTime: "11:00", requestId: randomUUID() };
   await call("checkout", booking, clinician, 403);
   await call("checkout", { ...booking, date: "1500/13/01" }, patient, 400);
@@ -235,7 +235,13 @@ try {
   await call("move-visit",change,clinician,403);
   await call("move-visit",{...change,startTime:"03:00"},patient,400);
   assert.equal(+(await prisma.appointment.findUniqueOrThrow({where:{id:appointmentId}})).startAt,change.expectedStart);
+  const room = {kind:"link",row:{appointmentId,meetingLink:"https://meeting.invalid/private-room"}};
+  process.env.MEETING_ALLOWED_ORIGINS = "https://meeting.invalid";
+  await call("workspace",[{ ...room,row:{appointmentId,meetingLink:"https://unknown.invalid/room"} }],clinician,400);
+  await call("workspace",[room],clinician);
   await call("move-visit",change,patient);
+  await call("workspace",[room],clinician,400);
+  delete process.env.MEETING_ALLOWED_ORIGINS;
   await call("move-visit",change,patient,409);
   assert.equal(await prisma.scheduleChange.count(),1);
   assert.equal(await prisma.transaction.count(),1);
@@ -277,6 +283,7 @@ try {
   process.env.PAYMENT_URL = endpoint;
   process.env.PAYMENT_TOKEN = randomUUID();
   let bankStatus = "FAILED";
+  let mismatch = "";
   let reusedReference: string | undefined;
   let initiations = 0;
   globalThis.fetch = async (url, init) => {
@@ -285,6 +292,10 @@ try {
     assert.equal(payload.amount, 100000);
     assert.equal(payload.currency, "IRT");
     if (payload.action === "initialize") initiations++;
+    if (mismatch && payload.action === "verify") {
+      return Response.json({...payload,status:"PAID", reference:"bad-" + payload.id,
+        ...(mismatch === "amount" ? {amount:payload.amount + 1} : {currency:"IRR"})});
+    }
     return Response.json({ ...payload, status: payload.action === "verify" ? bankStatus : "PENDING", reference: reusedReference ?? "test_" + payload.id });
   };
   try {
@@ -363,6 +374,12 @@ try {
     assert.ok(payments.every(row => row.userId === patient.id));
     assert.equal(payments.filter(row => row.appointmentId !== null).length, 2);
     assert.equal((await call("workspace", undefined, patient)).notifications.filter((n: { type: string }) => n.type === "payment").length, 5);
+    for (mismatch of ["amount","currency"]) {
+      const requestId = randomUUID();
+      await call("checkout",{ ...booking,requestId },patient,409);
+      assert.equal((await call("payments/"+requestId,undefined,patient)).status,"REVIEW");
+    }
+    assert.equal(await prisma.appointment.count(),2);
     console.info("PASS duplicate receipt rollback, expired hold, patient-only payment notices and replay");
     console.info("PASS provider contract stub, failed payment, pending hold, concurrent reconciliation, links, completion, review and progress");
   } finally {
@@ -398,6 +415,12 @@ try {
   await call("checkout", { ...booking, requestId:randomUUID() }, patient, 400);
   await call("workspace", [{ kind:"schedule", row:{ ...schedule, closedDates:[] } }],clinician);
   await call("checkout", { ...booking, requestId:randomUUID() }, patient);
+  const policy = { ...schedule, maxSessionHours:1, breakHours:1, pricePerHour:100000 };
+  await call("workspace", [{kind:"schedule",row:{ ...policy, maxSessionHours:4 }}],clinician,400);
+  await call("workspace", [{kind:"schedule",row:policy}],clinician);
+  await call("checkout",{ ...booking, requestId:randomUUID(), date:"1500/01/05", endTime:"12:00", expectedAmount:200000 },patient,400);
+  await call("checkout",{ ...booking, requestId:randomUUID(), startTime:"11:00", endTime:"12:00" },other,409);
+  await call("workspace", [{kind:"schedule",row:{ ...policy, maxSessionHours:3, breakHours:0 }}],clinician);
   const upcoming = await prisma.appointment.findFirstOrThrow({ where:{status:"CONFIRMED"} });
   const { processAppointmentFollowups } = await import("../src/services/appointmentFollowups.service.js");
   const notices = () => prisma.notification.findMany({ where:{ appointmentId:upcoming.id, type:"REMINDER" } });

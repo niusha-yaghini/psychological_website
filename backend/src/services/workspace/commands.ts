@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { eligibleDoctor } from "../professional.js";
 import { z } from "zod";
 import { prisma } from "../../config/prisma.js";
@@ -71,6 +72,9 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
         return toEnglishDigits(date(parsed));
       });
     await tx.doctor.update({ where: { id: actor.profileId }, data: {
+      maxSessionHours: z.number().int().min(1).max(3).optional().parse(row.maxSessionHours),
+      breakHours: z.number().int().min(0).max(1).optional().parse(row.breakHours),
+      pricePerHour: z.number().int().positive().max(715827882).optional().parse(row.pricePerHour),
       availableDays: days, availableTimes, ...(closedDates && { closedDates: [...new Set(closedDates)].sort() }),
     } });
     return;
@@ -198,9 +202,16 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
     if (actor.verified && (appointment.status !== "CONFIRMED" || appointment.endAt <= clinicNow())) return deny();
     const meetingLink = required(row.meetingLink);
     if (actor.verified && (!appointment.isOnline || !safeMeetingLink(meetingLink))) return deny();
-    if (actor.verified && await tx.appointment.findFirst({
-      where: { id: { not: appointment.id }, meetingLink }, select: { id: true },
-    })) throw new DemoRequestError("برای هر نوبت از یک لینک اختصاصی استفاده کنید.");
+    if (actor.verified && meetingLink !== appointment.meetingLink) {
+      const room = new URL(meetingLink);
+      room.hash = "";
+      const fingerprint = (value:string) => createHash("sha256").update(value).digest("hex");
+      const keys = [...new Set([fingerprint(room.href),fingerprint(meetingLink)])];
+      const used = await tx.usedMeetingLink.createMany({
+        data:keys.map(fingerprint => ({ fingerprint })), skipDuplicates:true,
+      });
+      if (used.count !== keys.length) throw new DemoRequestError("برای هر نوبت از یک لینک اختصاصی تازه استفاده کنید.");
+    }
     if (!/^https?:\/\/[^\s]+$/i.test(meetingLink)) return deny();
     await tx.appointment.update({ where: { id: appointment.id }, data: { meetingLink } });
     return;

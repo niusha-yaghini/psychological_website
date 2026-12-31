@@ -18,7 +18,7 @@ export function CancellationPolicy({ start, date, time }) {
 }
 CancellationPolicy.propTypes = { start: PropTypes.number, date: PropTypes.string, time: PropTypes.string };
 
-export function Waiting({ userId, doctorId }) {
+export function Waiting({ userId, doctorId, hasSlots }) {
   const [expiry,setExpiry] = useState(null);
   const [busy,setBusy] = useState(true);
   const [error,setError] = useState("");
@@ -37,13 +37,14 @@ export function Waiting({ userId, doctorId }) {
     catch(e) { setError(e.message); }
     finally { setBusy(false); }
   }
+  if (hasSlots && !expiry) return null;
   return <div className={s.actions}>
     <button disabled={busy} onClick={toggle}>{expiry ? "لغو اطلاع‌رسانی" : "اولین وقت آزاد را خبرم کن"}</button>
     <small role="status">{error || (expiry ? "فعال تا " + new Date(expiry).toLocaleDateString("fa-IR",{timeZone:"Asia/Tehran"}) :
       "تا ۱۴ روز، یک‌بار از طریق اعلان پنل. نوبت خودکار رزرو نمی‌شود.")}</small>
   </div>;
 }
-Waiting.propTypes = { userId: PropTypes.number.isRequired, doctorId: PropTypes.number.isRequired };
+Waiting.propTypes = { hasSlots:PropTypes.bool, userId: PropTypes.number.isRequired, doctorId: PropTypes.number.isRequired };
 
 function MoveVisit({ appointment:a, userId, refreshVisits }) {
   const [slots,setSlots] = useState(null);

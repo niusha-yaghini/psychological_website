@@ -40,7 +40,7 @@ const holdMs = 10 * 60_000;
 
 export async function checkout(actor: Actor, input: unknown) {
   if (!actor.verified || actor.role !== "PATIENT") throw new Failure(403, "FORBIDDEN", "دسترسی مجاز نیست.");
-  const row = booking.parse(input);
+  const row = booking.required({expectedAmount:true}).parse(input);
   const id = "rk:" + actor.profileId + ":" + row.requestId.toLowerCase();
   const provider = process.env.PAYMENT_PROVIDER;
   const { order, initialize } = await prisma.$transaction(async tx => {
@@ -54,7 +54,7 @@ export async function checkout(actor: Actor, input: unknown) {
     }
     const amount = await book(tx, actor, row, { id });
     if (!amount) throw unavailable();
-    if (row.expectedAmount !== undefined && row.expectedAmount !== amount) {
+    if (row.expectedAmount !== amount) {
       throw new Failure(409, "PRICE_CHANGED", "تعرفه تغییر کرده است. مبلغ جدید را بررسی کنید.");
     }
     gateway(provider);

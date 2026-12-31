@@ -4,6 +4,7 @@ export async function checkSchema(production = process.env.NODE_ENV === "product
   await Promise.all([
     prisma.paymentEntry.findFirst({select:{id:true}}),
     prisma.waitRequest.findFirst({select:{patientId:true}}),
+    prisma.usedMeetingLink.findFirst({select:{fingerprint:true}}),
     prisma.scheduleChange.findFirst({select:{id:true}}),
     prisma.supportCase.findFirst({select:{checkoutId:true}}),
     prisma.adminEvent.findFirst({select:{id:true}}),
@@ -16,7 +17,7 @@ export async function checkSchema(production = process.env.NODE_ENV === "product
     prisma.appointment.findFirst({ select: { linkNoticeSentAt: true, patientReminderAt: true } }),
     prisma.review.findFirst({ select: { moderatedAt: true } }),
     prisma.questionnaireResponse.findFirst({ select: { storageAgreedAt: true } }),
-    prisma.doctor.findFirst({ select: { closedDates: true } }),
+    prisma.doctor.findFirst({ select: { closedDates: true, maxSessionHours: true, breakHours: true } }),
   ]);
   if (!production) return;
   const [demo, simulated] = await Promise.all([

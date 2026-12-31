@@ -89,7 +89,18 @@ export async function list(section:string,input:unknown,ctx:Context){
       ...(q&&{OR:[{id:search},...names]})},select:{id:true,amount:true,status:true,createdAt:true,holdUntil:true,nextCheck:true,...parties,
       provider:true,entries:{orderBy:{id:"asc"},select:{id:true,amount:true,kind:true,reversesId:true,createdAt:true,adminId:true}}}});
     await record(db,ctx,"LIST","orders");
-    return result(rows.map(row=>({...row,...totals(row.entries)})));
+    // Use posting dates, independent of checkout creation or current page. A correction
+    // belongs to its own posting date and offsets the original kind.
+    const {gte,lt}=bounds(dates);
+    const journal = await db.$queryRaw<Array<{category:string,amount:bigint}>>`
+      SELECT COALESCE(previous.kind, entry.kind) AS category,
+        SUM(IF(previous.id IS NULL,entry.amount,-entry.amount)) AS amount
+      FROM PaymentEntry entry LEFT JOIN PaymentEntry previous ON entry.reversesId=previous.id
+      WHERE entry.createdAt >= ${gte ?? new Date(0)} AND entry.createdAt < ${lt ?? new Date("9999-12-31T00:00:00Z")}
+      GROUP BY COALESCE(previous.kind, entry.kind)`;
+    const net=(kind:string)=>Number(journal.find(j=>j.category===kind)?.amount ?? 0);
+    return {...result(rows.map(row=>({...row,...totals(row.entries)}))),
+      journal:{matched:net("MATCH"),refunded:net("REFUND"),settled:net("PAYOUT")}};
   }
   if(section==="support"){
     await record(db,ctx,"LIST","support");

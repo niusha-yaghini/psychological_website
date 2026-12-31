@@ -129,6 +129,8 @@ model Doctor {
 
   availableDays  Json?
   availableTimes Json?
+  maxSessionHours Int @default(3)
+  breakHours Int @default(0)
   closedDates Json?
 
   // Aggregated rating information
@@ -839,6 +841,11 @@ model ScheduleChange {
   afterEnd DateTime
   createdAt DateTime @default(now())
   @@index([appointmentId,createdAt])
+}
+
+// Persist only the fingerprint after a room is replaced or the visit moves.
+model UsedMeetingLink {
+  fingerprint String @id @db.Char(64)
 }
 
 model PaymentEntry {

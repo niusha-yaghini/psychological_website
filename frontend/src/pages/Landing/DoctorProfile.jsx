@@ -112,10 +112,11 @@ function Schedule({ doctor, booking, setBooking, account, restoring, reload }) {
       <h2 id="slot-title"><FiCalendar /> انتخاب وقت جلسه</h2>
       <button type="button" title="به‌روزرسانی زمان‌ها" aria-label="به‌روزرسانی زمان‌ها" disabled={busy} onClick={() => reload("")}><FiRefreshCw /></button>
     </div>
-    {canBook && account?.userId && !account.demoId && <Waiting userId={account.userId} doctorId={doctor.id}/>}
+    {canBook && account?.userId && !account.demoId && <Waiting hasSlots={days.length > 0} userId={account.userId} doctorId={doctor.id}/>}
     {!canBook ? <><p>رزرو جلسه فقط با حساب مراجع امکان‌پذیر است.</p>
       <Link className={s.action} to={dashboardPath(account)}>بازگشت به پنل</Link></> :
     !day ? <><p>برای چهار هفتهٔ آینده وقت آزادی اعلام نشده است.</p>
+      {!account && <Link className={s.signup} to={"/login?doctor="+doctor.id}>ورود برای اطلاع از اولین وقت آزاد</Link>}
       <Link className={s.action} to="/doctors">دیدن روان‌شناسان دیگر</Link></> : <>
       <p className={s.hint}>روزهای دارای وقت آزاد در چهار هفتهٔ آینده، به وقت تهران</p>
       {changed && <p role="alert">{selected ? "تعرفه تغییر کرده است. پس از بررسی مبلغ جدید، ساعت را دوباره انتخاب کنید." :

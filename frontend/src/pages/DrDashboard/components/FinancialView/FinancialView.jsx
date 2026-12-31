@@ -488,7 +488,7 @@ function FinancialView({
             <span className={styles.finStatNumber}>
               {toPersianDigits(stats.pending)}
             </span>
-            <span className={styles.finStatLabel}>در انتظار برگزاری</span>
+            <span className={styles.finStatLabel}>در انتظار برگزاری یا ثبت نتیجه</span>
           </div>
         </div>
 

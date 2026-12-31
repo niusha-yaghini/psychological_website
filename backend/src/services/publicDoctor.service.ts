@@ -19,7 +19,7 @@ export async function getPublicDoctor(rawId: string) {
     where: { id, ...(!demo && eligibleDoctor()) },
     select: {
       id: true, fullName: true, specialty: true, bio: true, image: true, experienceYears: true,
-      pricePerHour: true, availableDays: true, availableTimes: true, closedDates: true,
+      pricePerHour: true, breakHours: true, availableDays: true, availableTimes: true, closedDates: true,
     },
   });
   if (!doctor) throw missing;
@@ -28,7 +28,8 @@ export async function getPublicDoctor(rawId: string) {
   const instant = new Date();
   const now = clinicNow(instant);
   const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const range = { doctorId: id, endAt: { gt: now }, startAt: { lt: new Date(midnight + 28 * day) } };
+  const rest = doctor.breakHours * hour;
+  const range = { doctorId: id, endAt: { gt: new Date(+now - rest) }, startAt: { lt: new Date(midnight + 28 * day + rest) } };
   const select = { startAt: true, endAt: true };
   const [confirmed, holds, ratings] = await Promise.all([
     prisma.appointment.findMany({ where: { ...range, status: "CONFIRMED" }, select }),
@@ -50,7 +51,7 @@ export async function getPublicDoctor(rawId: string) {
     const times = hours.filter(time => {
       const start = +date + Number(time.slice(0, 2)) * hour;
       return start >= +now + hour && !busy.some(b => b.startAt && b.endAt &&
-        +b.startAt < start + hour && +b.endAt > start);
+        +b.startAt < start + hour + rest && +b.endAt + rest > start);
     });
     if (times.length) availability.push({ date: label, weekday: name, times });
   }

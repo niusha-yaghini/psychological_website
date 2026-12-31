@@ -61,7 +61,7 @@ function Ledger({row}) {
     {row.entries.map(e => <p key={e.id}>#{number(e.id)} {actions[e.kind]} {money(e.amount)} · {date(e.createdAt)}
       {e.reversesId && " · اصلاح ردیف "+number(e.reversesId)}</p>)}
     <p>فقط عملیات انجام‌شده در بانک را ثبت کنید. ثبت در این بخش وجهی منتقل نمی‌کند. اصلاح، کل ردیف انتخابی را معکوس می‌کند.</p>
-    {row.provider === "sandbox" && <p>شناسهٔ تطبیق آزمایشی <bdi>test-{row.id}</bdi></p>}
+    {row.provider === "sandbox" && <p>شناسهٔ تطبیق آزمایشی <bdi style={{overflowWrap:"anywhere"}}>test-{row.id}</bdi></p>}
     <form onSubmit={submit} className={s.stack}>
       <label>عملیات<select name="kind" required>
         {!row.matched ? <option value="MATCH">{actions.MATCH}</option> : <>
@@ -82,6 +82,12 @@ export function Records(){
   const {data,page,navigate,ask}=useAdmin();
   const person=["patients","doctors"].includes(page);
   return <div className={person?ui.directory:s.stack}>
+    {page==="orders" && data.journal && <section className={s.card}>
+      <h2>گردش دفتر مالی</h2>
+      <p>بر اساس زمان ثبت عملیات در بازهٔ انتخابی، برای همهٔ سفارش‌ها و با احتساب اصلاحات. برای تطبیق روزانه، ابتدا و انتهای بازه را یک روز انتخاب کنید.</p>
+      <p>دریافت تطبیق‌شده {money(data.journal.matched)} · بازپرداخت {money(data.journal.refunded)} · سهم سامانه ۰ تومان</p>
+      <p>خالص {money(data.journal.matched-data.journal.refunded)} · تسویه {money(data.journal.settled)}</p>
+    </section>}
     {page==="notices"&&<p>وضعیت پیام‌های سیستمی درون پنل. برای ارسال پیام، جزئیات حساب را باز کنید.</p>}
     {!data.items.length&&<p className={s.callout}>موردی پیدا نشد.</p>}
     {data.items.map(row=>{
@@ -89,7 +95,7 @@ export function Records(){
       return <article key={row.id} className={s.card}>
         <div className={s.line}>
           <strong>{row.name??row.title??text(row.category??row.action??row.status)}</strong>
-          <bdi>#{row.id}</bdi>
+          <bdi style={{overflowWrap:"anywhere"}}>#{row.id}</bdi>
         </div>
         {person&&<div className={s.line}><p>{row.active?"فعال":"غیرفعال"} · {row.verified?"شماره تأیید شده":"شماره تأیید نشده"} {row.professional&&" · "+text(row.professional)}</p>
           <button onClick={()=>navigate(page,row.id)}>بررسی حساب</button></div>}
@@ -111,7 +117,13 @@ export function Records(){
               <label>نتیجه پیگیری غیرپزشکی<textarea required minLength={3} maxLength={600} name="note"/></label>
               <button>بستن درخواست</button>
             </form>}</>}
-        {page==="notices"&&<p>{row.readAt?"خوانده شده "+date(row.readAt):"ثبت شده، خوانده نشده"}</p>}
+        {page==="orders" && data.journal && <section className={s.card}>
+      <h2>گردش دفتر مالی</h2>
+      <p>بر اساس زمان ثبت عملیات در بازهٔ انتخابی، برای همهٔ سفارش‌ها و با احتساب اصلاحات. برای تطبیق روزانه، ابتدا و انتهای بازه را یک روز انتخاب کنید.</p>
+      <p>دریافت تطبیق‌شده {money(data.journal.matched)} · بازپرداخت {money(data.journal.refunded)} · سهم سامانه ۰ تومان</p>
+      <p>خالص {money(data.journal.matched-data.journal.refunded)} · تسویه {money(data.journal.settled)}</p>
+    </section>}
+    {page==="notices"&&<p>{row.readAt?"خوانده شده "+date(row.readAt):"ثبت شده، خوانده نشده"}</p>}
         {row.createdAt&&<small>{date(row.createdAt)}</small>}
       </article>;
     })}

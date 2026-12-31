@@ -29,8 +29,8 @@ function exerciseView(row: Appointment["exercises"][number]) {
 function appointmentView(row: Appointment, actor: Actor) {
   const payment = row.transactions[0];
   const now = clinicNow();
-  const visibleLink = !actor.verified || actor.role === "DOCTOR" ||
-    (row.status === "CONFIRMED" && row.startAt <= now && row.endAt > now);
+  const visibleLink = !actor.verified || (row.status === "CONFIRMED" && row.endAt > now &&
+    (actor.role === "DOCTOR" || row.startAt <= now));
   const startTime = time(row.startAt);
   const endTime = time(row.endAt);
   const shared = {
@@ -65,11 +65,12 @@ function noteFields(details: Prisma.JsonValue, doctorId: number) {
 async function doctorsView(verified = false, ownId?: number) {
   return (await prisma.doctor.findMany({ where: { id: ownId, ...(verified && eligibleDoctor(!ownId)) }, orderBy: { id: "asc" } })).map((row) => ({
     id: row.id, name: row.fullName, specialty: row.specialty, pricePerHour: row.pricePerHour,
+    maxSessionHours: row.maxSessionHours, breakHours: row.breakHours,
     closedDates: Array.isArray(row.closedDates) ? row.closedDates : [], availableDays: row.availableDays ?? [], availableTimes: row.availableTimes ?? [], avatar: row.image, image: row.image, experience: row.experienceYears, rating: row.averageRating,
   }));
 }
 
-export async function getBookingSlots(patientId: number, verified = false, loadedCalendars?: { id: number; closedDates: Prisma.JsonValue }[]) {
+export async function getBookingSlots(patientId: number, verified = false, loadedCalendars?: { id: number; breakHours: number; closedDates: Prisma.JsonValue }[]) {
   const slots = await prisma.appointment.findMany({
     where: { status: "CONFIRMED", endAt: { gt: clinicNow() }, ...(verified && { doctor: eligibleDoctor() }) },
     select: { doctorId: true, patientId: true, status: true, startAt: true, endAt: true },
@@ -84,13 +85,20 @@ export async function getBookingSlots(patientId: number, verified = false, loade
       doctor: eligibleDoctor() },
       select: { doctorId: true, patientId: true, startAt: true, endAt: true } }),
     loadedCalendars ?? prisma.doctor.findMany({ where: eligibleDoctor(),
-      select: { id: true, closedDates: true } }),
+      select: { id: true, breakHours: true, closedDates: true } }),
   ]);
   for (const hold of holds) {
     if (hold.doctorId && hold.startAt && hold.endAt) occupied.push({
       doctorId: hold.doctorId, status: "held", ownBooking: hold.patientId === patientId,
       date: date(hold.startAt), time: time(hold.startAt) + " - " + time(hold.endAt),
     });
+  }
+  // Expand only the clinician's occupied range. This is not an additional patient booking.
+  const rest = new Set(calendars.filter(c => c.breakHours).map(c => c.id));
+  for (const row of [...slots, ...holds]) {
+    if (!row.doctorId || !rest.has(row.doctorId) || !row.startAt || !row.endAt) continue;
+    occupied.push({doctorId:row.doctorId, status:"closed", ownBooking:false, date:date(row.startAt),
+      time:time(new Date(+row.startAt - 3600000)) + " - " + time(new Date(+row.endAt + 3600000))});
   }
   const today = toEnglishDigits(date(clinicNow()));
   for (const calendar of calendars) {

@@ -39,7 +39,7 @@ export async function book(tx: Transaction, actor: Actor, row: Payload, checkout
     role: "PATIENT", isActive: true, isVerified: true, demoIdentity: null,
   } } })) return deny();
   const durationMinutes = (endAt.valueOf() - startAt.valueOf()) / 60_000;
-  if (durationMinutes < 60 || durationMinutes > 180 || durationMinutes % 60) {
+  if (durationMinutes < 60 || durationMinutes > clinician.maxSessionHours * 60 || durationMinutes % 60) {
     throw new DemoRequestError("مدت نوبت نامعتبر است.");
   }
   const weekdays = new Intl.DateTimeFormat("fa-IR", { weekday: "long", timeZone: "UTC" });
@@ -53,16 +53,21 @@ export async function book(tx: Transaction, actor: Actor, row: Payload, checkout
   if (startAt.getTime() - clinicNow().getTime() < 3_600_000) {
     throw new DemoRequestError("زمان نوبت باید حداقل یک ساعت دیگر باشد.");
   }
+  const rest = clinician.breakHours * 3600000;
+  const overlap = [
+    { doctorId, startAt: { lt: new Date(+endAt + rest) }, endAt: { gt: new Date(+startAt - rest) } },
+    { patientId, startAt: { lt: endAt }, endAt: { gt: startAt } },
+  ];
   if (checkout) {
     const held = await tx.checkout.findFirst({ where: {
       id: { not: bookingKey }, status: "PENDING", holdUntil: { gt: new Date() },
-      startAt: { lt: endAt }, endAt: { gt: startAt }, OR: [{ doctorId }, { patientId }],
+      OR: overlap,
     }, select: { id: true } });
     if (held) throw new DemoRequestError("پرداخت دیگری برای این بازه در حال بررسی است.", "PAYMENT_PENDING");
   }
   const conflicts = await tx.appointment.findMany({ where: {
     ...(checkout?.movingId && { id: { not: checkout.movingId } }),
-    status: "CONFIRMED", startAt: { lt: endAt }, endAt: { gt: startAt }, OR: [{ doctorId }, { patientId }],
+    status: "CONFIRMED", OR: overlap,
   }, select: { patientId: true, doctorId: true } });
   if (conflicts.some(row => row.patientId === patientId && row.doctorId !== doctorId)) {
     throw new DemoRequestError("شما در این بازه زمانی با پزشک دیگری نوبت رزرو کرده‌اید.", "PATIENT_APPOINTMENT_OVERLAP");

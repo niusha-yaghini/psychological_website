@@ -73,7 +73,7 @@ export default function PaymentResult({ account, restoring }) {
                 {row.appointmentStatus === "CANCELLED" && <p>لغو نوبت باعث بازپرداخت خودکار نمی‌شود.</p>}
                 <VisitHelp userId={account.userId} code={code} support={row.support}>ثبت درخواست پیگیری مالی</VisitHelp>
               </>}
-              {error && <p role="alert">{error}</p>}
+              {error && <p role="alert">{error} تا روشن شدن وضعیت، پرداخت را تکرار نکنید.</p>}
               <nav>
                 <Link to="/patient-dashboard" state={{tab:"payments"}}>سابقهٔ پرداخت</Link>
                 {row?.appointmentId && <Link to="/patient-dashboard" state={{tab:"appointments"}}>نوبت‌های من</Link>}

@@ -1,3 +1,4 @@
+import VisitHelp from "../../../../components/Dashboard/VisitHelp";
 import { Link } from "react-router-dom";
 import { getVisits, receiptPath } from "../../../../services/visits";
 import { useState, useEffect } from "react";
@@ -79,6 +80,7 @@ function PaymentHistory({ payments = [], userId }) {
                     {order.simulated && <span>آزمایشی</span>}
                     {order.appointmentStatus === "CANCELLED" && <span>نوبت لغو شده</span>}
                     {order.refunded > 0 && <span>بازپرداخت ثبت‌شده {order.refunded.toLocaleString("fa-IR")} تومان</span>}
+                    {order.status !== "PAID" && <VisitHelp userId={userId} code={order.code} support={order.support}>ثبت درخواست پیگیری مالی</VisitHelp>}
                     <Link to={receiptPath(order.code)}>رسید و پیگیری <bdi>{order.code}</bdi></Link>
                   </div>}
                 </li>

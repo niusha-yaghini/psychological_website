@@ -83,7 +83,7 @@ GRANT ALL ON ravan_local.* TO 'app'@'localhost';
 GRANT ALL ON ravan_shadow.* TO 'app'@'localhost';
 ```
 
-Backend terminal from the project root, after checking the target. The 13 migrations below are for a fresh database only. Older migrations change legacy records and retire a table. Never run the full sequence blindly on an existing installation.
+Backend terminal from the project root, after checking the target. The 15 migrations below are for a fresh database only. Older migrations change legacy records and retire a table. Never run the full sequence blindly on an existing installation.
 
 ```powershell
 Set-Location backend
@@ -110,6 +110,64 @@ npm.cmd run dev
 ```
 
 Open http://localhost:5173. The backend binds to IPv4 loopback in all environments. Check http://localhost:5000/health, /health/db and /ready. Production always uses same-origin /api through the local proxy. The default development API base in frontend/.env.example is http://localhost:5000/api. Copying the file is important for separate local ports. Without that variable the client uses same-origin /api. The frontend and CORS origin must match exactly. Vite and preview use strict port 5173. Do not change to 5174 silently.
+
+## Booking and follow-up operations
+
+For an installation already at `20261228120000_public_content_details`, review pending migrations
+`20261231090000_visit_tracking` and `20261231100000_consultation_policy`. Verify the target and backup
+before running `npx prisma migrate deploy` and `npx prisma generate` from backend. Restart the API and
+worker with the new client. The migrations add tables and fields and reserve fingerprints for existing
+room URLs. They do not require resetting the schema or loading fixtures. Check for duplicate legacy room
+URLs with the provider and replace them before enabling live visits.
+
+### Booking policy
+
+The supported service is online individual consultation. A clinician sets a positive hourly fee in
+tomans, weekdays, common working hours, closed dates, maximum length (one to three contiguous hours)
+and rest (zero or one hour between bookings). Public profiles offer a single hour. Patients can also
+choose consecutive hours from the panel. Allow at least one hour of lead time. During the introductory
+period membership and commission are zero. There is no free-session or zero-payment transaction mode.
+Sandbox confirmations never debit a bank account.
+
+A patient can cancel or move a future confirmed visit strictly more than 24 hours before the original
+start in Tehran. A move keeps the appointment and its payment, requires the same fee and length and
+clears the old link. Publish a new room. Clinicians may cancel future visits and resolve overdue ones
+according to the lifecycle rules. Missing outcomes carry no automatic penalty. Wait requests expire
+after 14 days and trigger one panel notification when a slot appears. They reserve no capacity.
+
+### Payment and support
+
+Route `/payments/:requestId` to the SPA, including on refresh. The HTTPS bridge receives
+`action` (initialize or verify), id, amount, currency IRT, expiresAt and returnUrl using FRONTEND_ORIGIN.
+It must implement idempotency by order ID and convert provider units exactly once. It returns the same
+id, amount and currency, status PENDING, FAILED or PAID, a unique reference for PAID and optionally
+a redirect on the configured PAYMENT_REDIRECT_ORIGIN. Only server verification authorizes a booking.
+After a timeout check the original receipt. Never infer success from browser parameters.
+
+Operations staff should check missing-room reports immediately, contact the treating clinician to issue
+a fresh approved room, and reply to the ticket in the admin panel. Record a connection incident for an
+interrupted visit. Escalate unresolved outcomes to the clinician. Before launch assign a staffed support
+shift, response target and provider outage procedure. No response time is guaranteed by the software.
+
+The finance operator should review overdue PENDING and REVIEW orders, compare the provider statement
+against each order and post MATCH using its verified bank reference. Reconcile the posting-day totals
+against the statement daily in Tehran time. Order date filters refer to creation. Journal totals refer
+to posting dates across all orders. Escalate missing or contradictory references to the provider.
+Cancellation, disputed attendance, outages and unbooked payments require a manual refund decision.
+Do not settle a disputed visit. A reauthenticated admin records actual external refunds or payouts with
+distinct operation references. Payout requires a completed paid visit. The ledger uses tomans, permits
+partial refunds, caps combined disbursements at matched proceeds and retains corrections as REVERSE
+entries. The ledger does not move money. Finalize merchant terms, refund rules and settlement approval
+before production. Test real bridge failure modes and statement reconciliation with the contracted bank.
+
+### Meeting provider
+
+Set MEETING_ALLOWED_ORIGINS to comma-separated exact HTTPS origins. Production rejects unlisted
+origins and an empty list. Use a unique room per visit. The app restricts patient link visibility to
+the confirmed session window. Enforce identity, host admission, room expiration and immediate revocation
+after cancellation or rescheduling at the provider. Disable recording by default. Test wrong-account
+access and copied links after closure with the contracted service. A website cannot revoke a copied
+third-party meeting URL without provider support.
 
 ## Registration and access
 
@@ -165,7 +223,11 @@ All paths below have prefix /api. Public GET landing and onboarding are independ
 | GET /auth/availability | Confirmed appointments, pending holds and closed days with own-booking flag |
 | GET /auth/sessions, POST /auth/sessions/revoke-others | Current expiry, count and revocation of the same user's other sessions |
 | GET /auth/workshops, POST /auth/workshops | Patient enrollment IDs or a change using workshopId and register (boolean) |
-| POST /auth/checkout | UUID requestId, doctorId, Jalali date, startTime, endTime, type and optional typeKey. Server reprices and verifies |
+| GET /auth/payments | Patient-only receipts, optional page and status filter. GET /auth/payments/:requestId retrieves a single receipt |
+| POST /auth/visit-help | Open or reuse a support case for the owner's order or appointment |
+| POST /auth/move-visit | Atomic same-clinician move with unchanged duration and fee, checked against expectedStart |
+| GET, POST /auth/waiting | Read, opt in or withdraw a one-time availability request |
+| POST /auth/checkout | UUID requestId, doctorId, Jalali date, startTime, endTime, type, typeKey and expectedAmount (IRT). Server reprices and verifies |
 | /dev-auth | Development-only legacy login, workspace and availability |
 
 The appointment calendar preserves the original wall-clock representation. The scheduled Gregorian date and time fields encode Tehran civil time in UTC-shaped values. Resolution, session expiration, payment checks and notification instants are actual timestamps. Avoid interpreting clinicStartMs as a real UTC instant. See [appointment behavior](frontend/src/pages/readme.md).

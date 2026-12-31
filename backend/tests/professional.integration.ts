@@ -164,7 +164,9 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
   await action("ledger",{order,kind:"PAYOUT",amount:100000,reference:"test-payout"});
   const payout=await prisma.paymentEntry.findUniqueOrThrow({where:{reference:"test-payout"}});
   await action("ledger",{order,kind:"REVERSE",amount:100000,reference:"test-reverse",reversesId:payout.id});
-  const report=(await api("admin/list/orders",undefined,manager)).items.find((row:{id:string})=>row.id===order);
+  const orders=await api("admin/list/orders",undefined,manager);
+  assert.deepEqual(orders.journal,{matched:120000,refunded:20000,settled:0});
+  const report=orders.items.find((row:{id:string})=>row.id===order);
   assert.equal(report.refunded,20000);
   assert.equal(report.settled,0);
   assert.equal(before.volumes[0]._sum.amount,120000);
