@@ -15,7 +15,7 @@ const PaymentResult = lazy(() => import("./pages/PaymentResult/PaymentResult"));
 const DoctorProfile = lazy(() => import("./pages/Landing/DoctorProfile"));
 
 const Admin = lazy(() => import('./pages/Admin/Admin'));
-const DemoWorkspace = lazy(() => import("./demo/DemoWorkspace"));
+const AccountWorkspace = lazy(() => import("./components/AccountWorkspace"));
 
 class ScreenBoundary extends Component {
   state = { failed: false };
@@ -88,7 +88,7 @@ function App() {
     <ScreenBoundary><div className="app">
         <DirectoryContext.Provider value={directory}>
         <Suspense fallback={<div className="loading-container"><div className="spinner" /></div>}>
-          <DemoWorkspace
+          <AccountWorkspace
             renderRoutes={renderRoutes}
             clearOnboarding={() => setOnboardingAnswers(null)}
           />

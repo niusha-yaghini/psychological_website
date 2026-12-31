@@ -1,3 +1,6 @@
+import { createHmac } from "node:crypto";
+import { Failure } from "../../middleware/errors.js";
+import { noticePage } from "./read.js";
 import { checkVersion, revise } from "./chart.js";
 import { createHash } from "node:crypto";
 import { eligibleDoctor } from "../professional.js";
@@ -283,11 +286,21 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
   return deny();
 }
 
-export async function updateWorkspace(actor: Actor, commands: { kind: string; row: Payload }[], clock = () => new Date(), verified = false) {
+export async function updateWorkspace(actor: Actor, commands: { kind: string; row: Payload }[], clock = () => new Date(), verified = false, requestId?:string) {
   for (let attempt = 0; ; attempt++) {
     try {
       await prisma.$transaction(async (tx) => {
         if (actor.verified && actor.role==="DOCTOR" && !await tx.doctor.findFirst({where:{id:actor.profileId,userId:actor.userId,...eligibleDoctor(false)},select:{id:true}})) return deny();
+        if(requestId){
+          const userId=actor.userId;
+          const fingerprint=createHmac("sha256",process.env.OTP_SECRET!).update(JSON.stringify(commands)).digest("hex");
+          const inserted=await tx.commandReceipt.createMany({data:[{userId,requestId,fingerprint}],skipDuplicates:true});
+          if(!inserted.count){
+            const prior=await tx.commandReceipt.findUniqueOrThrow({where:{userId_requestId:{userId,requestId}}});
+            if(prior.fingerprint!==fingerprint)throw new Failure(409,"REUSED_KEY","شناسهٔ عملیات قبلاً استفاده شده است.");
+            return;
+          }
+        }
         for (const { kind, row } of commands) await change(tx, actor, kind, row, clock);
       }, { isolationLevel: "Serializable" });
       break;
@@ -295,5 +308,6 @@ export async function updateWorkspace(actor: Actor, commands: { kind: string; ro
       if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2034" || attempt >= 2) throw error;
     }
   }
+  if(verified && commands.every(c=>["notification","notifications-read"].includes(c.kind))) return noticePage(actor);
   return getWorkspace(actor, verified);
 }

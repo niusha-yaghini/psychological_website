@@ -1,8 +1,10 @@
+import {PanelPages,appendPage} from "../services/panelPages";
+import {visitAction} from "../services/visits";
 import { receiptReturn } from "../services/visits";
 import Feedback from "../components/Feedback";
 import { doctorReturn } from "../pages/Landing/doctorPaths";
 import { demo, session, logoutAccount, requestCode, verifyCode } from "../services/auth.service";
-import { bookingFailureMessage } from "./bookingAvailability";
+import { bookingFailureMessage } from "../demo/bookingAvailability";
 import PropTypes from "prop-types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -11,11 +13,12 @@ import { lazy } from "react";
 const Professional = lazy(() => import("../pages/Professional/Professional"));
 const PatientDashboard = lazy(() => import("../pages/PatientDashboard/PatientDashboard"));
 const DoctorDashboard = lazy(() => import("../pages/DrDashboard/DrDashboard"));
-import { fetchBookingSlots, fetchWorkspace, loginDemo } from "./workspace.service";
-import { clearDemoSelection, readDemoSelection, saveDemoSelection } from "./demoSession";
-import { appointmentCommands, notificationCommands, patientCommands, preferenceCommands, progressCommands, submitAppointmentStatus } from "./workspaceCommands";
+import { fetchBookingSlots, fetchWorkspace, refreshWorkspace } from "../services/workspace.service";
+import {loginDemo} from "../demo/transport";
+import { clearDemoSelection, readDemoSelection, saveDemoSelection } from "../demo/demoSession";
+import { appointmentCommands, notificationCommands, patientCommands, preferenceCommands, progressCommands, submitAppointmentStatus } from "../demo/workspaceCommands";
 
-export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
+export default function AccountWorkspace({ renderRoutes, clearOnboarding }) {
   const active = useRef(null);
   const queue = useRef(Promise.resolve());
   const [account, setAccount] = useState(null);
@@ -46,7 +49,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     queue.current = queue.current.then(async () => {
       if (!selection || active.current !== selection) return;
       try {
-        const snapshot = await fetchWorkspace(selection.phone);
+        const snapshot = await fetchWorkspace(selection.accountKey);
         if (active.current !== selection) return;
         selection.data = snapshot;
         setData(snapshot);
@@ -58,9 +61,9 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     return queue.current;
   };
 
-  const enter = (match, phone) => {
-    if (demo) saveDemoSelection(sessionStorage, phone);
-    const selection = { phone, data: null };
+  const enter = (match, accountKey) => {
+    if (demo) saveDemoSelection(sessionStorage, accountKey);
+    const selection = { accountKey, data: null };
     setError("");
     setStale(false);
     active.current = selection;
@@ -76,13 +79,13 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
   useEffect(() => {
     let cancelled = false;
     async function restore() {
-      let phone = demo ? readDemoSelection(sessionStorage) : null;
+      const phone = demo ? readDemoSelection(sessionStorage) : null;
       try {
         if (demo && !phone) return;
         const match = demo ? await loginDemo(phone) : await session();
-        if (!demo) phone = match.userId;
+
         if (cancelled) return;
-        active.current = { phone, data: null };
+        active.current = { accountKey:demo?phone:match.userId, data: null };
         setAccount(match);
       } catch (error) {
         if (!cancelled && demo) clearDemoSelection(sessionStorage);
@@ -95,7 +98,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     return () => { cancelled = true; };
   }, []);
 
-  const loadBookingSlots = useCallback(signal => fetchBookingSlots(active.current?.phone, signal), []);
+  const loadBookingSlots = useCallback((...args) => fetchBookingSlots(active.current?.accountKey,...args), []);
 
   const commit = (getCommands) => {
     const selection = active.current;
@@ -107,7 +110,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
       if (booking) setBookingError("");
       let snapshot;
       try {
-        snapshot = await fetchWorkspace(selection.phone, commands);
+        snapshot = await fetchWorkspace(selection.accountKey, commands, selection.data);
       } catch (error) {
         if (!booking) throw error;
         if (active.current === selection) setBookingError(demo || error.code?.endsWith("OVERLAP") ? bookingFailureMessage(error.code) : error.message);
@@ -131,8 +134,8 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
       if (selection !== active.current || !selection?.data) return false;
       const result = await submitAppointmentStatus(
         selection.data.appointments, { appointmentId, expectedStatus, status, cancelReason },
-        commands => fetchWorkspace(selection.phone, commands),
-        () => fetchWorkspace(selection.phone),
+        commands => fetchWorkspace(selection.accountKey, commands, selection.data),
+        () => fetchWorkspace(selection.accountKey),
       );
       if (selection !== active.current) return false;
       if (result.snapshot) {
@@ -160,12 +163,12 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     async function poll() {
       if (loading || stopped) return;
       clearTimeout(timer);
-      if (document.hidden) { timer = setTimeout(poll, 15_000); return; }
+      if (document.hidden) return;
       loading = true;
       queue.current = queue.current.then(async () => {
         if (stopped || selection !== active.current) return;
         try {
-          const snapshot = await fetchWorkspace(selection.phone);
+          const snapshot = await refreshWorkspace(selection.accountKey,selection.data);
           if (stopped || selection !== active.current) return;
           const recoveringInitialLoad = !selection.data;
           selection.data = snapshot;
@@ -179,7 +182,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
       });
       await queue.current;
       loading = false;
-      if (!stopped) timer = setTimeout(poll, 15_000);
+      if (!stopped&&!document.hidden) timer = setTimeout(poll, 13000+Math.random()*4000);
     }
     timer = setTimeout(poll, 0);
     document.addEventListener('visibilitychange', poll);
@@ -206,7 +209,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
   }
   if (!account) return renderRoutes(routes);
 
-  routes.account = demo ? { ...account, demoId: active.current.phone } : account;
+  routes.account = demo ? { ...account, demoId: active.current.accountKey } : account;
   if (!demo) {
     routes.destination = account.limited ? "/professional" : (account.role === "PATIENT" && receiptReturn(location.search)) || doctorReturn(location.search) ||
       (account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard");
@@ -225,6 +228,19 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
       </main>
     ) : <p role="status">در حال دریافت داده‌های پنل…</p>;
   } else {
+    const load=(body,filter)=>{
+      const selection=active.current;
+      const task=queue.current.then(async()=>{
+        const result=await visitAction(selection.accountKey,"workspace/history",body);
+        if(!filter&&selection===active.current){
+          selection.data=appendPage(selection.data,result);
+          setData(selection.data);
+        }
+        return result;
+      });
+      queue.current=task.catch(()=>{});
+      return task;
+    }
     const updatePreference = (key, update) => {
       return commit((fresh) => preferenceCommands(fresh.preferences, key, update));
     };
@@ -240,6 +256,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     };
     dashboard = (
       <>
+        <PanelPages.Provider value={demo?null:{data,load,readAll:()=>commit(fresh=>[{kind:"notifications-read",row:{through:Math.max(...fresh.notifications.map(n=>n.id))}}])}}>
         <Feedback />
         {stale && <p role="status">به‌روزرسانی پنل انجام نشد. تلاش دوباره ادامه دارد.</p>}
         {error && <p role="alert" dir="rtl">{error}</p>}
@@ -258,6 +275,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
             setPatients={(update) => commit((fresh) => patientCommands(fresh.patients, update))}
           />
         )}
+        </PanelPages.Provider>
       </>
     );
   }
@@ -265,7 +283,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
   return renderRoutes(routes);
 }
 
-DemoWorkspace.propTypes = {
+AccountWorkspace.propTypes = {
   renderRoutes: PropTypes.func.isRequired,
   clearOnboarding: PropTypes.func.isRequired,
 };

@@ -596,7 +596,7 @@ try {
         }
         assert.equal(count, ${expected});
       } finally {
-        stop();
+        await stop();
         await prisma.$disconnect();
       }
     `], { stdio: "inherit", timeout: 10_000 });

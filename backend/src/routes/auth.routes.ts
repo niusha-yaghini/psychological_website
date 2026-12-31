@@ -1,3 +1,6 @@
+import {summary} from "../services/workspace/summary.js";
+import {commandBatch} from "../services/workspace/input.js";
+import {noticePage,historyPage} from "../services/workspace/read.js";
 import { info, inbox, submit, recover } from "../services/help.service.js";
 import { phone, issueChallenge } from "../services/auth.service.js";
 import { readChart } from "../services/workspace/chart.js";
@@ -9,7 +12,8 @@ import { prisma } from "../config/prisma.js";
 import { cookie, options, token, throttle, requireAccount } from "../middleware/auth.middleware.js";
 import { Failure } from "../middleware/errors.js";
 import { issue, lifetime, verify } from "../services/auth.service.js";
-import { getBookingSlots, getWorkspace } from "../services/workspace/read.js";
+import {getPublicDoctor} from "../services/publicDoctor.service.js";
+import { getWorkspace } from "../services/workspace/read.js";
 import { updateWorkspace } from "../services/workspace/commands.js";
 import { hash } from "../utils/otp.js";
 import { registerWorkshop } from "../services/workshop.service.js";
@@ -93,24 +97,28 @@ authRoutes.get("/workshops", async (_req, res) => {
 authRoutes.post("/workshops", throttle, async (req, res) => {
   res.json({ success: true, data: await registerWorkshop(res.locals.actor, req.body) });
 });
-authRoutes.get("/availability", async (_req, res) => {
+authRoutes.get("/availability", async (req, res) => {
   const actor = res.locals.actor;
   if (actor.role !== "PATIENT") throw forbidden();
-  res.json({ success: true, data: await getBookingSlots(actor.profileId, true) });
+  const {doctor,week}=z.strictObject({doctor:z.string().regex(/^[1-9]\d{0,9}$/),week:z.coerce.number().int().min(0).max(4),
+    service:z.literal("individual")}).parse(req.query);
+  const {availability,pricePerHour,maxSessionHours,breakHours}=await getPublicDoctor(doctor,{patientId:actor.profileId,week});
+  res.json({success:true,data:{availability,pricePerHour,maxSessionHours,breakHours,serverNow:new Date().toISOString()}});
 });
 authRoutes.post("/chart", async (req,res)=>{
   res.set("Cache-Control","no-store").json({success:true,data:await readChart(res.locals.actor,req.body)});
 });
+authRoutes.get("/workspace/summary",async(_req,res)=>{res.json({success:true,data:await summary(res.locals.actor)});});
+authRoutes.post("/workspace/history",async(req,res)=>{res.json({success:true,data:await historyPage(res.locals.actor,req.body)});});
+authRoutes.get("/workspace/notices",async(_req,res)=>{res.json({success:true,data:await noticePage(res.locals.actor)});});
 authRoutes.get("/workspace", async (_req, res) => {
   res.json({ success: true, data: await getWorkspace(res.locals.actor, true) });
 });
 authRoutes.patch("/workspace", async (req, res) => {
-  const commands = z.array(z.strictObject({ kind: z.string().max(30), row: z.record(z.string(), z.unknown()) })).min(1).max(100).parse(req.body);
-  for (const { kind, row } of commands) {
-    if (["booking", "payment"].includes(kind)) throw forbidden();
-    if (row.meetingLink !== undefined) z.url({ protocol: /^https$/ }).parse(row.meetingLink);
-  }
-  res.json({ success: true, data: await updateWorkspace(res.locals.actor, commands, undefined, true) });
+  if(Array.isArray(req.body)&&req.body.some(c=>["booking","payment"].includes(c?.kind)))throw forbidden();
+  const commands=commandBatch.parse(req.body);
+  const key=z.uuid().optional().parse(req.get("Idempotency-Key"));
+  res.json({ success: true, data: await updateWorkspace(res.locals.actor, commands, undefined, true,key) });
 });
 authRoutes.post("/checkout", throttle, async (req, res) => {
   if (res.locals.actor.role !== "PATIENT") throw forbidden();

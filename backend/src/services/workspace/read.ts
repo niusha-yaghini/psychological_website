@@ -1,7 +1,10 @@
+import {z} from "zod";
+import {summary} from "./summary.js";
+import {Failure} from "../../middleware/errors.js";
 import { eligibleDoctor } from "../professional.js";
 import { prisma } from "../../config/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { clinicNow, formatClinicDate as date, formatClinicTime as time, toEnglishDigits } from "../../utils/clinicDates.js";
+import { clinicNow, formatClinicDate as date, formatClinicTime as time } from "../../utils/clinicDates.js";
 import { type Actor, defaults, object, owner, relatedPatient, notificationSettings, displaySettings, safeMeetingLink } from "./contract.js";
 
 const words = (name: string) => {
@@ -40,7 +43,7 @@ function appointmentView(row: Appointment, actor: Actor) {
     status: row.status.toLowerCase(), legacyStatus: row.legacyStatus, clinicStartMs: row.startAt.getTime(), clinicEndMs: row.endAt.getTime(),
     noShowAt: row.noShowAt?.toISOString() ?? null, resolvedAt: row.resolvedAt?.toISOString() ?? null,
     duration: row.durationMinutes / 60, price: row.price, isOnline: row.isOnline, meetingLink: visibleLink && (!actor.verified || safeMeetingLink(row.meetingLink)) ? row.meetingLink : null,
-    cancelledBy: row.cancelledBy, cancelReason: row.cancelReason, createdAt: date(row.createdAt),
+    cancelledBy: row.cancelledBy, cancelReason: row.cancelReason, createdAt: date(clinicNow(row.createdAt)),
   };
   if (actor.role === "PATIENT") {
     return { ...shared, hasReview: !!row.review, reviewStatus: row.review?.commentStatus ?? null };
@@ -48,113 +51,125 @@ function appointmentView(row: Appointment, actor: Actor) {
   return {
     ...shared,
     sessionNotes: row.sessionNote?.doctorId === actor.profileId && row.sessionNote ? {
-      version:row.sessionNote.version, summary: row.sessionNote.content, createdAt: date(row.sessionNote.createdAt), updatedAt: date(row.sessionNote.updatedAt),
+      version:row.sessionNote.version, summary: row.sessionNote.content, createdAt: date(clinicNow(row.sessionNote.createdAt)), updatedAt: date(clinicNow(row.sessionNote.updatedAt)),
     } : null,
     exercises: row.exercises.map((exercise) => ({ ...exerciseView(exercise), assignedBy: row.doctor.fullName })),
-    paidAmount: payment?.status === "PAID" ? payment.amount : null, isPaid: payment?.status === "PAID", paidAt: date(payment?.paidAt), paymentLocked: !!payment?.bookingKey || !!actor.verified,
+    paidAmount: payment?.status === "PAID" ? payment.amount : null, isPaid: payment?.status === "PAID", paidAt: payment?.paidAt?date(clinicNow(payment.paidAt)):"", paymentLocked: !!payment?.bookingKey || !!actor.verified,
   };
 }
 
 
-async function doctorsView(verified = false, ownId?: number) {
-  return (await prisma.doctor.findMany({ where: { id: ownId, ...(verified && eligibleDoctor(!ownId)) }, orderBy: { id: "asc" } })).map((row) => ({
+async function doctorsView(verified = false, ownId?: number,after?:number) {
+  const schedule=!verified||!!ownId;
+  return (await prisma.doctor.findMany({ select:{id:true,fullName:true,specialty:true,pricePerHour:true,maxSessionHours:true,
+    breakHours:true,image:true,experienceYears:true,averageRating:true,availableDays:schedule,availableTimes:schedule,closedDates:schedule},
+    take:verified?30:undefined, where: { id: ownId??(after?{gt:after}:undefined), ...(verified && eligibleDoctor(!ownId)) }, orderBy: { id: "asc" } })).map((row) => ({
     id: row.id, name: row.fullName, specialty: row.specialty, pricePerHour: row.pricePerHour,
     maxSessionHours: row.maxSessionHours, breakHours: row.breakHours,
     closedDates: Array.isArray(row.closedDates) ? row.closedDates : [], availableDays: row.availableDays ?? [], availableTimes: row.availableTimes ?? [], avatar: row.image, image: row.image, experience: row.experienceYears, rating: row.averageRating,
   }));
 }
 
-export async function getBookingSlots(patientId: number, verified = false, loadedCalendars?: { id: number; breakHours: number; closedDates: Prisma.JsonValue }[]) {
+export async function getBookingSlots(patientId: number) {
   const slots = await prisma.appointment.findMany({
-    where: { status: "CONFIRMED", endAt: { gt: clinicNow() }, ...(verified && { doctor: eligibleDoctor() }) },
+    where: { status: "CONFIRMED", endAt: { gt: clinicNow() } },
     select: { doctorId: true, patientId: true, status: true, startAt: true, endAt: true },
   });
   const occupied = slots.map(row => ({
     doctorId: row.doctorId, ownBooking: row.patientId === patientId, status: row.status.toLowerCase(),
     date: date(row.startAt), time: `${time(row.startAt)} - ${time(row.endAt)}`,
   }));
-  if (!verified) return occupied;
-  const [holds, calendars] = await Promise.all([
-    prisma.checkout.findMany({ where: { status: "PENDING", holdUntil: { gt: new Date() },
-      doctor: eligibleDoctor() },
-      select: { doctorId: true, patientId: true, startAt: true, endAt: true } }),
-    loadedCalendars ?? prisma.doctor.findMany({ where: eligibleDoctor(),
-      select: { id: true, breakHours: true, closedDates: true } }),
-  ]);
-  for (const hold of holds) {
-    if (hold.doctorId && hold.startAt && hold.endAt) occupied.push({
-      doctorId: hold.doctorId, status: "held", ownBooking: hold.patientId === patientId,
-      date: date(hold.startAt), time: time(hold.startAt) + " - " + time(hold.endAt),
-    });
-  }
-  // Expand only the clinician's occupied range. This is not an additional patient booking.
-  const rest = new Set(calendars.filter(c => c.breakHours).map(c => c.id));
-  for (const row of [...slots, ...holds]) {
-    if (!row.doctorId || !rest.has(row.doctorId) || !row.startAt || !row.endAt) continue;
-    occupied.push({doctorId:row.doctorId, status:"closed", ownBooking:false, date:date(row.startAt),
-      time:time(new Date(+row.startAt - 3600000)) + " - " + time(new Date(+row.endAt + 3600000))});
-  }
-  const today = toEnglishDigits(date(clinicNow()));
-  for (const calendar of calendars) {
-    if (Array.isArray(calendar.closedDates)) for (const day of calendar.closedDates) {
-      if (typeof day === "string" && day >= today) occupied.push({
-        doctorId: calendar.id, status: "closed", ownBooking: false, date: day, time: "00:00 - 24:00",
-      });
-    }
-  }
   return occupied;
 }
 
-async function appointmentRows(actor: Actor): Promise<Appointment[]> {
-  const where = owner(actor);
-  const orderBy = { id: "desc" as const };
-  if (actor.role === "DOCTOR") {
-    return prisma.appointment.findMany({ where, orderBy, include: appointmentInclude });
-  }
-  // Never fetch private clinician notes or payment tracking for a patient workspace.
-  const rows = await prisma.appointment.findMany({ where, orderBy, include: {
-    doctor: appointmentInclude.doctor, patient: appointmentInclude.patient, exercises: true,
-    review: appointmentInclude.review,
-  } });
-  return rows.map(row => ({ ...row, sessionNote: null, transactions: [] }));
-}
+const limit=40;
+const pageInput=z.strictObject({section:z.enum(["appointments","notifications","patients","doctors","exercises"]),
+  before:z.coerce.number().int().positive().max(2147483647).optional(),q:z.string().trim().max(75).optional(),
+  from:z.iso.date().optional(),until:z.iso.date().optional()});
+const nextId=(rows:{id:number}[])=>rows.length>limit?rows[limit-1]!.id:null;
 
-export async function getWorkspace(actor: Actor, verified = false) {
-  verified ||= actor.verified === true;
-  const [appointments, doctors, settings, notifications] = await Promise.all([
-    appointmentRows(actor),
-    doctorsView(verified, actor.role === "DOCTOR" ? actor.profileId : undefined),
-    prisma.userSettings.findUnique({ where: { userId: actor.userId } }),
-    prisma.notification.findMany({ where: { userId: actor.userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] }),
+export async function noticePage(actor:Actor,before?:number){
+  const {noticeVersion,unread,serverNow}=await summary(actor);
+  const rows=await prisma.notification.findMany({where:{userId:actor.userId,id:{lt:before}},orderBy:{id:"desc"},take:limit+1});
+  const extra=!before&&unread>0&&rows.slice(0,limit).filter(r=>!r.readAt).length<Math.min(unread,5)?await prisma.notification.findMany({where:{userId:actor.userId,readAt:null,id:{lt:rows[limit-1]?.id}},orderBy:{id:"desc"},take:5}):[];
+  return {noticeVersion,unread,serverNow,noticeCursor:nextId(rows),
+    notifications:[...rows.slice(0,limit),...extra].map(row=>({
+      id:row.id,recipientId:String(actor.userId),appointmentId:row.appointmentId,
+      title:row.legacyType==="CONFIRMED"?"اطلاع‌رسانی بایگانی‌شده":row.title,
+      message:row.legacyType==="CONFIRMED"?"این اطلاع‌رسانی مربوط به فرایند قدیمی رزرو است.":row.message,
+      type:row.type.toLowerCase(),action:row.legacyType==="CONFIRMED"?null:row.action,isRead:!!row.readAt,
+      createdAt:row.createdAt.valueOf(),time:date(clinicNow(row.createdAt))
+    }))};
+}
+async function people(actor:Actor,before?:number,q?:string){
+  if(actor.role!=="DOCTOR")throw new Failure(403,"FORBIDDEN","دسترسی مجاز نیست.");
+  const rows=await prisma.patient.findMany({where:{...relatedPatient(actor.profileId),id:{lt:before},fullName:{contains:q}},
+    take:limit+1,orderBy:{id:"desc"},select:{id:true,fullName:true,status:true}});
+  return {peopleCursor:nextId(rows),patients:rows.slice(0,limit).map(row=>({id:row.id,name:row.fullName,status:row.status.toLowerCase()}))};
+}
+async function visits(actor:Actor,options?:z.infer<typeof pageInput>){
+  const doctor=actor.role==="DOCTOR";
+  const where:Prisma.AppointmentWhereInput={...owner(actor),id:{lt:options?.before},
+    ...(options?.q && (doctor?{patient:{fullName:{contains:options.q}}}:{doctor:{fullName:{contains:options.q}}})),
+    startAt:{gte:options?.from?new Date(options.from):undefined,lt:options?.until?new Date(+new Date(options.until)+86400000):undefined}};
+  const [recent,upcoming,exercises]=await Promise.all([
+    options?.section==="exercises"?[]:prisma.appointment.findMany({where,orderBy:{id:"desc"},take:limit+1,select:{id:true}}),
+    options?[]:prisma.appointment.findMany({where:{...owner(actor),status:"CONFIRMED",endAt:{gt:clinicNow()}},
+      orderBy:[{startAt:"asc"},{id:"asc"}],take:20,select:{id:true}}),
+    options&&options.section!=="exercises"?[]:prisma.exercise.findMany({where:{appointment:owner(actor),id:{lt:options?.before}},take:limit+1,
+      orderBy:{id:"desc"},select:{id:true,appointmentId:true}})
   ]);
-  const available = new Set(doctors.map(d=>d.id));
-  const hidden = actor.role==="PATIENT" && verified && appointments.some(a=>!available.has(a.doctorId)) ? await prisma.doctor.findMany({
-    where:{...eligibleDoctor(false),id:{in:appointments.filter(a=>!available.has(a.doctorId)).map(a=>a.doctorId)}},select:{id:true}
-  }):[];
-  hidden.forEach(d=>available.add(d.id));
-  const shared = {
-    appointments: appointments.map(row=>{
-      const interrupted=verified && !available.has(row.doctorId);
-      return {...appointmentView(interrupted ? {...row,meetingLink:null}:row,actor),
-        ...(interrupted && row.status==="CONFIRMED" && row.endAt>clinicNow() && {needsContinuity:true})};
-    }),
-    simulatedPayment: !verified || process.env.PAYMENT_PROVIDER === "sandbox",
-    notifications: notifications.map((row) => ({
-      id: row.id, recipientId: String(actor.userId), appointmentId: row.appointmentId,
-      title: row.legacyType === "CONFIRMED" ? "اطلاع‌رسانی بایگانی‌شده" : row.title,
-      message: row.legacyType === "CONFIRMED" ? "این اطلاع‌رسانی مربوط به فرایند قدیمی رزرو است." : row.message,
-      type: row.type.toLowerCase(), action: row.legacyType === "CONFIRMED" ? null : row.action, isRead: !!row.readAt,
-      createdAt: row.createdAt.valueOf(), time: date(row.createdAt),
-    })),
-  };
-  if (actor.role === "DOCTOR") {
-    const patients = await prisma.patient.findMany({
-      where: relatedPatient(actor.profileId), select:{id:true,fullName:true,status:true},
-    });
+  const ids=[...recent.slice(0,limit).map(r=>r.id),...upcoming.map(r=>r.id),...exercises.slice(0,limit).map(r=>r.appointmentId)];
+  const scope={...owner(actor),id:{in:ids}};
+  const orderBy={id:"desc" as const};
+  const selected={where:{id:{in:exercises.slice(0,limit).map(r=>r.id)}},orderBy};
+  const rows:Appointment[]=doctor ? await prisma.appointment.findMany({where:scope,orderBy,include:{...appointmentInclude,exercises:selected}}):
+    (await prisma.appointment.findMany({where:scope,orderBy,include:{doctor:appointmentInclude.doctor,patient:appointmentInclude.patient,
+      exercises:selected,review:appointmentInclude.review}})).map(row=>({...row,sessionNote:null,transactions:[]}));
+  return {rows,visitCursor:nextId(recent),exerciseCursor:nextId(exercises)};
+}
+export async function historyPage(actor:Actor,input:unknown){
+  const page=pageInput.parse(input);
+  if(page.section==="notifications")return noticePage(actor,page.before);
+  if(page.section==="patients")return people(actor,page.before,page.q);
+  if(page.section==="doctors"){
+    if(actor.role!=="PATIENT")throw new Failure(403,"FORBIDDEN","دسترسی مجاز نیست.");
+    const doctors=await doctorsView(true,undefined,page.before);
+    return {doctors,doctorCursor:doctors.length===30?doctors.at(-1)?.id:null};
+  }
+  const {rows,visitCursor,exerciseCursor}=await visits(actor,page);
+  const available=await prisma.doctor.findMany({where:{...eligibleDoctor(false),id:{in:rows.map(r=>r.doctorId)}},select:{id:true}});
+  const appointments=project(rows,actor,new Set(available.map(d=>d.id)),true);
+  return {appointments,...(page.section==="appointments"?{visitCursor}:{exerciseCursor}),
+    ...(actor.role==="PATIENT"&&{exerciseGroups:rows.filter(r=>r.exercises.length).map(row=>({appointmentId:row.id,patientId:row.patientId,exercises:row.exercises.map(exerciseView)}))})};
+}
+function project(appointments:Appointment[],actor:Actor,available:Set<number>,verified:boolean){
+  return appointments.map(row=>{
+    const interrupted=verified&&!available.has(row.doctorId);
+    return {...appointmentView(interrupted?{...row,meetingLink:null}:row,actor),
+      ...(interrupted&&row.status==="CONFIRMED"&&row.endAt>clinicNow()&&{needsContinuity:true})};
+  });
+}
+export async function getWorkspace(actor:Actor,verified=false){
+  verified ||= actor.verified===true;
+  const stamp=await summary(actor);
+  const [{rows:appointments,visitCursor,exerciseCursor},doctors,settings,notice]=await Promise.all([
+    visits(actor),doctorsView(verified,actor.role==="DOCTOR"?actor.profileId:undefined),
+    prisma.userSettings.findUnique({where:{userId:actor.userId}}),noticePage(actor)
+  ]);
+  const available=new Set(doctors.map(d=>d.id));
+  if(verified && actor.role==="PATIENT"){
+    const hidden=appointments.filter(a=>!available.has(a.doctorId)).map(a=>a.doctorId);
+    if(hidden.length)(await prisma.doctor.findMany({where:{...eligibleDoctor(false),id:{in:hidden}},select:{id:true}})).forEach(d=>available.add(d.id));
+  }
+  const shared={...stamp,...notice,visitCursor,exerciseCursor,
+    appointments:project(appointments,actor,available,verified),
+    simulatedPayment:!verified||process.env.PAYMENT_PROVIDER==="sandbox"};
+  if(actor.role==="DOCTOR"){
     return {
-      ...shared,
+      ...shared,...await people(actor),
       profile: { ...doctors.find(({ id }) => id === actor.profileId), ...await prisma.doctor.findUniqueOrThrow({ where: { id: actor.profileId }, select: { bio: true } }) },
-      patients: patients.map(row=>({id:row.id,name:row.fullName,status:row.status.toLowerCase()})),
+
       preferences: { notificationsEnabled: settings?.notificationsEnabled ?? true, darkMode: settings?.darkMode ?? false },
     };
   }
@@ -163,7 +178,7 @@ export async function getWorkspace(actor: Actor, verified = false) {
     prisma.patient.findUniqueOrThrow({ where: { id: actor.profileId }, include: { user: { select: { phone: true } }, medications: { orderBy: { id: "desc" }, select: { id: true, name: true, dosage: true,
       frequency: true, startDate: true, endDate: true, isActive: true, courseCompleted: true,
       doctor: { select: { fullName: true } } } } } }),
-    getBookingSlots(actor.profileId, verified, doctors),
+    verified?[]:getBookingSlots(actor.profileId),
     verified ? prisma.checkout.findMany({ where: { patientId: actor.profileId }, orderBy: { createdAt: "desc" }, take: 50,
       select: { amount: true, status: true, createdAt: true, startAt: true } }) : [],
   ]);
@@ -173,7 +188,11 @@ export async function getWorkspace(actor: Actor, verified = false) {
   const now = clinicNow();
   const next = appointments.filter(row => row.status === "CONFIRMED" && row.startAt > now)
     .sort((a, b) => +a.startAt - +b.startAt)[0];
-  const allExercises = exerciseGroups.flatMap(({ exercises }) => exercises);
+  const [totalSessions,totalExercises,completedExercises]=await Promise.all([
+    prisma.appointment.count({where:{patientId:actor.profileId,status:"COMPLETED"}}),
+    prisma.exercise.count({where:{appointment:owner(actor)}}),
+    prisma.exercise.count({where:{appointment:owner(actor),completed:true}})
+  ]);
   const details = object(patient.profileDetails);
   const medical = object(details.medicalInfo);
   const medicalInfo = Object.fromEntries(["diagnosis","treatmentPlan","allergies","specialNotes"]
@@ -182,7 +201,7 @@ export async function getWorkspace(actor: Actor, verified = false) {
   const display = displaySettings.safeParse(settings?.displaySettings);
   const relatedDoctorIds = new Set(appointments.map(({ doctorId }) => doctorId));
   return {
-    ...shared, doctors, exerciseGroups,
+    ...shared, doctors, exerciseGroups,doctorCursor:doctors.length===30?doctors.at(-1)?.id:null,
     bookingSlots: slots,
     payments: payments.map(p => ({ amount: p.amount, status: p.status, date: date(p.startAt), time: p.startAt ? time(p.startAt) : "", createdAt: p.createdAt.toISOString() })),
     profile: {
@@ -194,8 +213,7 @@ export async function getWorkspace(actor: Actor, verified = false) {
         education: details.education ?? "", emergencyContact: patient.emergencyContact ?? "",
         emergencyRelation: patient.emergencyRelation ?? "",
       },
-      userStats: { upcomingAppointment: next ? date(next.startAt) : "—", joinDate: date(patient.joinDate), totalSessions: appointments.filter(({ status }) => status === "COMPLETED").length,
-        completedExercises: allExercises.filter(({ completed }) => completed).length, totalExercises: allExercises.length },
+      userStats: { upcomingAppointment: next ? date(next.startAt) : "—", joinDate: date(patient.joinDate), totalSessions,completedExercises,totalExercises },
       medicationHistory: patient.medications.map(m => ({
         id: m.id, name: m.name, dosage: m.dosage, frequency: m.frequency, prescribedBy: m.doctor.fullName,
         startDate: date(m.startDate), endDate: date(m.endDate),

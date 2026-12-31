@@ -44,11 +44,11 @@ export function appointmentCommands(current, update) {
       changes.push(command("note", { appointmentId, version:row.sessionNotes.version ?? 0, content: row.sessionNotes.summary }));
     }
     if (row.isPaid !== previous.isPaid) changes.push(command("payment", { appointmentId, paid: row.isPaid }));
-    if (row.review && !previous.hasReview) changes.push(command("review", { ...row.review, appointmentId }));
+    if (row.review && !previous.hasReview) changes.push(command("review", { rating:row.review.rating,comment:row.review.comment,textConsentVersion:row.review.textConsentVersion,appointmentId }));
     if (row.exercises !== previous.exercises) {
       const oldExercises = new Map(previous.exercises.map((exercise) => [exercise.id, exercise]));
       for (const exercise of row.exercises) {
-        if (exercise !== oldExercises.get(exercise.id)) changes.push(command("exercise", { ...exercise, appointmentId }));
+        if (exercise !== oldExercises.get(exercise.id)) changes.push(command("exercise", Object.fromEntries(Object.entries({ ...exercise, appointmentId }).filter(([key])=>["appointmentId","id","version","type","priority","title","category","icon","description","dueDate","instructions"].includes(key)))));
         oldExercises.delete(exercise.id);
       }
       for (const id of oldExercises.keys()) changes.push(command("exercise-delete", { appointmentId, id, version:row.deleteVersion ?? oldExercises.get(id).version ?? 0 }));

@@ -1,3 +1,5 @@
+import {useContext} from "react";
+import {PanelPages} from "../../services/panelPages";
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { FiArrowLeft, FiBell } from "react-icons/fi";
@@ -22,6 +24,8 @@ function NotificationDropdown({ notifications, onMarkAsRead, onMarkAllAsRead, on
     };
   }, [isOpen]);
 
+  const pages=useContext(PanelPages);
+  const total=pages?.data.unread;
   const unread = notifications.filter(n => !n.isRead);
   return (
     <div className={styles.wrapper} ref={dropdownRef} onKeyDown={event => {
@@ -33,14 +37,14 @@ function NotificationDropdown({ notifications, onMarkAsRead, onMarkAllAsRead, on
       <button ref={trigger} aria-label="اعلان‌ها" aria-expanded={isOpen}
         className={styles.bell} onClick={() => setIsOpen(!isOpen)}>
         <FiBell />
-        {unread.length > 0 && <span>{fa(unread.length)}</span>}
+        {(total??unread.length) > 0 && <span>{fa(total??unread.length)}</span>}
       </button>
       {isOpen && (
         <section className={styles.menu} aria-label="اعلان‌های تازه">
           <div className={styles.header}>
             <strong>اعلان‌ها</strong>
-            {unread.length > 0 &&
-              <button onClick={onMarkAllAsRead}>خواندن همه</button>}
+            {(total??unread.length)>0 &&
+              <button onClick={pages?.readAll??onMarkAllAsRead}>خواندن همه</button>}
           </div>
           <div className={styles.list}>
             {unread.length ? unread.slice(0, 5).map(item => (

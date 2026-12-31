@@ -1,3 +1,4 @@
+import HistoryTools from "./HistoryTools";
 import { useState } from "react";
 import PropTypes from "prop-types";
 import moment from "moment-jalaali";
@@ -62,7 +63,7 @@ export default function DashboardLayout({
             </button>
           </div>
         </header>
-        <div className={styles.contentArea}>{children}</div>
+        <div className={styles.contentArea}><HistoryTools key={window.location.search}/>{children}</div>
       </main>
       {dialog && (
         <DialogOverlay label={isMore ? "گزینه‌های بیشتر" : "حساب کاربری"} className={styles.accountOverlay}

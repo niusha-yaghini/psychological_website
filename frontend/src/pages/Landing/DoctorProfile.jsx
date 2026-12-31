@@ -9,7 +9,7 @@ import PublicHeader from "./PublicHeader";
 import { dashboardPath, mediaUrl, number } from "./content";
 import { doctorPath } from "./doctorPaths";
 import { getDoctorProfile } from "../../services/landing.service";
-import { submitBooking } from "../../demo/workspace.service";
+import { submitBooking } from "../../services/workspace.service";
 import { toPersianDigits as digits } from "../../utils/digits";
 import styles from "./Landing.module.css";
 import s from "./DoctorProfile.module.css";

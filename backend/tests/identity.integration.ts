@@ -78,7 +78,10 @@ try {
   await checkSchema(true);
   const doctor = await provisionClinician(profile);
   await assert.rejects(checkSchema(true), /Development records/);
-  if (process.argv.includes("--browser")) {
+  if(process.argv.includes("--capacity")){
+    const {capacity}=await import("./capacity.js");
+    await capacity(base,origin,doctor.doctor!.id);
+  }else if (process.argv.includes("--browser")) {
     // A returning patient has a separate phone from the signup flow (OTP cooldown).
     await prisma.user.create({ data: { phone: "9001234572", role: "PATIENT", isVerified: true,
       settings: { create: {} }, patient: { create: { fullName: "مراجع بازگشتی آزمایشی" } } } });
@@ -270,7 +273,21 @@ try {
   assert.equal((await call("workspace", undefined, clinician)).appointments[0].status, "cancelled");
   assert.equal((await prisma.transaction.findFirstOrThrow()).status, "PAID");
   const notice = (await call("workspace", undefined, patient)).notifications[0];
-  await call("workspace", [{ kind: "notification", row: { id: notice.id, isRead: true } }], patient);
+  const beforeRead=await call("workspace/summary",undefined,patient);
+  const noticeOnly=await call("workspace", [{ kind: "notification", row: { id: notice.id, isRead: true } }], patient);
+  assert.ok(!("appointments" in noticeOnly)&&!("profile" in noticeOnly));
+  assert.notEqual(beforeRead.noticeVersion,noticeOnly.noticeVersion);
+  assert.equal(beforeRead.version,(await call("workspace/summary",undefined,patient)).version);
+  await call("workspace/history",{section:"patients"},patient,403);
+  const requestKey=randomUUID();
+  const write=async(isRead:boolean)=>fetch(base+"/api/auth/workspace",{method:"PATCH",headers:{Origin:origin,Cookie:patient.cookie,
+    "X-Account":String(patient.id),"Content-Type":"application/json","Idempotency-Key":requestKey},
+    body:JSON.stringify([{kind:"notification",row:{id:notice.id,isRead}}])});
+  const replay=await Promise.all([write(true),write(true)]);
+  assert.ok(replay.every(r=>r.status===200));
+  assert.equal((await write(false)).status,409);
+  assert.equal(await prisma.commandReceipt.count({where:{requestId:requestKey}}),1);
+  console.info("PASS notice-only response, tenant scope and idempotency");
   assert.equal((await call("workspace", undefined, patient)).notifications[0].isRead, true);
   await call("workspace", [{ kind: "patient-note", row: { patientId: user.profileId, content: "خصوصی" } }], clinician);
   assert.ok(!JSON.stringify(await call("workspace", undefined, patient)).includes("خصوصی"));
@@ -314,8 +331,9 @@ try {
     await call("checkout", pendingRequest, patient);
     await call("checkout", { ...pendingRequest, type: "changed" }, patient, 409);
     await call("checkout", { ...booking, requestId: randomUUID() }, other, 409);
-    const held = (await call("availability", undefined, other)).find((slot: {status:string}) => slot.status === "held");
-    assert.ok(held && !held.ownBooking && !("patientId" in held));
+    await call("availability",undefined,other,400);
+    const held=await call("availability?service=individual&week=0&doctor="+booking.doctorId,undefined,other);
+    assert.ok(held.availability.length<=7&&!/patientId|ownBooking|held/.test(JSON.stringify(held)));
     await call("workspace", [{kind:"schedule",row:{availableDays:[],availableTimes:[]}}],clinician,400);
     assert.equal(initiations, 2);
     bankStatus = "PAID";
@@ -410,7 +428,10 @@ try {
   }
   await call("workspace", [{ kind: "schedule", row: { availableDays: ["شنبه"], availableTimes: ["24:00"] } }], clinician, 400);
   await call("workspace", [{ kind: "schedule", row: { availableDays: ["شنبه"], availableTimes: ["10:00","11:00"] } }], clinician);
-  assert.deepEqual((await call("workspace", undefined, patient)).doctors[0].availableTimes, ["۱۰:۰۰","۱۱:۰۰"]);
+  const card=(await call("workspace",undefined,patient)).doctors[0];
+  assert.deepEqual(card.availableTimes,[]);
+  assert.deepEqual(card.closedDates,[]);
+  assert.deepEqual((await call("workspace",undefined,clinician)).profile.availableTimes,["۱۰:۰۰","۱۱:۰۰"]);
   const medication = { patientId: user.profileId, name: "آزمون", dosage: "test", frequency: "test", startDate: "1405/01/02", status: "completed" };
   await call("workspace", [{ kind: "medication", row: { ...medication, endDate: "1405/01/01" } }], clinician, 400);
   await call("workspace", [{kind:"medication",row:medication}],clinician,400);
@@ -442,7 +463,10 @@ try {
   const holiday = listed.availability[2].date;
   await call("workspace", [{ kind:"schedule", row:{ ...schedule, closedDates:["۱۵۰۰/۰۱/۰۳", holiday] } }],clinician);
   assert.ok(!(await publicDoctor()).availability.some((d: { date: string }) => d.date === holiday));
-  assert.ok((await call("availability",undefined,patient)).some((slot: {status:string}) => slot.status === "closed"));
+  for(const week of [0,1]){
+    const scoped=await call("availability?service=individual&week="+week+"&doctor="+booking.doctorId,undefined,patient);
+    assert.ok(!scoped.availability.some((d:{date:string})=>d.date===holiday));
+  }
   await call("checkout", { ...booking, requestId:randomUUID() }, patient, 400);
   await call("workspace", [{ kind:"schedule", row:{ ...schedule, closedDates:[] } }],clinician);
   await call("checkout", { ...booking, requestId:randomUUID() }, patient);
