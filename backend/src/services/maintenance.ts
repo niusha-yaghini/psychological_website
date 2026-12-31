@@ -1,3 +1,4 @@
+import { checkContinuity } from "./continuity.js";
 import {health,finishJob} from "./operationsHealth.js";
 import { prisma } from "../config/prisma.js";
 import { reconcile } from "./checkout.service.js";
@@ -16,6 +17,7 @@ export function startMaintenance() {
       await prisma.requestWindow.deleteMany({ where: { expiresAt: { lte: now } } });
       await reconcile();
       await checkWaiting();
+      await checkContinuity();
       finishJob(health.maintenance);
     } catch {
       finishJob(health.maintenance,1);

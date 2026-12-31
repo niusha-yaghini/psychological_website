@@ -8,10 +8,10 @@ import { Failure } from "../../middleware/errors.js";
 import { localFixedOtp, validateRuntime } from "../../config/runtime.js";
 import { toEnglishDigits } from "../../utils/clinicDates.js";
 
-export type Context={adminId:number;requestId:string};
+export type Context={adminId:number;requestId:string;scope?:string};
 export type Tx=Prisma.TransactionClient;
 export function record(tx:Tx,ctx:Context,action:string,entity:string,target?:number|string,reason?:string){
-  return tx.adminEvent.create({data:{...ctx,action,entity,target:target==null?null:String(target),reason}});
+  return tx.adminEvent.create({data:{adminId:ctx.adminId,requestId:ctx.requestId,action,entity,target:target==null?null:String(target),reason}});
 }
 export const denied=()=>new Failure(403,"ADMIN_ONLY","این عملیات مجاز نیست.");
 const invalid=()=>new Failure(401,"ADMIN_LOGIN","ورود معتبر نیست. اطلاعات و کد تأیید را بررسی کنید.");
@@ -40,17 +40,18 @@ export async function hashAdminPassword(value:string){
 }
 
 // Operator-only setup. The transaction never promotes an existing account.
-export async function bootstrap(input:unknown){
+export async function bootstrap(input:unknown,staff=false){
   validateRuntime(process.env);
   const db=new URL(process.env.DATABASE_URL!);
   if(!production && (!["localhost","127.0.0.1"].includes(db.hostname)||! /_(test|local|demo)(_|$)/.test(db.pathname))) throw denied();
   const data=credentials.parse(input);
   const passwordHash=await hashAdminPassword(data.password);
   return prisma.$transaction(async tx=>{
-    if(await tx.user.count({where:{role:"ADMIN"}})) throw denied();
+    const owners=await tx.user.count({where:{role:"ADMIN",adminCredential:{scope:"OWNER"}}});
+    if(staff ? !owners : await tx.user.count({where:{role:"ADMIN"}})) throw denied();
     const user=await tx.user.create({data:{phone:data.phone,role:"ADMIN",isVerified:true,
-      adminCredential:{create:{passwordHash,production}}},select:{id:true}});
-    await record(tx,{adminId:user.id,requestId:randomUUID()},"BOOTSTRAP","admin",user.id,"OPERATOR");
+      adminCredential:{create:{passwordHash,production,scope:staff?"DISABLED":"OWNER"}}},select:{id:true}});
+    await record(tx,{adminId:user.id,requestId:randomUUID()} ,staff?"STAFF_PENDING":"BOOTSTRAP","admin",user.id,"OPERATOR");
     return user.id;
   },{isolationLevel:"Serializable"});
 }
@@ -58,12 +59,13 @@ const authorized={role:"ADMIN" as const,isActive:true,isVerified:true,demoIdenti
 export async function signIn(body:unknown,verify:boolean,requestId:string,previous?:string){
   const data=(verify?login.extend({code:z.string().regex(/^\d{6}$/)}):login).parse(body);
   const user=await prisma.user.findFirst({where:{phone:data.phone,...authorized},
-    select:{id:true,adminCredential:{select:{passwordHash:true}}}});
+    select:{id:true,adminCredential:{select:{passwordHash:true,scope:true,reviewUntil:true}}}});
   const valid=await matches(data.password,user?.adminCredential?.passwordHash);
   async function failure(action:string){
     await prisma.adminEvent.create({data:{adminId:user?.id,action,entity:"admin",requestId}});
   }
-  if(!user || !valid){await failure("LOGIN_DENIED");throw invalid();}
+  if(!user || !valid || (user.adminCredential?.scope!=="OWNER" && (!user.adminCredential?.reviewUntil ||
+    user.adminCredential.scope==="DISABLED" || user.adminCredential.reviewUntil<=new Date()))){await failure("LOGIN_DENIED");throw invalid();}
   const ctx={adminId:user.id,requestId};
   if(!verify){
     try{await issueChallenge(data.phone,"admin");}
@@ -89,7 +91,8 @@ export async function identify(token:string){
   const row=await prisma.authSession.findFirst({where:{digest:hash(token),issuedRole:"ADMIN",expiresAt:{gt:new Date()},user:authorized},
     select:{userId:true,expiresAt:true}});
   if(!row) throw invalid();
-  return row;
+  const credential=await prisma.adminCredential.findUniqueOrThrow({where:{userId:row.userId},select:{scope:true,reviewUntil:true}});
+  return {...row,...credential};
 }
 export async function confirm(ctx:Context,input:unknown) {
   const credential=await prisma.adminCredential.findUnique({where:{userId:ctx.adminId,production,user:authorized}});

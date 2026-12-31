@@ -1,3 +1,5 @@
+import { assignScope } from "./access.js";
+import { decideReview } from "../reviews.service.js";
 import {z} from "zod";
 import {prisma} from "../../config/prisma.js";
 import {conflict} from "../professional.js";
@@ -48,6 +50,13 @@ async function publish(tx:Tx,ctx:Context,data:unknown){
 }
 export async function operate(tx:Tx,ctx:Context,operation:string,input:unknown) {
   switch(operation){
+    case "access": return assignScope(tx,ctx,input);
+    case "moderate":{
+      const data=z.strictObject({reviewId:id,status:z.enum(["APPROVED","REJECTED"])}).parse(input);
+      await decideReview(tx,{...data,operator:"admin-"+ctx.adminId});
+      await record(tx,ctx,data.status,"comment",data.reviewId,"MODERATION");
+      return;
+    }
     case "ledger":return postEntry(tx,ctx,input);
     case "account":{
       const {userId,updatedAt,active,reason:why}=z.strictObject({userId:id,updatedAt:z.iso.datetime(),active:z.boolean(),reason}).parse(input);

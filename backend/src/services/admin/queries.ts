@@ -49,6 +49,16 @@ export async function list(section:string,input:unknown,ctx:Context){
   const search=q?{contains:q}:undefined;
   const number=/^[1-9]\d{0,8}$/.test(q)?Number(q):-1;
   function result<T>(rows:T[]){return {page,more:rows.length>size,items:rows.slice(0,size)};}
+  if(section==="comments"){
+    await record(db,ctx,"LIST","comments");
+    return result(await db.review.findMany({...paging,where:{commentStatus:"PENDING",comment:{not:null}},
+      select:{id:true,comment:true,createdAt:true}}));
+  }
+  if(section==="access"){
+    await record(db,ctx,"LIST","access");
+    return result(await db.user.findMany({...paging,where:{role:"ADMIN",adminCredential:{isNot:null}},
+      select:{id:true,adminCredential:{select:{scope:true,reviewUntil:true}}}}));
+  }
   if(section==="patients"||section==="doctors"){
     const patient=section==="patients";
     const stateName=state && !["ACTIVE","INACTIVE"].includes(state)?z.enum(["PENDING","CORRECTION","VERIFIED","EXPIRED","SUSPENDED","REVOKED","REJECTED","MISSING"]).parse(state):null;
@@ -126,6 +136,13 @@ export async function detail(ctx:Context,key:string){
       doctor:{select:{id:true,fullName:true,specialty:true,pricePerHour:true,bio:true,experienceYears:true,
         availableDays:true,availableTimes:true,closedDates:true,averageRating:true,ratingCount:true,
         application:{include:{evidence:{select:{createdAt:true}},reviews:{orderBy:{id:"desc"},take:20}}}}}}});
+  if(ctx.scope==="LICENSE"){
+    if(!user.doctor) throw denied();
+    await record(db,ctx,"DETAIL","doctor",userId,"LICENSE_REVIEW");
+    return {user:{doctor:{application:user.doctor.application,fullName:user.doctor.fullName,specialty:user.doctor.specialty,
+      pricePerHour:user.doctor.pricePerHour}},state:user.doctor.application?stateOf(user.doctor.application):null,
+      evidenceEnabled:evidenceEnabled(),licenseOnly:true};
+  }
   const where=user.role==="PATIENT"?{patientId:user.patient?.id??-1}:{doctorId:user.doctor?.id??-1};
   const [appointments,paid,earned,history]=await Promise.all([
     db.appointment.groupBy({by:["status"],where,_count:true}),

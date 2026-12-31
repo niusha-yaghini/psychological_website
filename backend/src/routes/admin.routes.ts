@@ -1,3 +1,4 @@
+import { authorize, permissions } from "../services/admin/access.js";
 import { list, overview, detail } from "../services/admin/queries.js";
 import { configuration, operate } from "../services/admin/operations.js";
 import { Router } from "express";
@@ -25,9 +26,9 @@ adminRoutes.use(async(req,res,next)=>{
     return;
   }
   const session=await identify(previous??"");
-  if(req.method==="GET" && req.path==="/session"){res.json({success:true,data:session});return;}
+  if(req.method==="GET" && req.path==="/session"){res.json({success:true,data:{...session,pages:permissions(session.scope,session.reviewUntil)?.pages}});return;}
   if(req.get("X-Account")!==String(session.userId)) throw denied();
-  const ctx:Context={adminId:session.userId,requestId};
+  const ctx:Context={adminId:session.userId,requestId,scope:session.scope};
   res.locals.ctx=ctx;
   if(write && req.path==="/logout"){
     await prisma.$transaction(async tx=>{
@@ -36,6 +37,7 @@ adminRoutes.use(async(req,res,next)=>{
     });
     res.clearCookie(name,options).json({success:true});return;
   }
+  authorize(session.scope,session.reviewUntil,req.method,req.path);
   if(write){
     await enforceRequestLimit(req.ip??"unknown","/admin/write");
     const {password,data}=z.strictObject({password:z.string(),data:z.unknown()}).parse(req.body);

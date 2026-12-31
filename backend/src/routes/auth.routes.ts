@@ -1,3 +1,4 @@
+import { readChart } from "../services/workspace/chart.js";
 import { comments, postComment, removeComment } from "../services/content.service.js";
 import { readApplication, correctApplication } from "../services/professional.js";
 import { Router } from "express";
@@ -83,6 +84,9 @@ authRoutes.get("/availability", async (_req, res) => {
   const actor = res.locals.actor;
   if (actor.role !== "PATIENT") throw forbidden();
   res.json({ success: true, data: await getBookingSlots(actor.profileId, true) });
+});
+authRoutes.post("/chart", async (req,res)=>{
+  res.set("Cache-Control","no-store").json({success:true,data:await readChart(res.locals.actor,req.body)});
 });
 authRoutes.get("/workspace", async (_req, res) => {
   res.json({ success: true, data: await getWorkspace(res.locals.actor, true) });

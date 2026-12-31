@@ -256,7 +256,35 @@ model Appointment {
 // SESSION NOTES
 // ==========================================
 
+model ClinicalRevision {
+  id Int @id @default(autoincrement())
+  doctorId Int
+  patientId Int
+  authorId Int
+  subject String @db.VarChar(80)
+  version Int
+  action String @db.VarChar(24)
+  snapshot Json
+  createdAt DateTime @default(now())
+  @@unique([doctorId,patientId,subject,version])
+}
+
+model ChartAccess {
+  id Int @id @default(autoincrement())
+  doctorId Int
+  patientId Int
+  userId Int
+  createdAt DateTime @default(now())
+  @@index([patientId,createdAt])
+}
+
+model ClinicSignal {
+  key String @id @db.VarChar(100)
+  createdAt DateTime @default(now())
+}
+
 model SessionNote {
+  version Int @default(0)
   id            Int @id @default(autoincrement())
   appointmentId Int @unique
   doctorId      Int
@@ -277,6 +305,10 @@ model SessionNote {
 // ==========================================
 
 model Exercise {
+  version Int @default(0)
+  difficult Boolean @default(false)
+  feedback String? @db.VarChar(500)
+  reviewed Boolean @default(false)
   id            Int @id @default(autoincrement())
   appointmentId Int
   assignedById  Int
@@ -556,6 +588,7 @@ model Workshop {
 // ==========================================
 
 model Podcast {
+  mediaLicense String? @db.VarChar(200)
   id Int @id @default(autoincrement())
 
   title       String  @db.VarChar(200)
@@ -781,6 +814,8 @@ model ProfessionalReview {
 }
 
 model AdminCredential {
+  scope String @default("OWNER") @db.VarChar(20)
+  reviewUntil DateTime?
   userId Int @id
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
   passwordHash String @db.VarChar(200)

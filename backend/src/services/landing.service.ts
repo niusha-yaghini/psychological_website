@@ -46,7 +46,7 @@ export async function getLandingData() {
       }),
 
       prisma.podcast.findMany({
-        select: {id:true, title:true, description:true, publishedAt:true, durationSeconds:true, audioUrl:true, coverImage:true, episodeNumber:true},
+        select: {id:true, title:true, description:true, publishedAt:true, durationSeconds:true, audioUrl:true, mediaLicense:true, coverImage:true, episodeNumber:true},
         where: { publishedAt: { lte: now } },
         orderBy: {
           publishedAt: "desc",
@@ -95,7 +95,9 @@ export async function getLandingData() {
       description: podcast.description,
       date: podcast.publishedAt.toISOString(),
       duration: formatDuration(podcast.durationSeconds),
-      audioUrl: podcast.audioUrl,
+      audioUrl: (podcast.mediaLicense?.trim() || process.env.NODE_ENV !== "production") &&
+        /^(?:\/(?!\/)|https:\/\/)[^\\\s]+$/i.test(podcast.audioUrl ?? "") ? podcast.audioUrl : null,
+      mediaLicense: podcast.mediaLicense,
       coverImage: podcast.coverImage,
       episodes: podcast.episodeNumber,
       isLatest: index === 0,

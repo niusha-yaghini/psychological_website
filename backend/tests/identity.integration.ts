@@ -352,8 +352,12 @@ try {
     assert.equal((await call("workspace",undefined,patient)).appointments[0].reviewStatus,"APPROVED");
     await call("workspace", [{ kind: "exercise", row: { appointmentId: id, title: "آزمون", type: "daily", priority: "medium" } }], clinician);
     const exercise = (await call("workspace", undefined, patient)).exerciseGroups[0].exercises[0];
-    await call("workspace", [{ kind: "exercise-progress", row: { appointmentId: id, id: exercise.id, completed: true } }], patient);
-    assert.equal((await call("workspace", undefined, clinician)).appointments[0].exercises[0].completed, true);
+    await call("workspace", [{ kind: "exercise-progress", row: { appointmentId: id, id: exercise.id, completed: true, difficult:true,feedback:"تست" } }], patient);
+    const response=(await call("workspace", undefined, clinician)).appointments[0].exercises[0];
+    assert.equal(response.completed,true);
+    assert.equal(response.feedback,"تست");
+    await call("workspace",[{kind:"exercise-delete",row:{appointmentId:id,id:exercise.id,version:0}}],clinician,409);
+    await call("workspace",[{kind:"exercise-review",row:{appointmentId:id,id:exercise.id,version:response.version}}],clinician);
     reusedReference = (await prisma.checkout.findFirstOrThrow({ where: { provider: "https", status: "PAID" } })).reference!;
     const duplicate = { ...booking, requestId: randomUUID() };
     await call("checkout", duplicate, patient, 409);
@@ -391,20 +395,29 @@ try {
   assert.deepEqual((await call("workspace", undefined, patient)).doctors[0].availableTimes, ["۱۰:۰۰","۱۱:۰۰"]);
   const medication = { patientId: user.profileId, name: "آزمون", dosage: "test", frequency: "test", startDate: "1405/01/02", status: "completed" };
   await call("workspace", [{ kind: "medication", row: { ...medication, endDate: "1405/01/01" } }], clinician, 400);
-  await call("workspace", [{ kind: "medication", row: medication }], clinician);
-  assert.equal((await call("workspace", undefined, clinician)).patients[0].medications[0].status, "completed");
-
-  await call("workspace", [{ kind: "medication", row: { ...medication, startDate: "1400/01/01", status: "active", notes: "doctor only" } }], clinician);
-  const history = (await call("workspace", undefined, patient)).profile.medicationHistory;
-  assert.equal(history.length, 2);
-  assert.equal(history[0].dosage, "test");
+  await call("workspace", [{kind:"medication",row:medication}],clinician,400);
+  const savedMed=await prisma.medication.create({data:{patientId:user.profileId,doctorId:booking.doctorId,name:"test",dosage:"test",
+    frequency:"test",startDate:new Date(0),notes:"private"}});
+  const history=(await call("workspace",undefined,patient)).profile.medicationHistory;
+  assert.equal(history.length,1);
   assert.ok(!("notes" in history[0]));
-  assert.equal((await call("workspace", undefined, other)).profile.medicationHistory.length, 0);
-  const stop = [{ kind: "medication-status", row: { id: history[0].id, patientId: user.profileId, status: "stopped" } }];
-  await call("workspace", stop, patient, 400);
-  await call("workspace", stop, clinician);
-  await call("workspace", stop, clinician, 400);
-  assert.equal((await call("workspace", undefined, patient)).profile.medicationHistory[0].status, "stopped");
+  assert.equal((await call("workspace",undefined,other)).profile.medicationHistory.length,0);
+  const stop=[{kind:"medication-status",row:{id:savedMed.id,patientId:user.profileId,status:"stopped"}}];
+  await call("workspace",stop,patient,400);
+  await call("workspace",stop,clinician,400);
+  const chart={patientId:user.profileId};
+  await call("chart",chart,patient,403);
+  await call("chart",{patientId:noRelation},clinician,403);
+  assert.equal((await call("chart",chart,clinician)).medications[0].id,savedMed.id);
+  assert.equal(await prisma.chartAccess.count(),1);
+  const before=(await call("workspace",undefined,patient)).profile.formData;
+  const report={...before,reportedMedications:"self-report",shareMedicationReport:false};
+  await call("workspace",[{kind:"profile",row:report}],patient);
+  assert.equal((await call("chart",chart,clinician)).reportedMedications,"");
+  await call("workspace",[{kind:"profile",row:{...report,shareMedicationReport:true}}],patient);
+  assert.equal((await call("chart",chart,clinician)).reportedMedications,"self-report");
+  assert.ok(!JSON.stringify(await call("workspace",undefined,clinician)).includes("self-report"));
+  await call("workspace",[{kind:"patient-note",row:{...chart,version:0,content:"stale"}}],clinician,409);
 
   const schedule = { availableDays: ["شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه"], availableTimes:["10:00","11:00"] };
   await call("workspace", [{ kind:"schedule", row:{ ...schedule, closedDates:["۱۵۰۰/۱۳/۰۳"] } }],clinician,400);
@@ -551,14 +564,15 @@ try {
   const related = await call("workspace",undefined,unrelated);
   // Explicitly document the historical relationship policy and the stricter note boundary.
   assert.equal(related.patients.length,1);
-  assert.equal(related.patients[0].doctorNotes,"");
+  assert.deepEqual(Object.keys(related.patients[0]).sort(),["id","name","status"]);
+  assert.equal((await call("chart",chart,unrelated)).doctorNotes,"");
   assert.ok(!JSON.stringify(related).includes("خصوصی"));
   assert.ok(related.appointments.every((a:{id:number})=>a.id!==appointmentId));
   await call("workspace", [{kind:"note",row:{appointmentId,content:"test"}}], unrelated, 400);
   await call("workspace", [{kind:"patient-note",row:{patientId:user.profileId,content:"second-only"}}], unrelated);
   const originalDoctor=await call("workspace",undefined,clinician);
   assert.ok(!JSON.stringify(originalDoctor).includes("second-only"));
-  assert.ok(originalDoctor.patients.some((p:{doctorNotes:string})=>p.doctorNotes==="خصوصی"));
+  assert.equal((await call("chart",chart,clinician)).doctorNotes,"خصوصی");
   console.info("PASS historical access boundary and private notes for two clinicians sharing a patient");
   console.info("PASS concurrent OTP issuance, clinician separation, projections, production data guard");
   }

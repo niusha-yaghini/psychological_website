@@ -183,7 +183,36 @@ export async function professionalSuite(base:string,codes:Map<string,string>,bro
   await action("account",{userId:patient.id,updatedAt:blocked.user.updatedAt,active:true,reason:"SUPPORT"});
   assert.equal(await prisma.transaction.count(),1);
   assert.equal(await prisma.appointment.count(),1);
+  const {checkContinuity}=await import("../src/services/continuity.js");
+  const tomorrow=new Date(Date.now()+86400000);
+  await prisma.professionalApplication.update({where:{doctorId},data:{state:"VERIFIED",visible:false,validUntil:tomorrow}});
+  await checkContinuity();
+  assert.equal(await prisma.clinicSignal.count({where:{key:{startsWith:"renew:"}}}),1);
+  const visit=await prisma.appointment.create({data:{patientId:person.user.patient.id,doctorId,status:"CONFIRMED",
+    type:"synthetic",durationMinutes:60,startAt:tomorrow,endAt:new Date(+tomorrow+3600000),price:120000,
+    transactions:{create:{amount:120000,status:"PAID",method:"ONLINE",paidAt:new Date()}}}});
+  await prisma.professionalApplication.update({where:{doctorId},data:{validUntil:new Date(0)}});
+  await Promise.all([checkContinuity(),checkContinuity()]);
+  assert.equal(await prisma.supportCase.count({where:{appointmentId:visit.id,category:"CONTINUITY"}}),1);
   console.info("PASS empty overview, last administrator protection, immutable questions, minimized lists, finance, support, notices and patient status");
+  await bootstrap({phone:"9000000087",password},true);
+  const pending=await prisma.user.findUniqueOrThrow({where:{phone:"9000000087"}});
+  await api("admin/challenge",{phone:"9000000087",password},undefined,401);
+  await api("admin/action/access",{password,data:{userId:pending.id,scope:"SUPPORT"}},manager);
+  assert.equal((await prisma.adminCredential.findUniqueOrThrow({where:{userId:pending.id}})).scope,"SUPPORT");
+  const scope=async (scope:string,reviewUntil=new Date(Date.now()+60000))=>prisma.adminCredential.update({where:{userId:manager.id},data:{scope,reviewUntil}});
+  await scope("SUPPORT");
+  await api("admin/list/support",undefined,manager);
+  for(const path of ["admin/overview","admin/list/orders","admin/list/doctors","admin/account/1","admin/list/access"]) await api(path,undefined,manager,403);
+  await api("admin/evidence",{},manager,403);
+  await scope("FINANCE");
+  await api("admin/list/orders",undefined,manager);
+  await api("admin/list/support",undefined,manager,403);
+  await scope("MODERATOR");
+  await api("admin/list/comments",undefined,manager);
+  await scope("LICENSE",new Date(0));
+  await api("admin/list/doctors",undefined,manager,403);
+  await scope("OWNER");
   const events=await prisma.adminEvent.findMany();
   assert.ok(events.some(e=>e.action==="READ_EVIDENCE"));
   assert.ok(!JSON.stringify(events).includes("internal-only"));

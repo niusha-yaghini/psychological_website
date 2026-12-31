@@ -8,8 +8,10 @@ try {
   let raw="";
   process.stdin.setEncoding("utf8");
   for await (const chunk of process.stdin){raw+=chunk;if(raw.length>2048) throw new Error("Invalid input");}
-  await bootstrap(JSON.parse(raw.replace(/^\uFEFF/,"")));
-  console.info("Initial administrator created. Sign in using both factors.");
+  const staff=process.argv[4]==="--staff";
+  if(process.argv[4] && !staff) throw new Error("Invalid mode");
+  await bootstrap(JSON.parse(raw.replace(/^\uFEFF/,"")),staff);
+  console.info(staff?"Disabled staff account created. Assign a scoped role from Access.":"Initial administrator created. Sign in using both factors.");
 } catch {
   console.error("Setup denied. Check target, mode, private input and whether an administrator already exists.");
   process.exitCode=1;

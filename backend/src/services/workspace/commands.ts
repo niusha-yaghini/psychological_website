@@ -1,3 +1,4 @@
+import { checkVersion, revise } from "./chart.js";
 import { createHash } from "node:crypto";
 import { eligibleDoctor } from "../professional.js";
 import { z } from "zod";
@@ -92,6 +93,7 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
         gender: z.string().optional(), birthDate: z.string().optional(), address: z.string().optional(),
         emergencyContact: z.string().optional(), emergencyRelation: z.string().optional(),
         occupation: z.string().optional(), education: z.string().optional(),
+        reportedMedications:z.string().max(500).optional(),shareMedicationReport:z.boolean().optional(),
       }).parse(row);
     }
     if (row.email) z.email().max(191).parse(row.email);
@@ -106,53 +108,24 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
       fullName, email: optional(row.email ?? patient.email, 191), gender: optional(row.gender ?? patient.gender, 30),
       birthDate, address: optional(row.address ?? patient.address, 10000), emergencyContact: optional(row.emergencyContact ?? patient.emergencyContact, 20),
       emergencyRelation: optional(row.emergencyRelation ?? patient.emergencyRelation, 100),
-      profileDetails: { ...prior, ...(row.phone !== undefined && { contact: optional(row.phone, 20) }),
+      profileDetails: { ...prior,
+        ...(row.reportedMedications !== undefined && {reportedMedications:optional(row.reportedMedications,500),
+          shareMedicationReport:row.shareMedicationReport === true}),
+        ...(row.phone !== undefined && { contact: optional(row.phone, 20) }),
         ...(row.occupation !== undefined && { occupation: optional(row.occupation) }),
         ...(row.education !== undefined && { education: optional(row.education) }) },
     } });
     return;
   }
 
-  if (kind === "medication-status" && doctor) {
-    const input = z.strictObject({ id: z.number().int().positive().max(2147483647), patientId: z.number().int().positive().max(2147483647),
-      status: z.enum(["completed", "stopped"]) }).parse(row);
-    const item = await tx.medication.findFirst({ where: { id: input.id, patientId: input.patientId,
-      doctorId: actor.profileId, patient: relatedPatient(actor.profileId), isActive: true } });
-    if (!item) return deny();
-    const today = clinicNow();
-    if (today < item.startDate) throw new DemoRequestError("تاریخ شروع دارو هنوز نرسیده است.");
-    const result = await tx.medication.updateMany({ where: { id: item.id, isActive: true },
-      data: { isActive: false, courseCompleted: input.status === "completed",
-        endDate: item.endDate && item.endDate < today ? item.endDate : today } });
-    if (!result.count) return deny();
-    return;
-  }
-  if ((kind === "patient-note" || kind === "medication") && doctor) {
-    const patient = await tx.patient.findFirst({ where: { id: id(row.patientId), ...relatedPatient(actor.profileId) } });
-    if (!patient) return deny();
-    if (kind === "patient-note") {
-      const details = object(patient.profileDetails);
-      await tx.patient.update({ where: { id: patient.id }, data: {
-        profileDetails: { ...details, clinicianNotes: {
-          ...object(details.clinicianNotes),
-          [String(actor.profileId)]: {
-            doctorNotes: optional(row.content, 10_000),
-            doctorNotesUpdatedAt: date(new Date()),
-          },
-        } },
-      } });
-      return;
-    }
-    const startDate = parseDate(row.startDate);
-    const endDate = parseDate(row.endDate);
-    if ((actor.verified && (!startDate || !["active", "stopped", "completed"].includes(String(row.status)))) ||
-        (startDate && endDate && endDate < startDate)) return deny();
-    await tx.medication.create({ data: {
-      doctorId: actor.profileId, patientId: patient.id, name: required(row.name, 150),
-      dosage: required(row.dosage, 100), frequency: required(row.frequency, 150),
-      startDate: startDate ?? new Date(), endDate,
-      notes: optional(row.notes, 10_000), isActive: row.status === "active", courseCompleted: row.status === "completed",
-    } });
+  if (kind === "medication-status" || kind === "medication") return deny();
+  if (kind === "patient-note" && doctor) {
+    const patientId=id(row.patientId);
+    if (!await tx.patient.findFirst({where:{id:patientId,...relatedPatient(actor.profileId)},select:{id:true}})) return deny();
+    const latest=await tx.clinicalRevision.findFirst({where:{doctorId:actor.profileId,patientId,subject:"general"},orderBy:{version:"desc"}});
+    const version=latest?.version ?? 0;
+    checkVersion(row.version,version);
+    await revise(tx,actor,actor.profileId,patientId,"general",version+1,"note",{content:optional(row.content,10000) ?? ""});
     return;
   }
 
@@ -220,9 +193,12 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
     const content = required(row.content, 10_000);
     const existing = await tx.sessionNote.findUnique({ where: { appointmentId: appointment.id } });
     if (existing && existing.doctorId !== actor.profileId) return deny();
+    checkVersion(row.version,existing?.version ?? 0);
+    const version=(existing?.version ?? 0)+1;
+    await revise(tx,actor,actor.profileId,appointment.patientId,"session:"+appointmentId,version,kind,{content,previous:existing?.content});
     await tx.sessionNote.upsert({
-      where: { appointmentId: appointment.id }, update: { content },
-      create: { appointmentId: appointment.id, doctorId: actor.profileId, content },
+      where: { appointmentId: appointment.id }, update: { content, version },
+      create: { appointmentId: appointment.id, doctorId: actor.profileId, content, version },
     });
     if (!existing) await notification(tx, appointment.id, actor.userId, "NOTE", "یادداشت جلسه ثبت شد");
     return;
@@ -250,15 +226,30 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
     } });
     return;
   }
-  if (kind === "exercise-progress" && !doctor && appointment.status === "COMPLETED") {
+  const exercise = ["exercise-progress","exercise-delete","exercise-review","exercise"].includes(kind) && row.id != null
+    ? await tx.exercise.findFirst({where:{id:id(row.id),appointmentId,assignedById:appointment.doctorId}}) : null;
+  if (exercise) checkVersion(row.version,exercise.version);
+  const logExercise=async (eid:number, value:unknown)=>revise(tx,actor,appointment.doctorId,appointment.patientId,
+    "exercise:"+eid,(exercise?.version ?? -1)+1,kind,{before:exercise,after:value});
+  if(kind==="exercise-review" && doctor && exercise) {
+    await logExercise(exercise.id,{reviewed:true});
+    await tx.exercise.update({where:{id:exercise.id},data:{reviewed:true,version:{increment:1}}});
+    return;
+  }
+  if (kind === "exercise-progress" && exercise && !doctor && appointment.status === "COMPLETED") {
     const completed = bool(row.completed);
-    const updated = await tx.exercise.updateMany({ where: { id: id(row.id), appointmentId: appointment.id }, data: {
+    const feedback=z.string().trim().max(500).optional().parse(row.feedback) ?? exercise.feedback;
+    const difficult=z.boolean().optional().parse(row.difficult) ?? exercise.difficult;
+    await logExercise(exercise.id,{completed,feedback,difficult});
+    const updated = await tx.exercise.updateMany({ where: { id: exercise.id, appointmentId: appointment.id }, data: {
+      version:{increment:1},feedback,difficult,reviewed:false,
       completed, progress: completed ? 100 : 0, completedAt: completed ? new Date() : null,
     } });
     if (!updated.count) return deny();
     return;
   }
-  if (kind === "exercise-delete" && doctor) {
+  if (kind === "exercise-delete" && exercise && doctor) {
+    await logExercise(exercise.id,null);
     const removed = await tx.exercise.deleteMany({ where: { id: id(row.id), appointmentId: appointment.id, assignedById: actor.profileId } });
     if (!removed.count) return deny();
     return;
@@ -275,10 +266,13 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
       instructions: Array.isArray(row.instructions) ? row.instructions.slice(0, 100).map((value) => str(value, 1000)) : [],
     };
     if (row.id != null) {
-      const updated = await tx.exercise.updateMany({ where: { id: id(row.id), appointmentId: appointment.id, assignedById: actor.profileId }, data: fields });
+      if(!exercise) return deny();
+      await logExercise(exercise.id,fields);
+      const updated = await tx.exercise.updateMany({ where: { id: exercise.id, appointmentId, assignedById: actor.profileId }, data: {...fields,version:{increment:1}} });
       if (!updated.count) return deny();
     } else {
-      await tx.exercise.create({ data: { ...fields, appointmentId: appointment.id, assignedById: actor.profileId } });
+      const created=await tx.exercise.create({ data: { ...fields, appointmentId, assignedById: actor.profileId } });
+      await logExercise(created.id,created);
       await notification(tx, appointment.id, appointment.patient.userId, "EXERCISE", "تمرین جدید");
     }
     return;

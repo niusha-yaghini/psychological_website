@@ -12,7 +12,7 @@ const words = (name: string) => {
 const appointmentInclude = {
   patient: { select: { fullName: true } },
   doctor: { select: { fullName: true } }, exercises: true,
-  sessionNote: { select: { doctorId: true, content: true, createdAt: true, updatedAt: true } }, review: { select: { id: true, commentStatus: true } },
+  sessionNote: { select: { version:true, doctorId: true, content: true, createdAt: true, updatedAt: true } }, review: { select: { id: true, commentStatus: true } },
   transactions: { take: 1, select: { status: true, amount: true, paidAt: true, bookingKey: true }, orderBy: { id: "desc" as const } },
 };
 
@@ -20,6 +20,7 @@ type Appointment = Prisma.AppointmentGetPayload<{ include: typeof appointmentInc
 
 function exerciseView(row: Appointment["exercises"][number]) {
   return {
+    version:row.version, feedback:row.feedback ?? "", difficult:row.difficult, reviewed:row.reviewed,
     id: row.id, title: row.title, description: row.description, category: row.category, icon: row.icon,
     instructions: row.instructions, completed: row.completed, progress: row.progress, type: row.type.toLowerCase().replace("_", "-"), priority: row.priority.toLowerCase(),
     assignedDate: date(row.assignedDate), dueDate: date(row.dueDate), completedAt: date(row.completedAt),
@@ -47,20 +48,13 @@ function appointmentView(row: Appointment, actor: Actor) {
   return {
     ...shared,
     sessionNotes: row.sessionNote?.doctorId === actor.profileId && row.sessionNote ? {
-      summary: row.sessionNote.content, createdAt: date(row.sessionNote.createdAt), updatedAt: date(row.sessionNote.updatedAt),
+      version:row.sessionNote.version, summary: row.sessionNote.content, createdAt: date(row.sessionNote.createdAt), updatedAt: date(row.sessionNote.updatedAt),
     } : null,
     exercises: row.exercises.map((exercise) => ({ ...exerciseView(exercise), assignedBy: row.doctor.fullName })),
     paidAmount: payment?.status === "PAID" ? payment.amount : null, isPaid: payment?.status === "PAID", paidAt: date(payment?.paidAt), paymentLocked: !!payment?.bookingKey || !!actor.verified,
   };
 }
 
-function noteFields(details: Prisma.JsonValue, doctorId: number) {
-  const notes = object(object(object(details).clinicianNotes)[String(doctorId)]);
-  return {
-    doctorNotes: typeof notes.doctorNotes === "string" ? notes.doctorNotes : "",
-    doctorNotesUpdatedAt: typeof notes.doctorNotesUpdatedAt === "string" ? notes.doctorNotesUpdatedAt : "",
-  };
-}
 
 async function doctorsView(verified = false, ownId?: number) {
   return (await prisma.doctor.findMany({ where: { id: ownId, ...(verified && eligibleDoctor(!ownId)) }, orderBy: { id: "asc" } })).map((row) => ({
@@ -139,7 +133,11 @@ export async function getWorkspace(actor: Actor, verified = false) {
   }):[];
   hidden.forEach(d=>available.add(d.id));
   const shared = {
-    appointments: appointments.map((row) => appointmentView(verified && !available.has(row.doctorId) ? {...row,meetingLink:null}:row, actor)),
+    appointments: appointments.map(row=>{
+      const interrupted=verified && !available.has(row.doctorId);
+      return {...appointmentView(interrupted ? {...row,meetingLink:null}:row,actor),
+        ...(interrupted && row.status==="CONFIRMED" && row.endAt>clinicNow() && {needsContinuity:true})};
+    }),
     simulatedPayment: !verified || process.env.PAYMENT_PROVIDER === "sandbox",
     notifications: notifications.map((row) => ({
       id: row.id, recipientId: String(actor.userId), appointmentId: row.appointmentId,
@@ -151,24 +149,12 @@ export async function getWorkspace(actor: Actor, verified = false) {
   };
   if (actor.role === "DOCTOR") {
     const patients = await prisma.patient.findMany({
-      where: relatedPatient(actor.profileId), include: { user: { select: { phone: true } }, medications: { where: { doctorId: actor.profileId }, include: { doctor: { select: { fullName: true } } } } },
+      where: relatedPatient(actor.profileId), select:{id:true,fullName:true,status:true},
     });
     return {
       ...shared,
       profile: { ...doctors.find(({ id }) => id === actor.profileId), ...await prisma.doctor.findUniqueOrThrow({ where: { id: actor.profileId }, select: { bio: true } }) },
-      patients: patients.map((row) => ({
-        ...noteFields(row.profileDetails, actor.profileId),
-        id: row.id, name: row.fullName,
-        phone: object(row.profileDetails).contact ?? row.user.phone,
-        gender: row.gender ?? "", email: row.email ?? "", birthDate: date(row.birthDate), joinDate: date(row.joinDate),
-        status: row.status.toLowerCase(), emergencyContact: row.emergencyContact ?? "",
-        emergencyRelation: row.emergencyRelation ?? "", address: row.address ?? "",
-        medications: row.medications.map((med) => ({
-          id: med.id, name: med.name, dosage: med.dosage, frequency: med.frequency, notes: med.notes,
-          prescribedBy: med.doctor.fullName, startDate: date(med.startDate), endDate: date(med.endDate),
-          status: med.isActive ? "active" : med.courseCompleted ? "completed" : "stopped",
-        })),
-      })),
+      patients: patients.map(row=>({id:row.id,name:row.fullName,status:row.status.toLowerCase()})),
       preferences: { notificationsEnabled: settings?.notificationsEnabled ?? true, darkMode: settings?.darkMode ?? false },
     };
   }
@@ -201,6 +187,8 @@ export async function getWorkspace(actor: Actor, verified = false) {
     payments: payments.map(p => ({ amount: p.amount, status: p.status, date: date(p.startAt), time: p.startAt ? time(p.startAt) : "", createdAt: p.createdAt.toISOString() })),
     profile: {
       formData: {
+        reportedMedications:typeof details.reportedMedications==="string"?details.reportedMedications:"",
+        shareMedicationReport:details.shareMedicationReport===true,
         ...words(patient.fullName), email: patient.email ?? "", phone: details.contact ?? patient.user.phone, gender: patient.gender ?? "",
         birthDate: date(patient.birthDate), address: patient.address ?? "", occupation: details.occupation ?? "",
         education: details.education ?? "", emergencyContact: patient.emergencyContact ?? "",
