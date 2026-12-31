@@ -227,6 +227,13 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
     if (rating > 5 || await tx.review.findUnique({ where: { appointmentId: appointment.id } })) return deny();
     const comment = optional(row.comment, 500);
     await tx.review.create({ data: { appointmentId: appointment.id, rating, comment: comment || null, commentStatus: comment ? "PENDING" : "NOT_SUBMITTED" } });
+    const ratings = await tx.review.aggregate({
+      where: { appointment: { doctorId: appointment.doctorId, status: "COMPLETED" } },
+      _count: { rating: true }, _avg: { rating: true },
+    });
+    await tx.doctor.update({ where: { id: appointment.doctorId }, data: {
+      averageRating: ratings._avg.rating ?? 0, ratingCount: ratings._count.rating,
+    } });
     return;
   }
   if (kind === "exercise-progress" && !doctor && appointment.status === "COMPLETED") {

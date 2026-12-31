@@ -10,6 +10,7 @@ const booking = z.object({
   requestId: z.uuidv4(), doctorId: z.number().int().positive().max(2147483647), date: z.string().max(16),
   startTime: z.string().max(8), endTime: z.string().max(8),
   type: z.string().trim().min(1).max(150), typeKey: z.string().max(50).optional(),
+  expectedAmount: z.number().int().positive().optional(),
 });
 const receipt = z.object({
   id: z.string(), amount: z.number().int(), currency: z.literal("IRT"),
@@ -46,6 +47,9 @@ export async function checkout(actor: Actor, input: unknown) {
     if (previous) return { order: previous, initialize: false };
     const amount = await book(tx, actor, row, { id });
     if (!amount) throw unavailable();
+    if (row.expectedAmount !== undefined && row.expectedAmount !== amount) {
+      throw new Failure(409, "PRICE_CHANGED", "تعرفه تغییر کرده است. مبلغ جدید را بررسی کنید.");
+    }
     gateway(provider);
     const order = await tx.checkout.create({ data: {
       id, provider, amount, patientId: actor.profileId, doctorId: row.doctorId,

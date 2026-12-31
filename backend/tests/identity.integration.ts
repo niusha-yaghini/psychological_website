@@ -191,6 +191,16 @@ try {
   await call("checkout", { ...booking, demoPayment: "success" }, patient, 503);
   assert.equal(await prisma.appointment.count(), 0);
   process.env.PAYMENT_PROVIDER = "sandbox";
+  const profileUrl = base + "/api/landing/doctors/" + booking.doctorId;
+  const publicDoctor = async () => (await (await fetch(profileUrl)).json()).data;
+  const listed = await publicDoctor();
+  assert.equal(listed.id, booking.doctorId);
+  assert.ok([27, 28].includes(listed.availability.length));
+  assert.deepEqual(Object.keys(listed.availability[0]).sort(), ["date", "times", "weekday"]);
+  assert.ok(!/phone|patientId|meetingLink|closedDates|availableDays|license|sessionNote/i.test(JSON.stringify(listed)));
+  assert.equal((await fetch(profileUrl + "x")).status, 404);
+  await call("checkout", { ...booking, expectedAmount: listed.pricePerHour + 1 }, patient, 409);
+  assert.equal(await prisma.checkout.count(), 0);
   await Promise.all([call("checkout", booking, patient), call("checkout", booking, patient)]);
   await call("checkout", booking, patient);
   assert.equal(await prisma.transaction.count(), 1);
@@ -277,6 +287,9 @@ try {
     const review = [{ kind: "review", row: { appointmentId: id, rating: 5, comment: "آزمون خصوصی" } }];
     await call("workspace", review, patient);
     await call("workspace", review, patient, 400);
+    assert.equal((await publicDoctor()).averageRating, 5);
+    assert.equal((await publicDoctor()).ratingCount, 1);
+    assert.ok(!JSON.stringify(await publicDoctor()).includes("آزمون خصوصی"));
     const { moderateReview } = await import("../src/services/reviews.service.js");
     const pending = await prisma.review.findUniqueOrThrow({ where: {appointmentId:id} });
     assert.equal(pending.commentStatus, "PENDING");
