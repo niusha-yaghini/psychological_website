@@ -1,3 +1,5 @@
+import { CancellationPolicy } from "../../../../components/Dashboard/VisitOptions";
+import DeviceCheck from "../../../../components/Dashboard/DeviceCheck";
 import DialogOverlay from "../../../../components/DialogOverlay";
 import { notify } from "../../../../components/notify";
 import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
@@ -14,6 +16,7 @@ import FilterTabs from "../../../../components/Dashboard/FilterTabs";
 // ============================================
 // function SessionsContent({ appointments, setAppointments }) {
 function SessionsManagement({
+  userId, refreshVisits,
   appointments,
   setAppointments,
   changeAppointmentStatus,
@@ -219,6 +222,8 @@ function SessionsManagement({
             </div>
 
             <div className={styles.nextSessionTimerEnterContainer}>
+              <DeviceCheck key={nextSession.id} userId={userId} appointmentId={nextSession.id}
+                ongoing={isNextOngoing} ready={canJoin} refresh={refreshVisits}/>
               {canJoin ? (
                 <a
                   href={meetingLink}
@@ -442,6 +447,7 @@ function SessionsManagement({
               <p className={styles.cancelWarning}>
                 آیا از لغو این جلسه اطمینان دارید؟
               </p>
+              <CancellationPolicy start={appointments.find(a => a.id === selectedAppointmentId)?.clinicStartMs}/>
               <p className={styles.cancelHint}>
                 (اختیاری) در صورت تمایل، دلیل لغو را وارد کنید:
               </p>
@@ -584,6 +590,7 @@ function SessionsManagement({
 }
 
 SessionsManagement.propTypes = {
+  userId: PropTypes.number, refreshVisits: PropTypes.func,
   appointments: PropTypes.arrayOf(appointmentShape).isRequired,
   setAppointments: PropTypes.func.isRequired,
   getDisplayStatus: PropTypes.func.isRequired,

@@ -306,7 +306,7 @@ function PatientDashboard({
   clearBookingError,
   preferences,
   updatePreference,
-  onLogout, userId,
+  onLogout, userId, simulatedPayment, refreshVisits,
 }) {
   const tab = useLocation().state?.tab;
   const [{ activeTab, initialView }, navigate] = useState({
@@ -418,7 +418,7 @@ function PatientDashboard({
         );
       case "appointments":
         return (
-          <AppointmentsManagement initialView={initialView}
+          <AppointmentsManagement userId={userId} simulatedPayment={simulatedPayment} refreshVisits={refreshVisits} initialView={initialView}
             appointments={patientAppointments}
             setAppointments={setPatientAppointments}
             changeAppointmentStatus={changeAppointmentStatus}
@@ -432,10 +432,10 @@ function PatientDashboard({
           />
         );
       case "payments":
-        return <PaymentHistory payments={payments} />;
+        return <PaymentHistory userId={userId} payments={payments} />;
       case "sessions":
         return (
-          <SessionsManagement
+          <SessionsManagement userId={userId} refreshVisits={refreshVisits}
             appointments={patientAppointments}
             setAppointments={setPatientAppointments}
             changeAppointmentStatus={changeAppointmentStatus}
@@ -528,6 +528,8 @@ PatientDashboard.propTypes = {
   saveProfile: PropTypes.func.isRequired,
   doctors: PropTypes.arrayOf(doctorShape).isRequired,
   payments: PropTypes.array,
+  simulatedPayment: PropTypes.bool,
+  refreshVisits: PropTypes.func,
   bookingSlots: PropTypes.arrayOf(bookingSlotShape).isRequired,
   loadBookingSlots: PropTypes.func.isRequired,
   bookingError: PropTypes.string.isRequired,

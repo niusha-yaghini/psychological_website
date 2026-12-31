@@ -197,6 +197,8 @@ export async function browserSuite(api, codes, doctorNumber) {
     await button("۱۰:۰۰").click();
     await button("مرحله بعد").click();
     await checkLayout("checkout");
+    await page.getByText(/پرداخت در این محیط نمایشی/).waitFor();
+    await page.getByText(/لغو یا تغییر زمان فقط پیش/).waitFor();
     const paid = page.waitForResponse(r => r.url().endsWith("/auth/checkout"));
     await button("پرداخت و ثبت نوبت").click();
     assert.equal((await paid).status(), 200);
@@ -217,6 +219,14 @@ export async function browserSuite(api, codes, doctorNumber) {
     assert.match(await history.innerText(), /۱۰۰٬۰۰۰\s*تومان/);
     assert.ok((await history.innerText()).includes("۱۰:۰۰"));
     await checkLayout("patient-payments");
+    await history.getByRole("link",{name:/رسید و پیگیری/}).click();
+    const receiptTitle = page.getByRole("heading",{name:"پرداخت تأیید شد"});
+    await receiptTitle.waitFor();
+    await page.reload();
+    await receiptTitle.waitFor();
+    await checkLayout("receipt");
+    await page.getByRole("link",{name:"سابقهٔ پرداخت"}).click();
+    await history.waitFor();
     const sidebar = page.locator("aside");
     const paymentIcon = menu("سابقه پرداخت").locator("svg");
     const expandedWidth = (await sidebar.boundingBox()).width;
@@ -238,6 +248,11 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.getByText("نوبتی در این دسته ندارید.").waitFor();
     await filters.getByRole("button", { name: /تأیید شده/ }).click();
     const cancelButton = page.getByRole("button",{name:"لغو نوبت",exact:true}).first();
+    await button("تغییر زمان").click();
+    await page.getByRole("combobox",{name:/زمان جایگزین/}).selectOption({ index:1 });
+    await button("تأیید تغییر زمان").waitFor();
+    await checkLayout("reschedule");
+    await button("بستن تقویم").click();
     await cancelButton.click();
     const cancellation = page.getByRole("dialog",{name:"لغو نوبت"});
     await cancellation.waitFor();

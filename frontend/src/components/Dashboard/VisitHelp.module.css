@@ -1,0 +1,5 @@
+.help {font-size:14px;line-height:1.9;overflow-wrap:anywhere}
+.help button {cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 13px;min-height:44px;background:var(--brand-soft,#eef6f1);color:var(--brand,#175b47);font:inherit;border:1px solid currentColor;border-radius:12px}
+.help span {display:block}
+.help button:disabled {opacity:.65}
+.help button:focus-visible {outline:3px solid #bb893e;outline-offset:3px}

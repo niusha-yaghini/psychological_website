@@ -343,7 +343,7 @@ function FinancialView({
     ).length;
 
     const noShow = filteredByRange.filter(
-      (appointment) => ["no-show", "legacy-no-show"].includes(getDisplayStatus(appointment)),
+      (appointment) => getDisplayStatus(appointment) === "legacy-no-show",
     ).length;
 
     const cancelled = filteredByRange.filter(
@@ -354,7 +354,7 @@ function FinancialView({
       const status = getDisplayStatus(appointment);
 
       return (
-        status === "confirmed" || status === "ongoing"
+        ["confirmed","ongoing","no-show","awaiting-confirmation"].includes(status)
       );
     }).length;
 

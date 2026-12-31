@@ -1,0 +1,17 @@
+.page {min-height:90vh;background:#f6f7ef;color:#183f35;line-height:1.9;padding:clamp(16px,5vw,60px) 4%;overflow-wrap:anywhere}
+.card {max-width:660px;margin:auto;background:white;border-radius:24px;padding:clamp(16px,4vw,38px);box-shadow:0 8px 32px #2243320b}
+.card header,.card nav,.card button,.card a {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.card h1 {font-size:clamp(19px,3vw,25px);margin:0}
+.card header {color:#905719}
+.card header[data-paid=true] {color:#106650}
+.card header svg {font-size:30px}
+.card dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:18px 0;border-block:1px dashed #becdc6;font-size:15px}
+.card dt {color:#4c695f}
+.card dd {margin:0;text-align:left;font-weight:600}
+.card dd[dir=ltr] {font:14px/1.8 monospace;user-select:all}
+.card nav {margin-top:18px}
+.card nav button,.card a {background:#eff6ef;color:#195442;padding:8px 13px;border:0;min-height:44px;border-radius:12px;cursor:pointer;font:inherit;text-decoration:none}
+.card a:first-child {background:#176651;color:white}
+.card :focus-visible {outline:3px solid #b57e2c;outline-offset:3px}
+@media(max-width:480px){.card dl {grid-template-columns:1fr;gap:2px}.card dd {text-align:right;margin-bottom:8px}.card nav>* {width:100%;justify-content:center}}
+@media print {.page {padding:0;background:white}.card nav,.card button,body:has(.page) :global(#root) header:not(.card header){display:none}}

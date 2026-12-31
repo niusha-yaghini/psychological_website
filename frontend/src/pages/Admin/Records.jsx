@@ -1,3 +1,5 @@
+import PropTypes from "prop-types";
+import { toEnglishDigits } from "../../utils/digits";
 import {useAdmin,readForm,text,date,money,number} from "./shared";
 import s from "../Clinic.module.css";
 import ui from "./Admin.module.css";
@@ -37,6 +39,45 @@ export function Overview(){
       <h2>آخرین رویدادهای مدیریت در بازه</h2>{d.recent.map((row,i)=><p key={i}>{text(row.action)} · {date(row.createdAt)}</p>)}
     </section></>;
 }
+const actions = { MATCH:"تطبیق واریز", REFUND:"بازپرداخت", PAYOUT:"تسویه با روان‌شناس", REVERSE:"اصلاح ثبت قبلی" };
+
+function Ledger({row}) {
+  const {ask} = useAdmin();
+  const reversible = row.entries.filter(e => e.kind !== "REVERSE" && !row.entries.some(r => r.reversesId === e.id));
+  function submit(e) {
+    e.preventDefault();
+    const form = readForm(e);
+    const previous = reversible.find(v => v.id === Number(form.kind));
+    const kind = previous ? "REVERSE" : form.kind;
+    const amount = previous?.amount ?? Number(toEnglishDigits(form.amount));
+    ask(actions[kind]+" · "+money(amount)+" · "+row.id,"action/ledger",{
+      order:row.id,kind,amount,reference:toEnglishDigits(form.reference),
+      ...(previous && {reversesId:previous.id}),
+    });
+  }
+  return <details>
+    <summary>تطبیق و گردش مالی · {row.matched ? "تطبیق شده" : "در انتظار تطبیق"}</summary>
+    <p>بازپرداخت {money(row.refunded)} · تسویه {money(row.settled)} · مانده {money(row.matched-row.refunded-row.settled)}</p>
+    {row.entries.map(e => <p key={e.id}>#{number(e.id)} {actions[e.kind]} {money(e.amount)} · {date(e.createdAt)}
+      {e.reversesId && " · اصلاح ردیف "+number(e.reversesId)}</p>)}
+    <p>فقط عملیات انجام‌شده در بانک را ثبت کنید. ثبت در این بخش وجهی منتقل نمی‌کند. اصلاح، کل ردیف انتخابی را معکوس می‌کند.</p>
+    {row.provider === "sandbox" && <p>شناسهٔ تطبیق آزمایشی <bdi>test-{row.id}</bdi></p>}
+    <form onSubmit={submit} className={s.stack}>
+      <label>عملیات<select name="kind" required>
+        {!row.matched ? <option value="MATCH">{actions.MATCH}</option> : <>
+          <option value="REFUND">{actions.REFUND}</option>
+          {row.status === "PAID" && <option value="PAYOUT">{actions.PAYOUT} پس از اتمام جلسه</option>}
+        </>}
+        {reversible.map(e => <option key={e.id} value={e.id}>اصلاح ردیف {number(e.id)} · {actions[e.kind]}</option>)}
+      </select></label>
+      <label>مبلغ به تومان<input inputMode="numeric" name="amount" required defaultValue={row.amount}/></label>
+      <label>شناسهٔ یکتای عملیات بانکی<input dir="ltr" name="reference" required minLength={4} maxLength={120}/></label>
+      <button>بررسی و تأیید ثبت</button>
+    </form>
+  </details>;
+}
+Ledger.propTypes = {row:PropTypes.object.isRequired};
+
 export function Records(){
   const {data,page,navigate,ask}=useAdmin();
   const person=["patients","doctors"].includes(page);
@@ -59,6 +100,7 @@ export function Records(){
           {row.noShowAt&&<p>عدم برگزاری {date(row.noShowAt)} · تعیین تکلیف {date(row.resolvedAt)}</p>}
           <button className={s.secondary} onClick={()=>navigate("patients",row.patient.userId)}>پیگیری حساب مراجع</button>
         </>}
+        {row.entries && ["PAID","REVIEW"].includes(row.status) && <Ledger row={row}/>}
         {row.amount!=null&&<p>{money(row.amount)} {row.paidAt&&" · پرداخت "+date(row.paidAt)} {row.holdUntil&&" · مهلت "+date(row.holdUntil)} {row.nextCheck&&" · بررسی بعدی "+date(row.nextCheck)}</p>}
         {row.appointmentId&&<p>نوبت شماره {number(row.appointmentId)}</p>}
         {page==="audit"&&<><p>مدیر {row.adminId??"—"} · {row.entity} {row.target} · {text(row.reason)}</p><small><bdi>{row.requestId}</bdi></small></>}

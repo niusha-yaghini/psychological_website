@@ -414,7 +414,7 @@ function SessionsManagement({
                           onClick={async () => {
                             if (
                               window.confirm(
-                                `آیا از لغو جلسه ${session.patient} اطمینان دارید؟`,
+                                `آیا از لغو جلسه ${session.patient} اطمینان دارید؟ لغو باعث بازپرداخت خودکار نمی‌شود.`,
                               )
                             ) {
                               if (!await changeAppointmentStatus(session.id, session.status, "cancelled")) return;

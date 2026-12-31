@@ -50,7 +50,7 @@ function AppointmentsManagement({
   const handleDoctorCancel = async (app) => {
     if (
       window.confirm(
-        `آیا از لغو جلسه ${app.patient} اطمینان دارید؟ این عمل قابل بازگشت نیست.`,
+        `آیا از لغو جلسه ${app.patient} اطمینان دارید؟ لغو قطعی است و باعث بازپرداخت خودکار نمی‌شود.`,
       )
     ) {
       if (!await changeAppointmentStatus(app.id, app.status, "cancelled")) return;
@@ -62,7 +62,7 @@ function AppointmentsManagement({
     { id: "all", label: "همه", rows: sortedAppointments },
     { id: "confirmed", label: "تأیید شده", rows: sortedAppointments.filter(item => getDisplayStatus(item) === "confirmed") },
     { id: "completed", label: "برگزار شده", rows: sortedAppointments.filter(item => getDisplayStatus(item) === "completed") },
-    { id: "not-completed", label: "برگزار نشده", rows: sortedAppointments.filter(isNotCompleted) },
+    { id: "not-completed", label: "لغو یا در انتظار نتیجه", rows: sortedAppointments.filter(isNotCompleted) },
   ];
   const filteredAppointments = filters.find(item => item.id === activeFilter).rows;
 

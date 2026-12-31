@@ -1,3 +1,5 @@
+import { CancellationPolicy, Waiting } from "../../components/Dashboard/VisitOptions";
+import { receiptPath } from "../../services/visits";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import PropTypes from "prop-types";
@@ -80,7 +82,7 @@ function Schedule({ doctor, booking, setBooking, account, restoring, reload }) {
         startTime: selected, endTime, type: "جلسه مشاوره فردی", typeKey: "individual",
         expectedAmount: saved.amount,
       });
-      setResult({ paid: status === "PAID", time: selected });
+      setResult({ code:saved.requestId, paid: status === "PAID", time: selected });
       setBooking(null);
     } catch (e) {
       if (e.code === "PRICE_CHANGED" || e.code?.endsWith("OVERLAP") || e.code === "PAYMENT_PENDING" || e.status === 400) {
@@ -98,6 +100,7 @@ function Schedule({ doctor, booking, setBooking, account, restoring, reload }) {
     <FiCheckCircle className={s.success} />
     <h2>{result.paid ? "نوبت شما ثبت شد" : "در انتظار تأیید پرداخت"}</h2>
     <p>{doctor.fullName}، {day.weekday} {shortDate(day.date)}، ساعت {digits(result.time)}</p>
+    {account?.userId && !account.demoId && <Link className={s.signup} to={receiptPath(result.code)}>مشاهدهٔ رسید و کد پیگیری</Link>}
     {!result.paid && <p>پیش از پرداخت دوباره، وضعیت سفارش را در سابقهٔ پرداخت بررسی کنید.</p>}
     <Link className={s.action} to="/patient-dashboard" state={{ tab: result.paid ? "appointments" : "payments" }}>
       {result.paid ? "مشاهدهٔ نوبت‌های من" : "مشاهدهٔ سابقهٔ پرداخت"}
@@ -109,6 +112,7 @@ function Schedule({ doctor, booking, setBooking, account, restoring, reload }) {
       <h2 id="slot-title"><FiCalendar /> انتخاب وقت جلسه</h2>
       <button type="button" title="به‌روزرسانی زمان‌ها" aria-label="به‌روزرسانی زمان‌ها" disabled={busy} onClick={() => reload("")}><FiRefreshCw /></button>
     </div>
+    {canBook && account?.userId && !account.demoId && <Waiting userId={account.userId} doctorId={doctor.id}/>}
     {!canBook ? <><p>رزرو جلسه فقط با حساب مراجع امکان‌پذیر است.</p>
       <Link className={s.action} to={dashboardPath(account)}>بازگشت به پنل</Link></> :
     !day ? <><p>برای چهار هفتهٔ آینده وقت آزادی اعلام نشده است.</p>
@@ -137,7 +141,7 @@ function Schedule({ doctor, booking, setBooking, account, restoring, reload }) {
           <strong>{number(doctor.pricePerHour)} تومان</strong>
         </> : "برای ادامه یک ساعت انتخاب کنید."}
       </div>
-      {selected && !changed && <p className={s.hint}>لغو توسط مراجع فقط با بیش از ۲۴ ساعت فاصله تا شروع جلسه ممکن است. لغو به‌معنی بازگشت خودکار وجه نیست.</p>}
+      {selected && !changed && <><CancellationPolicy date={day.date} time={selected}/><p className={s.hint}>کارمزد سامانه صفر است. مبلغ بالا تعرفهٔ جلسه است.</p></>}
       {error && <p role="alert">{error}</p>}
       {restoring || !selected || changed ? <button disabled className={s.action}>ادامهٔ رزرو</button> :
         !account ? <>

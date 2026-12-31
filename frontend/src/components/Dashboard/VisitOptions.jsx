@@ -1,0 +1,112 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import PropTypes from "prop-types";
+import moment from "moment-jalaali";
+import { clinicWallTime } from "../../demo/appointmentLifecycle";
+import { appointmentShape } from "../../demo/propTypes";
+import { toEnglishDigits, toPersianDigits as fa } from "../../utils/digits";
+import { getDoctorProfile } from "../../services/landing.service";
+import { getVisits, visitAction } from "../../services/visits";
+import VisitHelp from "./VisitHelp";
+import s from "./VisitOptions.module.css";
+
+export function CancellationPolicy({ start, date, time }) {
+  const cutoff = (start ?? moment.utc(toEnglishDigits(date + " " + time), "jYYYY/jMM/jDD HH:mm").valueOf()) - 86400000;
+  return <p className={s.note}>{cutoff > clinicWallTime() ?
+    <>لغو یا تغییر زمان فقط پیش از <strong>{fa(moment.utc(cutoff).format("jYYYY/jMM/jDD [ساعت] HH:mm"))}</strong> به وقت تهران ممکن است.</> :
+    "به‌دلیل فاصلهٔ ۲۴ ساعت یا کمتر تا جلسه، امکان لغو یا تغییر زمان ندارید."} لغو باعث بازپرداخت خودکار نمی‌شود.</p>;
+}
+CancellationPolicy.propTypes = { start: PropTypes.number, date: PropTypes.string, time: PropTypes.string };
+
+export function Waiting({ userId, doctorId }) {
+  const [expiry,setExpiry] = useState(null);
+  const [busy,setBusy] = useState(true);
+  const [error,setError] = useState("");
+  useEffect(() => {
+    const c = new AbortController();
+    getVisits(userId,"waiting",c.signal).then(rows => {
+      if (!c.signal.aborted) setExpiry(rows.find(r => r.doctorId === doctorId)?.expiresAt);
+    }).catch(e => { if (!c.signal.aborted) setError(e.message); })
+      .finally(() => { if (!c.signal.aborted) setBusy(false); });
+    return () => c.abort();
+  }, [userId,doctorId]);
+  async function toggle() {
+    setBusy(true);
+    setError("");
+    try { setExpiry((await visitAction(userId,"waiting",{doctorId, enabled:!expiry})).expiresAt); }
+    catch(e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+  return <div className={s.actions}>
+    <button disabled={busy} onClick={toggle}>{expiry ? "لغو اطلاع‌رسانی" : "اولین وقت آزاد را خبرم کن"}</button>
+    <small role="status">{error || (expiry ? "فعال تا " + new Date(expiry).toLocaleDateString("fa-IR",{timeZone:"Asia/Tehran"}) :
+      "تا ۱۴ روز، یک‌بار از طریق اعلان پنل. نوبت خودکار رزرو نمی‌شود.")}</small>
+  </div>;
+}
+Waiting.propTypes = { userId: PropTypes.number.isRequired, doctorId: PropTypes.number.isRequired };
+
+function MoveVisit({ appointment:a, userId, refreshVisits }) {
+  const [slots,setSlots] = useState(null);
+  const [index,setIndex] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const [reload,setReload] = useState(0);
+  useEffect(() => {
+    const c = new AbortController();
+    getDoctorProfile(a.doctorId,c.signal).then(({availability}) => {
+      if (c.signal.aborted) return;
+      const hours = (a.clinicEndMs - a.clinicStartMs) / 3600000;
+      setSlots(availability.flatMap(({date,weekday,times}) =>
+        times.filter((t,i) => {
+          const block = times.slice(i,i+hours);
+          return block.length === hours && block.every((v,k) => Number(v.split(":")[0]) === Number(t.split(":")[0])+k);
+        }).map(startTime => ({date,weekday,startTime}))));
+    }).catch(e => { if (!c.signal.aborted) setError(e.message); });
+    return () => c.abort();
+  }, [a.doctorId,a.clinicEndMs,a.clinicStartMs,reload]);
+  const slot = slots?.[index];
+  async function save() {
+    setBusy(true);
+    try {
+      await visitAction(userId,"move-visit",{appointmentId:a.id, expectedStart:a.clinicStartMs,
+        date:slot.date,startTime:slot.startTime});
+      await refreshVisits();
+    } catch(e) {
+      setError(e.message);
+      setBusy(false);
+      void refreshVisits();
+    }
+  }
+  return <div className={s.options}>
+    {error ? <p role="alert">{error}</p> : !slots ? <p role="status">در حال بررسی تقویم…</p> :
+      !slots.length ? <p>در چهار هفتهٔ آینده زمانی با این مدت آزاد نیست.</p> :
+      <>
+        <label>زمان جایگزین به وقت تهران
+          <select disabled={busy} value={index} onChange={e => setIndex(e.target.value)}>
+            <option value="">انتخاب روز و ساعت</option>
+            {slots.map((v,i) => <option key={i} value={i}>{v.weekday} {fa(v.date)} ساعت {fa(v.startTime)}</option>)}
+          </select>
+        </label>
+        <p>تا ثبت موفق، نوبت قبلی محفوظ است. مدت و مبلغ تغییر نمی‌کند و پرداخت دیگری لازم نیست.</p>
+        {slot && <CancellationPolicy date={slot.date} time={slot.startTime}/>}
+        <button disabled={!slot || busy} onClick={save}>{busy ? "در حال ثبت…" : "تأیید تغییر زمان"}</button>
+      </>}
+    {(error || slots?.length === 0) && <button onClick={() => {setError("");setSlots(null);setIndex("");setReload(reload+1);}}>بررسی دوباره</button>}
+  </div>;
+}
+MoveVisit.propTypes = { appointment:appointmentShape, userId:PropTypes.number, refreshVisits:PropTypes.func };
+
+export function VisitOptions({ appointment:a, userId, refreshVisits, movable }) {
+  const [open,setOpen] = useState(false);
+  const pending = a.status === "no-show" || (a.status === "confirmed" && a.clinicEndMs <= clinicWallTime());
+  return <div className={s.actions}>
+    {a.status === "confirmed" && a.clinicStartMs > clinicWallTime() && <CancellationPolicy start={a.clinicStartMs}/>}
+    {movable && a.isOnline !== false && <button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "بستن تقویم" : "تغییر زمان"}</button>}
+    {(pending || a.status !== "confirmed") && <Link to={"/doctors/"+a.doctorId}>رزرو دوباره با همین روان‌شناس</Link>}
+    {(pending || a.status === "cancelled") && <VisitHelp userId={userId} appointmentId={a.id} issue={pending ? "OUTCOME" : "CANCELLATION"}>
+      {pending ? "پیگیری نتیجهٔ جلسه" : "پیگیری لغو نوبت"}
+    </VisitHelp>}
+    {open && movable && <MoveVisit appointment={a} userId={userId} refreshVisits={refreshVisits}/>}
+  </div>;
+}
+VisitOptions.propTypes = { ...MoveVisit.propTypes, movable:PropTypes.bool };

@@ -10,6 +10,7 @@ import PhoneVerification from "./pages/Auth/PhoneVerification/PhoneVerification"
 import "./App.css";
 import { doctorQuery } from "./pages/Landing/doctorPaths";
 import { DirectoryContext } from "./pages/Landing/DirectoryContext";
+const PaymentResult = lazy(() => import("./pages/PaymentResult/PaymentResult"));
 const DoctorProfile = lazy(() => import("./pages/Landing/DoctorProfile"));
 
 const Admin = lazy(() => import('./pages/Admin/Admin'));
@@ -45,6 +46,7 @@ function App() {
     <Routes>
       <Route path="/" element={<Landing account={workspace.account} />} />
       <Route path="/doctors" element={<Landing key="doctors" page="doctors" account={workspace.account} />} />
+      <Route path="/payments/:code" element={<PaymentResult key={location.pathname} account={workspace.account} restoring={workspace.restoring} />} />
       <Route path="/doctors/:id" element={<DoctorProfile key={location.pathname} account={workspace.account}
         restoring={workspace.restoring} booking={booking} setBooking={setBooking} />} />
       <Route path="/workshops" element={<Landing key="workshops" page="workshops" account={workspace.account} />} />

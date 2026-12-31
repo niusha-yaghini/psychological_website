@@ -107,7 +107,7 @@ function PatientsList({
     ).length;
 
     const noShow = patientAppointments.filter(
-      (a) => ["no-show", "legacy-no-show"].includes(getDisplayStatus(a)),
+      (a) => getDisplayStatus(a) === "legacy-no-show",
     ).length;
 
     return {
@@ -671,7 +671,7 @@ function PatientsList({
                         const displayStatus = getDisplayStatus(appointment);
                         const isCompleted = displayStatus === "completed";
                         const isCancelled = displayStatus === "cancelled";
-                        const isNoShow = displayStatus === "no-show" || displayStatus === "legacy-no-show";
+                        const isNoShow = displayStatus === "legacy-no-show";
 
                         return (
                           <div

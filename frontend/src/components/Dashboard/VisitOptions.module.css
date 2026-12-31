@@ -1,0 +1,12 @@
+.note {line-height:1.95;color:#534528;background:#fff7e6;border-inline-start:3px solid #d19b46;border-radius:10px;padding:.65rem .9rem;font-size:.87rem;margin:.6rem 0;flex-basis:100%;text-align:start}
+.actions {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;min-width:0;grid-column:1/-1;flex-basis:100%;font-size:.88rem;line-height:1.9}
+.actions button,.actions a,.options select {background:#eff8f5;color:#205a52;border:1px solid #acd5cd;border-radius:12px;padding:.55rem .8rem;min-height:44px;font:inherit;cursor:pointer;text-decoration:none;max-width:100%}
+.actions button:disabled {opacity:.6;cursor:default}
+.actions button:hover:not(:disabled),.actions a:hover {background:#ddf3eb}
+.actions :focus-visible {outline:3px solid #23766d;outline-offset:2px}
+.options {flex:1 0 100%;min-width:0;box-sizing:border-box;padding:.85rem;border-radius:14px;background:#f6faf9;color:#204740}
+.options select {display:block;width:100%;background:white;margin:.4rem 0}
+.options button {background:#21635c;color:white}
+.options button:hover:not(:disabled) {background:#16433e}
+.options video {width:100%;max-width:360px;border-radius:12px;display:block;margin-block:.5rem}
+.options meter {width:min(100%,16rem);display:block;margin-block:.5rem}

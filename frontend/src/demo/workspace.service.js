@@ -1,3 +1,4 @@
+import { receiptPath } from "../services/visits";
 import { demo, protectedRequest } from "../services/auth.service";
 import { apiRequest } from "../services/api";
 
@@ -28,9 +29,14 @@ export async function submitBooking(account, row) {
     return "PAID";
   }
   const { data } = await protectedRequest(account, "checkout", {
-    method: "POST", body: JSON.stringify(row),
+    method: "POST", body: JSON.stringify({ ...row, expectedAmount: row.expectedAmount ?? row.price }),
+  }).catch(error => {
+    if (error.cause || error.status >= 500 || error.status === 402 || error.code?.startsWith("CHECKOUT")) {
+      window.location.assign(receiptPath(row.requestId));
+    }
+    throw error;
   });
-  if (data.status === "PENDING" && data.redirect) window.location.assign(data.redirect);
+  if (data.status !== "PAID") window.location.assign(data.redirect || receiptPath(row.requestId));
   return data.status;
 }
 
@@ -39,7 +45,11 @@ export async function fetchWorkspace(phone, commands) {
     if (await submitBooking(phone, commands[0].row) !== "PAID") {
       throw new Error("پرداخت در انتظار تأیید است.");
     }
-    commands = undefined;
+    try { return await fetchWorkspace(phone); }
+    catch (error) {
+      window.location.assign(receiptPath(commands[0].row.requestId));
+      throw error;
+    }
   }
   const write = commands ? { method: "PATCH", body: JSON.stringify(commands) } : {};
   const { data } = demo ? await apiRequest("/dev-auth/workspace", {

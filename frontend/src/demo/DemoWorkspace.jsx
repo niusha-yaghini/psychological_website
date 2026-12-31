@@ -1,3 +1,4 @@
+import { receiptReturn } from "../services/visits";
 import Feedback from "../components/Feedback";
 import { doctorReturn } from "../pages/Landing/doctorPaths";
 import { demo, session, logoutAccount, requestCode, verifyCode } from "../services/auth.service";
@@ -67,7 +68,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
     setData(null);
     setAccount(match);
     const id = location.state?.workshopId;
-    const afterLogin = doctorReturn(location.search) || (Number.isSafeInteger(id) && id > 0 ? "/workshops/" + id : null);
+    const afterLogin = (match.role === "PATIENT" && receiptReturn(location.search)) || doctorReturn(location.search) || (Number.isSafeInteger(id) && id > 0 ? "/workshops/" + id : null);
     navigate(match.limited ? "/professional" : afterLogin || (match.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard"), { replace: true });
     return true;
   };
@@ -207,7 +208,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
 
   routes.account = demo ? { ...account, demoId: active.current.phone } : account;
   if (!demo) {
-    routes.destination = account.limited ? "/professional" : doctorReturn(location.search) ||
+    routes.destination = account.limited ? "/professional" : (account.role === "PATIENT" && receiptReturn(location.search)) || doctorReturn(location.search) ||
       (account.role === "PATIENT" ? "/patient-dashboard" : "/doctor-dashboard");
     routes.login = <Navigate to={routes.destination} replace />;
     if (account.limited) return renderRoutes({ ...routes, doctor:routes.login, patient:routes.login,
@@ -243,7 +244,7 @@ export default function DemoWorkspace({ renderRoutes, clearOnboarding }) {
         {stale && <p role="status">به‌روزرسانی پنل انجام نشد. تلاش دوباره ادامه دارد.</p>}
         {error && <p role="alert" dir="rtl">{error}</p>}
         {account.role === "PATIENT" ? (
-          <PatientDashboard key={account.userId} {...shared}
+          <PatientDashboard refreshVisits={() => refresh(active.current)} key={account.userId} {...shared}
             loadBookingSlots={loadBookingSlots}
             bookingError={bookingError}
             clearBookingError={() => setBookingError("")}

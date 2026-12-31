@@ -1,3 +1,4 @@
+import { VisitOptions, CancellationPolicy } from "../../../../components/Dashboard/VisitOptions";
 import DialogOverlay from "../../../../components/DialogOverlay";
 import { notify } from "../../../../components/notify";
 import { demo } from "../../../../services/auth.service";
@@ -21,6 +22,7 @@ moment.loadPersian({
 // COMPONENT: Appointments Content
 // ============================================
 function AppointmentsManagement({
+  userId, simulatedPayment, refreshVisits,
   initialView,
   appointments,
   setAppointments,
@@ -304,6 +306,8 @@ function AppointmentsManagement({
 
                   </div>
                 </div>
+                {userId && <VisitOptions key={appointment.clinicStartMs} appointment={appointment} userId={userId}
+                  refreshVisits={refreshVisits} movable={isCancellable}/>}
               </div>
             );
           })
@@ -333,6 +337,7 @@ function AppointmentsManagement({
               <p className={styles.cancelWarning}>
                 آیا از لغو این نوبت اطمینان دارید؟
               </p>
+              <CancellationPolicy start={appointments.find(a => a.id === selectedAppointmentId)?.clinicStartMs}/>
               <p className={styles.cancelHint}>
                 (اختیاری) در صورت تمایل، دلیل لغو را وارد کنید:
               </p>
@@ -364,7 +369,7 @@ function AppointmentsManagement({
       )}
 
       {/* مودال رزرو نوبت */}
-      {showModal && <NewAppointmentModal
+      {showModal && <NewAppointmentModal simulatedPayment={simulatedPayment}
         onClose={() => { clearBookingError(); setShowModal(false); }}
         onSuccess={handleNewAppointment}
         bookingSlots={bookingSlots}
@@ -381,6 +386,7 @@ function AppointmentsManagement({
 // COMPONENT: New Appointment Modal
 // ============================================
 function NewAppointmentModal({
+  simulatedPayment,
   onClose,
   onSuccess,
   bookingSlots,
@@ -805,8 +811,10 @@ function NewAppointmentModal({
                   </span>
                 </div>
               </div>
+              <CancellationPolicy date={getDateFromWeekDay(selectedDate,weekOffset)} time={getFinalTimeRange().start}/>
               <p className={styles.confirmNote}>
-                {demo ? "پرداخت در این محیط نمایشی است. مبلغی دریافت نمی‌شود." : "ثبت نوبت پس از تأیید پرداخت انجام می‌شود."}
+                کارمزد سامانه صفر است. مبلغ بالا تعرفهٔ جلسه است.{" "}
+                {demo || simulatedPayment ? "پرداخت در این محیط نمایشی است. مبلغی دریافت نمی‌شود." : "ثبت نوبت پس از تأیید پرداخت انجام می‌شود."}
               </p>
             </div>
           </div>
@@ -917,6 +925,7 @@ function NewAppointmentModal({
 }
 
 NewAppointmentModal.propTypes = {
+  simulatedPayment: PropTypes.bool,
   onClose: PropTypes.func.isRequired,
   onSuccess: PropTypes.func.isRequired,
   doctors: PropTypes.arrayOf(doctorShape).isRequired,
@@ -927,6 +936,7 @@ NewAppointmentModal.propTypes = {
 };
 
 AppointmentsManagement.propTypes = {
+  userId: PropTypes.number, simulatedPayment: PropTypes.bool, refreshVisits: PropTypes.func,
   initialView: PropTypes.oneOf(["confirmed", "completed", "book"]),
   appointments: PropTypes.arrayOf(appointmentShape).isRequired,
   setAppointments: PropTypes.func.isRequired,
