@@ -905,14 +905,20 @@
 
   .filterTabs {
     width: 100%;
-    overflow-x: auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     border-radius: 16px;
   }
 
   .filterTab {
-    padding: 8px 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 4px;
     font-size: 13px;
-    white-space: nowrap;
+    white-space: normal;
   }
 
   .exerciseCard {
@@ -971,6 +977,10 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+@media (max-width: 540px) {
+  .filterTabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 480px) {

@@ -9,6 +9,7 @@
   --calendar-muted: var(--text-muted);
   --calendar-border: var(--gray-light);
   --calendar-surface: var(--white);
+  container-type: inline-size;
 
   width: 100%;
   min-width: 0;
@@ -173,7 +174,19 @@
    CALENDAR WRAPPER
 ========================================== */
 
+.scrollHint { display: none; }
+@container (width < 720px) {
+  .scrollHint {
+    display: block;
+    margin: 0 0 10px;
+    color: var(--calendar-muted);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+}
+
 .calendarWrapper {
+  scroll-padding-inline-start: 65px;
   width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
@@ -737,6 +750,7 @@
   }
 
   .calendarWrapper {
+    scroll-padding-inline-start: 52px;
     border-radius: 11px;
   }
 

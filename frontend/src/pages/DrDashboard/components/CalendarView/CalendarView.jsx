@@ -236,7 +236,8 @@ function CalendarView({
       </div>
 
       {/* ===== گرید تقویم ===== */}
-      <div ref={calendar} className={styles.calendarWrapper} role="region" aria-label="تقویم هفتگی" tabIndex={0}>
+      <p className={styles.scrollHint} id="calendar-scroll-hint">برای دیدن روزهای دیگر، تقویم را به چپ یا راست بکشید.</p>
+      <div ref={calendar} className={styles.calendarWrapper} role="region" aria-label="تقویم هفتگی" aria-describedby="calendar-scroll-hint" tabIndex={0}>
         <div className={styles.calendarGrid}>
           {/* ===== ردیف هدر (روزها) ===== */}
           <div className={styles.calendarHeaderRow}>
