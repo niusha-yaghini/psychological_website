@@ -4,6 +4,8 @@ Persian RTL clinic application built with React, Vite, Express, TypeScript, Pris
 
 [Panel, worker and capacity guide](backend/CAPACITY.md) covers the migration, HTTP contracts, independent worker, release checks and synthetic load measurements. See [support and privacy operations](backend/HELP_OPERATIONS.md) for handling requests. The reminder queue now requires provider-side deduplication for bounded retries.
 
+[Clinician pilot guide (Persian)](pilot/README.fa.md) covers the free Gold trial, attribution, support disputes, pilot interviews and weekly reporting. Use [the offline worksheet](pilot/index.html) locally.
+
 ## Release status
 
 [Step 6 release runbook (Persian)](ops/RELEASE.fa.md) covers deployment, approval, rollback, monitoring, offsite backups, provider contracts and device acceptance. The workflow prepares artifacts only. Configure reviewers before use.

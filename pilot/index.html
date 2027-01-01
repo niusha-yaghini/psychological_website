@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>دفتر پایلوت روان‌کوک</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1050px;background:#f6f6ed;color:#163f36;font:16px/1.95 Tahoma,sans-serif;padding:clamp(12px,4vw,40px);overflow-wrap:anywhere}h1{font-size:clamp(1.5rem,4vw,2.35rem)}h2,h3{margin:.4rem 0;font-size:1.18rem}section,header{border-radius:22px;background:#fff;border:1px solid #dae4de;margin-bottom:1.25rem;padding:clamp(14px,3vw,30px)}header{background:#163f36;color:white}header small{color:#f8d783}nav,.grid,.actions{display:flex;gap:12px;flex-wrap:wrap}nav a{color:#fff3bf;text-underline-offset:5px;padding:.5rem 0}button,input,select{max-width:100%;min-width:0;font:inherit;padding:.42rem .7rem;border:1px solid #99b7ab;border-radius:11px;background:white;color:inherit;min-height:44px}button{cursor:pointer;background:#185949;color:white}button:disabled{opacity:.6;cursor:default}input,select{width:100%}.grid{margin:1rem 0}.grid>*{flex:1 1 220px;min-width:0}output,.result{display:block;padding:1rem;margin:1rem 0;background:#edf7ef;border-radius:12px;white-space:pre-wrap}strong,time{font-weight:bold;color:#803f07}summary{cursor:pointer;padding:.75rem 0}li{margin-bottom:.65rem}:focus-visible{outline:3px solid #b87d10;outline-offset:3px}ol{padding-inline-start:1.45rem}button+button{color:#174e41;background:white}
+</style>
+<header><small>روان‌کوک · ابزار داخلی و آفلاین</small><h1>دفتر پایلوت چهار هفته‌ای</h1>
+<p>این صفحه به سایت وصل نمی‌شود. فقط دادهٔ ساختگی و نتیجهٔ بی‌نام وارد کنید. با بستن صفحه، موارد ذخیره‌نشده از بین می‌روند.</p>
+<nav><a href="#demo">معرفی هفت‌دقیقه‌ای</a><a href="#research">مصاحبه</a><a href="#weekly">گزارش هفته</a><a href="#cost">هزینه و درآمد</a></nav></header>
+<section id="demo"><h2>دموی هفت‌دقیقه‌ای</h2>
+<p>مخاطب اولیه، روان‌شناس مستقل دارای پروانه با چند وقت خالی و هماهنگی دستی و مراجع بزرگسال فارسی‌زبان متقاضی جلسهٔ آنلاین است. این انتخاب را با مصاحبه بسنجید.</p>
+<ol>
+<li><strong>۰ تا ۱ دقیقه</strong> آخرین بار برای تغییر یک وقت چند پیام ردوبدل کردید؟</li>
+<li><strong>۱ تا ۳ دقیقه</strong> صفحهٔ امکانات پنل را باز کنید. از سه زمان نمونه یکی را انتخاب و رزرو کنید.</li>
+<li><strong>۳ تا ۵ دقیقه</strong> پایان جلسه را فرض کنید. نتیجه را ثبت و تمرین نمونه را ارسال کنید. تفاوت یادداشت خصوصی و تمرین قابل مشاهده را بگویید.</li>
+<li><strong>۵ تا ۶ دقیقه</strong> دریافت تمرین و انتخاب نوبت بعدی را نشان دهید. انتشار متن نظر عمومی را تا فعال شدن با برچسب «در برنامه» توضیح دهید.</li>
+<li><strong>۶ تا ۷ دقیقه</strong> آیا مایلید همین هفته با سه وقت ساختگی پنل را امتحان کنید و بعد در یک گفت‌وگوی کوتاه بازخورد بدهید؟</li>
+</ol>
+<p>در دمو مدرک نگیرید. از مراجع واقعی استفاده نکنید. صفحهٔ نمونه در مسیر <bdi>/plans#preview</bdi> است.</p></section>
+<section id="research"><h2>مشاهدهٔ بدون راهنمایی</h2>
+<p>از ۵ تا ۱۰ روان‌شناس و دست‌کم ۵ مراجع بالقوه دربارهٔ آخرین تجربهٔ واقعی بپرسید. با اجازهٔ داوطلب فقط نتیجهٔ غیرشخصی را ثبت کنید.</p>
+<details open><summary>پرسش‌های مصاحبه</summary>آخرین جابه‌جایی چند دقیقه طول کشید؟ کدام کار پس از جلسه جا ماند؟ چه چیزی مانع اعتماد شد؟ چه اطلاعاتی باید خصوصی بماند؟ اگر فقط یک قابلیت بماند کدام است؟<p>از متخصص بخواهید بدون راهنمایی زمان بسازد و تمرین ثبت کند. از مراجع بخواهید یک وقت مناسب پیدا کند و مبلغ و مهلت لغو را توضیح دهد. از هر دو بپرسید دقیقاً چه چیزی رایگان است.</p></details>
+<form id="survey"><div id="fields" class="grid"></div>
+<div class="actions"><button type="button" id="timer">شروع زمان‌سنج</button><button type="button" id="stop">پایان کار</button><button type="button" id="pause">ثبت یک توقف</button></div>
+<div class="grid"><label>زمان انجام به ثانیه<input name="seconds" type="number" min="0" max="7200" required></label><label>تعداد توقف<input name="pauses" type="number" min="0" max="100" value="0" required></label>
+<label>زمان جابه‌جایی قبلی به دقیقه<input type="number" name="minutes" min="0" max="9999"></label><label>وقت قابل عرضه در هفته<input type="number" name="slots" min="0" max="168"></label></div>
+<button>ثبت نتیجهٔ بی‌نام</button></form>
+<output id="sample" aria-live="polite"></output><div class="actions"><button id="download">دریافت نتایج این نشست</button><button id="undo">حذف آخرین مشاهده</button></div></section>
+<section id="weekly"><h2>آزمایش جذب و بازگشت</h2>
+<ol><li>هفتهٔ اول · دعوت شخصی، مصاحبه و سنجش ظرفیت واقعی</li><li>هفتهٔ دوم · معرفی همکار و لینک شخصی متخصص</li><li>هفتهٔ سوم · یک محتوای آموزشی تأییدشده و یک کارگاه محدود، با لینک‌های جدا</li><li>هفتهٔ چهارم · مقایسهٔ کانال‌ها، شکایت، زمان پاسخ، هزینه و برنامهٔ ادامه. سنجش نهایی بازگشت را بعد از تکمیل ۳۰ روز تکرار کنید.</li></ol>
+<p>فایل تجمیعی خروجی گزارش هفتگی را انتخاب کنید. ظرفیت، وضعیت فعلی را نشان می‌دهد. پیش از تأیید ظرفیت مناسب، تبلیغ گسترده را شروع نکنید.</p>
+<input id="file" aria-label="گزارش هفتگی" type="file" accept=".json">
+<output id="report">گزارشی انتخاب نشده است.</output></section>
+<section id="cost"><h2>اقتصاد دورهٔ رایگان</h2><p>همهٔ هزینه‌ها برای یک هفته و به تومان هستند. تعرفهٔ درمانگر درآمد سامانه نیست. مبلغ صفر را فقط برای هزینهٔ واقعاً صفر وارد کنید.</p>
+<form id="budget"><div class="grid" id="costs"></div><button>محاسبهٔ هفته</button></form><output id="summary">حق اشتراک و سهم سامانه در پایلوت صفر است.</output>
+<details><summary>شبیه‌ساز ماهانهٔ آینده · بدون اثر روی پرداخت‌ها</summary>
+<p>فقط مبلغ جلسات نخستِ معرفی‌شده، تکمیل و پرداخت‌شده، پس از کسر بازگشت وجه را وارد کنید. برای جلسات لغوشده، تکراری و لینک شخصی مبلغ صفر است. هر ردیف یک جلسه است.</p>
+<form id="future"><div class="grid" id="hypothesis"></div><label>مبلغ خالص هر جلسه، جداشده با ویرگول<input name="sessions" required maxlength="10000"></label><button>محاسبهٔ فرضی</button></form>
+<output id="forecast">هیچ درصد یا سقفی تصویب نشده است.</output></details></section>
+<script>
+const el=id=>document.getElementById(id);
+const fmt=n=>n==null?"داده کافی نیست":n.toLocaleString("fa-IR",{maximumFractionDigits:2});
+const ratio=(n,d)=>d?fmt(100*n/d)+"٪":"هنوز قابل محاسبه نیست";
+const records=[];
+const questions={
+ role:["نقش","روان‌شناس","مراجع"],
+ channel:["مسیر معرفی","دعوت شخصی","همکار","لینک شخصی","محتوا","کارگاه","سایر"],
+ issue:["مشکل اصلی","هماهنگی","هزینه","دسترسی","اعتماد","پیگیری تمرین","سایر","بدون مشکل"],
+ reject:["دلیل رد","رد نکرد","نبود وقت","هزینه","مشکل فنی","اعتماد","نبود نیاز","سایر"],
+ first:["انتخاب اول","فهرست","پروفایل","رزرو","ورود","تقویم","تمرین","پلن‌ها","سایر"],
+ help:["نیاز به کمک","نداشت","داشت","انجام نشد"],
+ intent:["تمایل به ادامه","آزمون را پذیرفت","مردد","رد کرد"],
+ understanding:["برداشت از رایگان بودن","فقط پنل","جلسه هم رایگان است","نامشخص"],
+ feature:["مهم‌ترین قابلیت","رزرو","تقویم","گزارش","تمرین","پشتیبانی","سایر"]
+};
+for(const [name,[title,...opts]] of Object.entries(questions)){
+ const label=document.createElement("label");label.textContent=title;
+ const select=document.createElement("select");select.required=true;select.name=name;
+ select.add(new Option("انتخاب کنید",""));for(const text of opts)select.add(new Option(text,text));
+ label.append(select);el("fields").append(label);
+}
+let started;
+const survey=el("survey");
+el("timer").onclick=()=>{started=performance.now();el("timer").disabled=true;el("stop").disabled=false;survey.elements.seconds.value=""};
+el("stop").disabled=true;
+el("stop").onclick=()=>{survey.elements.seconds.value=Math.round((performance.now()-started)/1000);el("timer").disabled=false;el("stop").disabled=true};
+el("pause").onclick=()=>survey.elements.pauses.stepUp();
+function render(){
+ const doctors=records.filter(r=>r.role==="روان‌شناس").length;
+ el("sample").textContent="روان‌شناس "+fmt(doctors)+" · مراجع "+fmt(records.length-doctors)+" · تشخیص درست هزینه "+fmt(records.filter(r=>r.understanding==="فقط پنل").length)+" از "+fmt(records.length)+"\n"+
+  questions.issue.slice(1).map(t=>t+" "+fmt(records.filter(r=>r.issue===t).length)).join(" · ");
+ el("undo").disabled=el("download").disabled=!records.length;
+}
+survey.onsubmit=e=>{e.preventDefault();if(el("timer").disabled)el("stop").click();records.push(Object.fromEntries(new FormData(survey)));survey.reset();render()};
+el("undo").onclick=()=>{records.pop();render()};render();
+el("download").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(records)],{type:"application/json"}));a.download="pilot-interviews.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+function numbers(id,labels){
+ for(const [name,title] of Object.entries(labels)){
+  const label=document.createElement("label");label.textContent=title;
+  const input=document.createElement("input");input.name=name;input.type="number";input.min=0;input.max=name==="percent"?100:1000000000000;input.step=name==="percent"?0.01:1;input.required=true;
+  label.append(input);el(id).append(label);
+ }
+}
+numbers("costs",{orders:"رزرو موفق",sms:"پیامک",bank:"درگاه",room:"اتاق جلسه",minutes:"دقایق پشتیبانی",rate:"هزینهٔ هر دقیقه",credit:"اعتبار جبرانی",fixed:"هزینهٔ ثابت",doctorCost:"جذب روان‌شناس",doctors:"متخصص تازه فعال",patientCost:"جذب مراجع",patients:"مراجع جدید با جلسهٔ اول",cash:"بودجهٔ باقی‌مانده"});
+numbers("hypothesis",{percent:"درصد فرضی",cap:"سقف سهم هر جلسه",subscriptions:"اشتراک وصول‌شدهٔ ماه",variable:"هزینه‌های متغیر ماه"});
+const data=form=>Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,Number(v)]));
+el("budget").onsubmit=e=>{
+ e.preventDefault();const d=data(e.target);
+ const variable=d.sms+d.bank+d.room+d.minutes*d.rate+d.credit;
+ const spend=variable+d.fixed+d.doctorCost+d.patientCost;
+ el("summary").textContent=["هزینهٔ متغیر هر رزرو "+fmt(d.orders?variable/d.orders:null),"هزینهٔ جذب متخصص "+fmt(d.doctors?d.doctorCost/d.doctors:null),"هزینهٔ جذب مراجع "+fmt(d.patients?d.patientCost/d.patients:null),"حاشیهٔ مشارکت "+fmt(-variable),"کل هزینه "+fmt(spend),"هفته‌های قابل تأمین با این هزینه "+fmt(spend?d.cash/spend:null)].join("\n");
+};
+el("future").onsubmit=e=>{
+ e.preventDefault();const d=data(e.target);
+ const amounts=e.target.elements.sessions.value.replace(/[۰-۹]/g,c=>"۰۱۲۳۴۵۶۷۸۹".indexOf(c)).split(/[,،]/).map(s=>s.trim());
+ if(!amounts.every(a=>/^\d{1,11}$/.test(a))){el("forecast").textContent="مبلغ صحیح وارد کنید.";return}
+ const share=amounts.reduce((sum,v)=>sum+Math.min(d.cap,Math.floor(Number(v)*Math.round(d.percent*100)/10000)),0);
+ const revenue=share+d.subscriptions;
+ el("forecast").textContent="سهم جلسات "+fmt(share)+" · درآمد "+fmt(revenue)+" · حاشیهٔ مشارکت "+fmt(revenue-d.variable);
+};
+el("file").onchange=async e=>{
+ try{
+  const file=e.target.files[0];if(!file||file.size>50000)throw Error();
+  const d=JSON.parse(await file.text());
+  const keys=["orders","active","listed","slots","completed","starts","returned","eligible","complaints","cases","answered"];
+  if(!keys.every(k=>Number.isSafeInteger(d[k])&&d[k]>=0))throw Error();
+  const labels={PERSONAL:"لینک شخصی",DIRECTORY:"فهرست",RETURN:"سابقهٔ قبلی",DIRECT:"مستقیم",CONTENT:"محتوا",WORKSHOP:"کارگاه",UNKNOWN:"نامشخص",TIME:"زمان",PRICE:"قیمت",TECH:"فنی",DONE:"بدون نیاز",OTHER:"سایر",BRONZE:"برنزی",SILVER:"نقره‌ای",GOLD:"طلایی"};
+  const groups=o=>Object.entries(o).filter(([k,v])=>Object.hasOwn(labels,k)&&Number.isSafeInteger(v)).map(([k,v])=>labels[k]+" "+fmt(v)).join(" · ")||"بدون داده";
+  el("report").textContent=["آغاز هفته "+new Date(d.start).toLocaleDateString("fa-IR",{timeZone:"Asia/Tehran"}),"متخصص فعال "+fmt(d.active)+" از "+fmt(d.listed)+" · زمان‌های پیشنهادی ۲۸ روز "+fmt(d.slots),"رزرو موفق "+fmt(d.orders),"جلسهٔ اول "+fmt(d.completed)+" از "+fmt(d.starts)+" · تبدیل "+ratio(d.completed,d.starts),"رزرو مجدد ۳۰روزه "+fmt(d.returned)+" از "+fmt(d.eligible)+" · "+ratio(d.returned,d.eligible),"شکایت "+fmt(d.complaints)+" · پاسخ "+fmt(d.answered)+" از "+fmt(d.cases)+" · میانگین دقیقه "+fmt(d.responseMinutes),"مبدأ رزروها · "+groups(d.channels),"دلیل داوطلبانه · "+groups(d.reasons),"ترجیح پلن · "+groups(d.preferences)].join("\n");
+  el("budget").elements.orders.value=d.orders;
+ }catch{el("report").textContent="فایل گزارش هفتگی معتبر نیست."}
+};
+</script>
+</html>

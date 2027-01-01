@@ -39,6 +39,10 @@ jobs:
           RK_MATRIX: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
           RK_BROWSER_PORT: '5186'
         run: npm run verify --prefix backend
+      - name: Clinician plans and offline pilot workbook
+        run: |
+          node frontend/tests/plans.mjs
+          node frontend/tests/pilot.mjs
       - name: Schema drift, recovery and HTTPS
         run: npm run test:rehearsal --prefix backend
       - name: Infrastructure tests
