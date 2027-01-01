@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
-import { designs, useDesign } from "./design";
-import { FiMenu, FiX, FiChevronDown, FiLayers } from "react-icons/fi";
-import Link from "./DesignLink";
+import { FiMenu, FiX, FiLogIn, FiUserPlus, FiGrid } from "react-icons/fi";
+import { Link } from "react-router-dom";
 import PropTypes from "prop-types";
 import styles from "./Landing.module.css";
 import logo from "../../../public/images/logo/logo2.png";
@@ -12,8 +10,6 @@ import { doctorQuery } from "./doctorPaths";
 
 export default function PublicHeader({page,account}) {
   const query = doctorQuery(useLocation());
-  const version = useDesign();
-  const [params, setParams] = useSearchParams();
   const dashboard = dashboardPath(account);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -28,13 +24,6 @@ export default function PublicHeader({page,account}) {
   const toggle = useRef(null);
 
   const header = useRef(null);
-
-  function switchDesign(event) {
-    setMenu(false);
-    const next = new URLSearchParams(params);
-    next.set("version", event.target.value);
-    setParams(next);
-  }
 
   useEffect(() => {
     if (!menu) return;
@@ -66,32 +55,18 @@ export default function PublicHeader({page,account}) {
             onClick={() => setMenu(!menu)} ref={toggle}>{menu ? <FiX /> : <FiMenu />}</button>
           <nav id="site-menu" className={styles.nav} data-open={menu} onClick={() => setMenu(false)}>
             <Link aria-current={page === "home" ? "page" : undefined} to="/" onClick={() => window.scrollTo(0,0)}>خانه</Link>
-            {page === "home" && version !== "01" && <a href="#theapyArea">خدمات</a>}
             <Link aria-current={page === "doctors" ? "page" : undefined} to="/doctors">روان‌شناسان</Link>
-            {page === "home" && version !== "01" && <a href="#howItWorks">مسیر درمان</a>}
             <Link aria-current={page === "workshops" ? "page" : undefined} to="/workshops">کارگاه‌ها</Link>
             <Link aria-current={page === "podcasts" ? "page" : undefined} to="/podcasts">پادکست‌ها</Link>
             {import.meta.env.VITE_DEMO !== "true" && <Link aria-current={page === "plans" ? "page" : undefined} to="/plans">برای روان‌شناسان</Link>}
           </nav>
           <div className={styles.auth}>
-            {page && <label className={styles.designPicker}>
-              <FiLayers aria-hidden="true" />
-              <span aria-hidden="true">طرح</span>
-              <bdi dir="ltr" aria-hidden="true">{version}</bdi>
-              <FiChevronDown aria-hidden="true" />
-              <select aria-label="انتخاب طرح لندینگ" value={version} onChange={switchDesign}
-                onFocus={() => setMenu(false)}>
-                {Object.entries(designs).map(([id, title]) => (
-                  <option value={id} key={id}>{id} — {title}</option>
-                ))}
-              </select>
-            </label>}
-            {account ? <Link to={dashboard} className={styles.btnlogin}>پنل کاربری</Link> : <>
+            {account ? <Link to={dashboard} className={styles.btnlogin}><FiGrid aria-hidden="true" />پنل کاربری</Link> : <>
             <Link to={"/login" + query} className={styles.btnlogin}>
-              ورود
+              <FiLogIn aria-hidden="true" /> ورود
             </Link>
             <Link to={"/signup" + query} className={styles.btnlogin}>
-              ثبت‌نام
+              <FiUserPlus aria-hidden="true" /> ثبت‌نام
             </Link>
             </>}
           </div>

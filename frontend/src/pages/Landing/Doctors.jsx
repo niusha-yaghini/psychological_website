@@ -1,9 +1,9 @@
 import {useDirectory} from "./useDirectory";
 import {useContext, useState} from "react";
 import { DirectoryContext } from "./DirectoryContext";
-import Link from "./DesignLink";
+import { Link } from "react-router-dom";
 import PropTypes from "prop-types";
-import {FiUsers,FiSearch,FiHeart,FiArrowLeft,FiStar,FiBriefcase,FiX} from "react-icons/fi";
+import {FiUsers,FiSearch,FiHeart,FiArrowLeft,FiStar,FiBriefcase} from "react-icons/fi";
 import {number,mediaUrl} from "./content";
 import PageArtwork from "./PageArtwork";
 import s from "./Library.module.css";
@@ -34,7 +34,7 @@ function DoctorCard({doctor,home}){
 }
 DoctorCard.propTypes={doctor:PropTypes.object.isRequired,home:PropTypes.bool};
 
-export default function Doctors({items,home,area,onClear}){
+export default function Doctors({items,home}){
   const [filters, update] = useContext(DirectoryContext);
   const { query, order, specialty } = home ? { query: "", order: "name", specialty: "" } : filters;
   const setQuery = value => update(prev => ({ ...prev, query: value }));
@@ -42,14 +42,13 @@ export default function Doctors({items,home,area,onClear}){
   const setSpecialty = value => update(prev => ({ ...prev, specialty: value }));
   const directory=useDirectory(home,{query,specialty,order});
     const specialties=directory.specialties??[];
-    const visible=home?items.filter(d=>!area||d.specialty===area.title):directory.doctors??[];
+    const visible=home?items:directory.doctors??[];
     return <section id="doctors" className={home?s.strip:s.page}>
     <div className={s.wrap}>
       {home ? (
         <div className={s.heading}>
-          <h2 aria-live="polite">{area ? area.title : <>روان‌شناسان <em>روان‌کوک</em></>}</h2>
-          {area ? <button className={s.clearArea} onClick={onClear}><FiX />حذف فیلتر</button>
-            : <Link to="/doctors">دیدن همه <FiArrowLeft/></Link>}
+          <h2 aria-live="polite">روان‌شناسان <em>روان‌کوک</em></h2>
+          <Link to="/doctors">دیدن همه <FiArrowLeft/></Link>
         </div>
       ) : <>
         <header className={s.directoryHero}>
@@ -79,12 +78,7 @@ export default function Doctors({items,home,area,onClear}){
           </div>
         </div>
       </>}
-      <div className={s.results} data-single={area && visible.length === 1}>
-        {area && <div className={s.areaInfo}>
-          <p>{area.description}</p>
-          <div className={s.tags}>{area.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
-          <Link to="/doctors">همهٔ روان‌شناسان <FiArrowLeft /></Link>
-        </div>}
+      <div>
         {directory.loading?<p role="status">در حال جست‌وجو…</p>:directory.error?
             <p role="alert">فهرست دریافت نشد. <button onClick={directory.again}>تلاش دوباره</button></p>:
             visible.length ? <div className={s.grid}>
@@ -93,7 +87,7 @@ export default function Doctors({items,home,area,onClear}){
           )}
         </div> : <div className={s.noDoctors} role="status">
           <FiUsers/>
-          {area ? "در حال حاضر روان‌شناسی در این حوزه برای نمایش وجود ندارد." : query || specialty
+          {query || specialty
             ? <>نتیجه‌ای برای این جست‌وجو پیدا نشد. <button onClick={()=>{setQuery("");setSpecialty("")}}>پاک کردن جست‌وجو</button></>
             : "در حال حاضر پروفایلی برای نمایش عمومی وجود ندارد."}
         </div>}
@@ -106,4 +100,4 @@ export default function Doctors({items,home,area,onClear}){
     </div>
   </section>;
 }
-Doctors.propTypes={area:PropTypes.object,onClear:PropTypes.func,home:PropTypes.bool,items:PropTypes.array.isRequired};
+Doctors.propTypes={home:PropTypes.bool,items:PropTypes.array.isRequired};

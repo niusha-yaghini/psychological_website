@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import { FiArrowLeft, FiEdit3, FiMessageCircle, FiClipboard, FiTrendingUp } from "react-icons/fi";
-import Link from "./DesignLink";
+import { Link } from "react-router-dom";
 import { dashboardPath } from "./content";
 import styles from "./OriginalIntro.module.css";
 

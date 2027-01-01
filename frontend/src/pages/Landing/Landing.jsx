@@ -2,12 +2,11 @@ import { FiArrowUp, FiInstagram, FiYoutube, FiSend } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
 import { useState, useEffect } from "react";
 import Home from "./Home";
-import { previewHref, usePreviewVersion } from "./design";
 import Doctors from "./Doctors";
 import Workshops from "./Workshops";
 import Podcasts from "./Podcasts";
 import PropTypes from "prop-types";
-import Link from "./DesignLink";
+import { Link } from "react-router-dom";
 import styles from "./Landing.module.css";
 
 import { getLandingData } from "../../services/landing.service";
@@ -23,9 +22,6 @@ const networks = [
 ];
 
 function Landing({ account, page = "home" }) {
-  const preview = usePreviewVersion();
-  const version = preview ?? "04";
-  const homeUrl = previewHref("/", preview);
   const home = page === "home";
   const dashboard = dashboardPath(account);
   const isWorkshopPage = page === "workshops";
@@ -66,7 +62,7 @@ function Landing({ account, page = "home" }) {
     const target = document.getElementById(window.location.hash.slice(1));
     if (target) target.scrollIntoView();
     else window.scrollTo({ top: 0, behavior: "instant" });
-  }, [loading, version]);
+  }, [loading]);
 
   if (loading) {
     return (
@@ -102,7 +98,7 @@ function Landing({ account, page = "home" }) {
   const doctors = Array.isArray(data.doctors) ? data.doctors : [];
   const clinics = Array.isArray(data.clinics) ? data.clinics : [];
   return (
-    <div className={styles.landing} data-design={version}>
+    <div className={styles.landing}>
       {/* ======== HEADER ======== */}
       <PublicHeader page={page} account={account} />
       {data.failed?.length>0&&<p role="alert" className={styles.announcement}>
@@ -110,7 +106,7 @@ function Landing({ account, page = "home" }) {
         </p>}
         {data.announcements?.map(item=><p className={styles.announcement} key={item.id}>{item.message}</p>)}
 
-      {home && <Home key={version} account={account} doctors={doctors} />}
+      {home && <Home account={account} doctors={doctors} />}
       {page === "doctors" && <Doctors items={doctors} />}
       {(home || isWorkshopPage) && <Workshops items={workshops} home={home} account={account} phone={socialMedia.phone} />}
       {(home || page === "podcasts") && <Podcasts items={data.podcasts} home={home} />}
@@ -153,9 +149,9 @@ function Landing({ account, page = "home" }) {
             <div className={styles.footerLinks}>
               <div className={styles.linkGroup}>
                 <h4>دسترسی سریع</h4>
-                <a href={homeUrl}>خانه</a>
-                <a href={homeUrl + "#howItWorks"}>مسیر درمان</a>
-                <a href={homeUrl + "#theapyArea"}>خدمات تخصصی</a>
+                <a href="/">خانه</a>
+                <a href="/#howItWorks">مسیر درمان</a>
+                <a href="/#theapyArea">خدمات تخصصی</a>
               </div>
               <div className={styles.linkGroup}>
                 <h4>یادگیری</h4>
@@ -175,7 +171,7 @@ function Landing({ account, page = "home" }) {
                 <h4>ارتباط</h4>
                 {socialMedia.phone && <a href={"tel:" + socialMedia.phone}>تماس با ما</a>}
                 {socialMedia.email && <a href={"mailto:" + socialMedia.email}>ایمیل</a>}
-                {clinics.length > 0 && <a href={homeUrl + "#clinics"}>کلینیک‌ها</a>}
+                {clinics.length > 0 && <a href="/#clinics">کلینیک‌ها</a>}
               </div>}
             </div>
           </div>

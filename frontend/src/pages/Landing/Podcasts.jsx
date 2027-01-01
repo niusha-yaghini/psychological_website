@@ -1,6 +1,5 @@
 import {useState,useRef,useEffect} from "react";
-import {useParams} from "react-router-dom";
-import Link from "./DesignLink";
+import { Link, useParams } from "react-router-dom";
 import PropTypes from "prop-types";
 import {FiArrowLeft,FiHeadphones,FiPlay,FiPause,FiFileText,FiShare2,FiClock} from "react-icons/fi";
 import {transcript} from "../../services/content.service";

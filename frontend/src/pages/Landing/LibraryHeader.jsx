@@ -1,4 +1,4 @@
-import Link from "./DesignLink";
+import { Link } from "react-router-dom";
 import PropTypes from "prop-types";
 import {FiSearch,FiChevronLeft,FiArrowLeft,FiHeadphones,FiUsers} from "react-icons/fi";
 import PageArtwork from "./PageArtwork";

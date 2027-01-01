@@ -53,7 +53,7 @@ export async function seedLocalClinic(now = new Date()) {
         ({order,title,subtitle,type,options,minValue,maxValue,isRequired:false}))},
     },include:{questions:{orderBy:{order:"asc"}}}});
     const workshop = await tx.workshop.create({data:{
-      title:"گفت‌وگو در خانواده (کارگاه آزمایشی)", description:"نمونهٔ محلی برای تجربهٔ ثبت‌نام رایگان و لغو آن",
+      title:"گفت‌وگو در خانواده", description:"چطور ناراحتی خود را بیان کنیم و به حرف دیگری گوش بدهیم؟ در این کارگاه با چند موقعیت آشنا در خانه تمرین می‌کنیم.",
       location:"آنلاین",price:0,capacity:12,registered:2,registrationOpen:true,scheduledAt:at(18,17),
       startTime:"۱۷:۰۰",tags:["خانواده","مهارت ارتباطی"],syllabus:["شنیدن بدون قضاوت","بیان خواسته‌ها"],
     }});

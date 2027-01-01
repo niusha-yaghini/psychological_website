@@ -1,9 +1,0 @@
-.kook {display:block;width:100%;height:auto}
-.voice {transform-origin:532px 222px}
-@media (prefers-reduced-motion:no-preference) {
-  .kook:hover .voice {animation:reply .9s ease-in-out}
-}
-@keyframes reply {
-  25%,75% {transform:scaleY(.5)}
-  50% {transform:scaleY(1.2)}
-}
