@@ -1,3 +1,4 @@
+import {useReport} from "../../../../components/Dashboard/useReport";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import DialogOverlay from "../../../../components/DialogOverlay";
 import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
@@ -9,6 +10,7 @@ import styles from "./CalendarView.module.css";
 // ============================================
 // COMPONENT: Calendar View (Weekly)
 // ============================================
+const emptyWeek=[];
 function CalendarView({
   onAppointments,
   appointments,
@@ -96,17 +98,19 @@ function CalendarView({
     return `${first.dayOfMonth} ${first.dateObject.format("jMMMM")} تا ${last.dayOfMonth} ${last.dateObject.format("jMMMM")} ${first.dateObject.format("jYYYY")}`;
   }, [weekDays]);
 
+  const report=useReport({section:"calendar",from:weekDays[0].dateObject.toISOString().slice(0,10)});
+  const visible=report?report.items??emptyWeek:appointments;
   const appointmentsByDay = useMemo(() => {
     const map = {};
 
     weekDays.forEach((day) => {
-      map[day.datePersian] = appointments.filter(
+      map[day.datePersian] = visible.filter(
         (a) => toPersianDigits(a.date) === day.datePersian,
       );
     });
 
     return map;
-  }, [appointments, weekDays, toPersianDigits]);
+  }, [visible, weekDays, toPersianDigits]);
 
   // ===== گرفتن رنگ بر اساس وضعیت =====
   const getStatusColorClass = (appointment) => {
@@ -163,6 +167,8 @@ function CalendarView({
 
   return (
     <div className={styles.pageContent}>
+      {report?.loading&&<p role="status">در حال دریافت تقویم هفته…</p>}
+      {report?.error&&<p role="alert">{report.error} <button type="button" onClick={report.retry}>تلاش دوباره</button></p>}
       {/* ===== هدر ===== */}
       <div className={styles.pageHeader}>
         <div className={styles.headerInfo}>

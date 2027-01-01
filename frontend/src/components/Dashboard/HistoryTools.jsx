@@ -27,7 +27,7 @@ export default function HistoryTools(){
   const [matches,setMatches]=useState(null);
   const {search,state}=useLocation();
   const tab=new URLSearchParams(search).get("tab")||state?.tab;
-  if(!ctx)return null;
+  if(!ctx||["calendar","financial"].includes(tab))return null;
   const {data,load}=ctx;
   const more=pages.filter(([key])=>data[key]);
   if(!more.length&&!matches&&!status)return null;

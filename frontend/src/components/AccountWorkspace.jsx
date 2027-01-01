@@ -256,7 +256,7 @@ export default function AccountWorkspace({ renderRoutes, clearOnboarding }) {
     };
     dashboard = (
       <>
-        <PanelPages.Provider value={demo?null:{data,load,readAll:()=>commit(fresh=>[{kind:"notifications-read",row:{through:Math.max(...fresh.notifications.map(n=>n.id))}}])}}>
+        <PanelPages.Provider value={demo?null:{user:account.userId,data,load,readAll:()=>commit(fresh=>[{kind:"notifications-read",row:{through:Math.max(...fresh.notifications.map(n=>n.id))}}])}}>
         <Feedback />
         {stale && <p role="status">به‌روزرسانی پنل انجام نشد. تلاش دوباره ادامه دارد.</p>}
         {error && <p role="alert" dir="rtl">{error}</p>}

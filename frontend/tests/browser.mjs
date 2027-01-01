@@ -170,6 +170,8 @@ export async function browserSuite(api, codes, doctorNumber) {
     const profileSaved = page.waitForResponse(r => r.request().method() === "PATCH" && r.url().endsWith("/workspace"));
     await button("ذخیره تغییرات").click();
     assert.equal((await profileSaved).status(),200);
+    await page.getByText("اطلاعات با موفقیت ذخیره شد.").first().waitFor();
+    await page.getByText("آزمون پروفایل",{exact:true}).waitFor();
     await page.reload();
     await menu("پروفایل").click();
     await page.getByText("آزمون پروفایل", {exact:true}).waitFor();
@@ -327,7 +329,11 @@ export async function browserSuite(api, codes, doctorNumber) {
     for (const label of ["نوبت‌ها", "جلسات آنلاین", "بیماران من", "تمارین", "اعلان‌ها", "مالی", "تقویم", "تنظیمات", "پروفایل"]) {
       await menu(label).click();
       await page.waitForTimeout(160);
-      if (label === "مالی" || label === "تقویم") await checkLayout(label);
+      if (label === "مالی" || label === "تقویم") {
+        await checkLayout(label);
+        await page.getByText(/در حال دریافت گزارش کامل دوره|در حال دریافت تقویم هفته/).waitFor({state:"hidden"});
+        assert.equal(await page.getByRole("alert").count(),0);
+      }
       else if(process.env.RK_MATRIX)await checkLayout("doctor-"+label);
     }
     await menu("تنظیمات").click();

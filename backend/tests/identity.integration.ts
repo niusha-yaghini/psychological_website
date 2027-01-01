@@ -367,6 +367,19 @@ try {
       startAt: new Date("2020-01-01T09:00:00Z"), endAt: new Date("2020-01-01T10:00:00Z"),
     } });
     await call("workspace", complete, clinician);
+    const reportOptions={section:"financial",payment:"all"};
+    await call("workspace/report",reportOptions,patient,403);
+    const ledger=await call("workspace/report",reportOptions,clinician);
+    assert.ok(ledger.stats.completed>=1&&ledger.stats.totalRevenue>=100000);
+    assert.ok(ledger.items.some((row:{id:number})=>row.id===id));
+    const range=await call("workspace/report",{...reportOptions,from:"2020-01-01",end:"2020-01-02",payment:"unpaid"},clinician);
+    assert.equal(range.items.length,0);
+    assert.equal(range.stats.paid,1);
+    assert.equal(range.days[0].clinicStartMs,Date.UTC(2020,0,1));
+    const from="2020-01-01";
+    const calendar=await call("workspace/report",{section:"calendar",from},clinician);
+    assert.ok(calendar.items.some((row:{id:number})=>row.id===id));
+    assert.doesNotMatch(JSON.stringify(calendar),/sessionNotes|meetingLink|doctorNotes/);
     const review = [{ kind: "review", row: { appointmentId: id, rating: 5, textConsentVersion:1, comment: "آزمون خصوصی" } }];
     await call("workspace",[{kind:"review",row:{appointmentId:id,rating:5,comment:"متن بدون رضایت"}}],patient,400);
     await call("workspace", review, patient);

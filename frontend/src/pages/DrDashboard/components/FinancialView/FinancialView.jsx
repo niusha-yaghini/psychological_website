@@ -1,3 +1,4 @@
+import {useReport} from "../../../../components/Dashboard/useReport";
 import FilterTabs from "../../../../components/Dashboard/FilterTabs";
 import { FiUser } from "react-icons/fi";
 import { clinicWallTime } from "../../../../demo/appointmentLifecycle";
@@ -130,6 +131,8 @@ function FinancialView({
   // ============================================
   // FILTER APPOINTMENTS BY SELECTED PERIOD
   // ============================================
+  const report=useReport({section:"financial",payment:paymentFilter,
+    from:periodBounds?.start.toISOString().slice(0,10),end:periodBounds?.end.toISOString().slice(0,10)});
   const filteredByRange = useMemo(() => {
     if (!periodBounds) return appointments;
 
@@ -158,7 +161,7 @@ function FinancialView({
   // MONTHLY / WEEKLY / DAILY REVENUE CHART
   // ============================================
   const monthlyRevenue = useMemo(() => {
-    const appointmentsWithDates = completedAppointments.filter(item => item.isPaid)
+    const appointmentsWithDates = (report?.days??completedAppointments).filter(item => item.isPaid)
       .map((appointment) => ({
         appointment,
         date: getAppointmentMoment(appointment),
@@ -267,7 +270,7 @@ function FinancialView({
       (a, b) => a.timestamp - b.timestamp,
     );
   }, [
-    completedAppointments,
+    completedAppointments,report?.days,
     getJalaliMonthStart,
     dateRange,
     periodBounds,
@@ -338,7 +341,7 @@ function FinancialView({
   // ============================================
   // FINANCIAL STATISTICS
   // ============================================
-  const stats = useMemo(() => {
+  const localStats = useMemo(() => {
     const completed = filteredByRange.filter(
       (appointment) => getDisplayStatus(appointment) === "completed",
     ).length;
@@ -377,7 +380,7 @@ function FinancialView({
   // TRANSACTIONS: COMPLETED ONLY
   // ============================================
 
-  const transactions = useMemo(() => {
+  const localTransactions = useMemo(() => {
     let filtered = [...completedAppointments];
 
     if (paymentFilter === "paid") {
@@ -411,11 +414,13 @@ function FinancialView({
     );
   };
 
-  const paidCount = completedAppointments.filter(
+  const stats=report?.stats??localStats;
+  const transactions=report?.items??localTransactions;
+  const paidCount = report?.stats?.paid??completedAppointments.filter(
     (appointment) => appointment.isPaid,
   ).length;
 
-  const unpaidCount = completedAppointments.length - paidCount;
+  const unpaidCount = stats.completed - paidCount;
 
   // ============================================
   // PERIOD NAVIGATION
@@ -439,6 +444,8 @@ function FinancialView({
   // RENDER
   // ============================================
 
+  if(report?.error)return <div role="alert">{report.error} <button className={styles.reportButton} onClick={report.retry}>تلاش دوباره</button></div>;
+  if(report&&!report.stats)return <p role="status">در حال دریافت گزارش کامل دوره…</p>;
   return (
     <div className={styles.pageContent}>
       {/* ===== PAGE HEADER ===== */}
@@ -806,7 +813,7 @@ function FinancialView({
         <div className={styles.financialTransHeader}>
           <h3>تراکنش‌ها</h3>
           <FilterTabs label="وضعیت پرداخت" value={paymentFilter} onChange={setPaymentFilter} options={[
-            { id: "all", label: "همه", count: completedAppointments.length },
+            { id: "all", label: "همه", count: stats.completed },
             { id: "paid", label: "پرداخت شده", count: paidCount },
             { id: "unpaid", label: "پرداخت نشده", count: unpaidCount },
           ]} />
@@ -898,6 +905,9 @@ function FinancialView({
               <p>جلسه برگزارشده‌ای در این بازه ثبت نشده است.</p>
             </div>
           )}
+          {report?.next&&<button type="button" disabled={report.loading} className={styles.reportButton} onClick={report.more}>
+            {report.loading?"در حال دریافت…":"نمایش تراکنش‌های بیشتر"}
+          </button>}
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import {report} from "../services/workspace/report.js";
 import {summary} from "../services/workspace/summary.js";
 import {commandBatch} from "../services/workspace/input.js";
 import {noticePage,historyPage} from "../services/workspace/read.js";
@@ -109,6 +110,7 @@ authRoutes.post("/chart", async (req,res)=>{
   res.set("Cache-Control","no-store").json({success:true,data:await readChart(res.locals.actor,req.body)});
 });
 authRoutes.get("/workspace/summary",async(_req,res)=>{res.json({success:true,data:await summary(res.locals.actor)});});
+authRoutes.post("/workspace/report",async(req,res)=>{res.json({success:true,data:await report(res.locals.actor,req.body)});});
 authRoutes.post("/workspace/history",async(req,res)=>{res.json({success:true,data:await historyPage(res.locals.actor,req.body)});});
 authRoutes.get("/workspace/notices",async(_req,res)=>{res.json({success:true,data:await noticePage(res.locals.actor)});});
 authRoutes.get("/workspace", async (_req, res) => {
