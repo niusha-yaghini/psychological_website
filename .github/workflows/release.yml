@@ -45,7 +45,9 @@ jobs:
         run: |
           node ops/preflight.test.mjs
           for file in ops/*.sh; do bash -n "$file"; done
+          bash ops/test-rollback.sh
           bash ops/test-proxy.sh
+          docker run --rm -v "$PWD/ops:/rules:ro" -w /rules --entrypoint /bin/promtool prom/prometheus:v3.5.0 check config prometheus.yml
           docker run --rm -v "$PWD/ops:/rules:ro" -w /rules --entrypoint /bin/promtool prom/prometheus:v3.5.0 test rules alerts.test.yml
       - name: Record evidence
         if: always()
@@ -53,7 +55,15 @@ jobs:
           echo "Revision $GITHUB_SHA · requested by $GITHUB_ACTOR · $RUNNER_OS · $(node -v) · MySQL 8.4 · $(google-chrome --version)" >> "$GITHUB_STEP_SUMMARY"
       - name: Package verified revision
         if: github.event_name == 'workflow_dispatch'
-        run: bash ops/package.sh
+        run: |
+          bash ops/package.sh
+          mkdir "$RUNNER_TEMP/release"
+          tar -xzf "rk-$GITHUB_SHA.tar.gz" -C "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release/backend"
+          npm ci
+          DATABASE_URL=mysql://probe@127.0.0.1:1/build_test SHADOW_DATABASE_URL=mysql://probe@127.0.0.1:1/build_shadow npx --no-install prisma generate
+          npm run build
+          node ../ops/preflight.test.mjs
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:

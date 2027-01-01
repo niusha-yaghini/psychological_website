@@ -6,6 +6,8 @@ Persian RTL clinic application built with React, Vite, Express, TypeScript, Pris
 
 ## Release status
 
+[Step 6 release runbook (Persian)](ops/RELEASE.fa.md) covers deployment, approval, rollback, monitoring, offsite backups, provider contracts and device acceptance. The workflow prepares artifacts only. Configure reviewers before use.
+
 Work on `release-candidate` with synthetic data. Production requires reviewed migrations, a tested backup and rollback, operator and clinician identity checks, privacy and retention policies, secure hosting, HTTPS, SMS delivery and payment reconciliation. Keep fixed codes, development accounts, demo identities and sandbox transactions out of production.
 
 ## Local clinic
