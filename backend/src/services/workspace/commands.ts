@@ -1,3 +1,4 @@
+import { totals } from "../metrics.js";
 import { createHmac } from "node:crypto";
 import { Failure } from "../../middleware/errors.js";
 import { noticePage } from "./read.js";
@@ -289,7 +290,7 @@ async function change(tx: Transaction, actor: Actor, kind: string, row: Payload,
 export async function updateWorkspace(actor: Actor, commands: { kind: string; row: Payload }[], clock = () => new Date(), verified = false, requestId?:string) {
   for (let attempt = 0; ; attempt++) {
     try {
-      await prisma.$transaction(async (tx) => {
+      const changed = await prisma.$transaction(async (tx) => {
         if (actor.verified && actor.role==="DOCTOR" && !await tx.doctor.findFirst({where:{id:actor.profileId,userId:actor.userId,...eligibleDoctor(false)},select:{id:true}})) return deny();
         if(requestId){
           const userId=actor.userId;
@@ -302,7 +303,14 @@ export async function updateWorkspace(actor: Actor, commands: { kind: string; ro
           }
         }
         for (const { kind, row } of commands) await change(tx, actor, kind, row, clock);
+        return true;
       }, { isolationLevel: "Serializable" });
+      if(changed) for(const {kind,row} of commands){
+        if(kind==="status"||kind==="resolve-no-show"){
+          if(row.status==="completed") totals.completed++;
+          if(row.status==="cancelled") totals.cancelled++;
+        }
+      }
       break;
     } catch (error) {
       if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2034" || attempt >= 2) throw error;

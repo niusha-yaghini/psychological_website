@@ -1,0 +1,16 @@
+.missing-page {
+  min-height: 100svh;
+  padding: 9rem 1rem 7rem;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: #173f3c;
+  background: radial-gradient(ellipse at top, #d8eee4, #fffcf6 70%);
+}
+.missing-page strong { font-size: clamp(4rem, 12vw, 7rem); color: #267266; line-height: 1; }
+.missing-page h1 { font-size: clamp(1.5rem, 5vw, 2.25rem); margin-block: 1rem; }
+.missing-page p { line-height: 2; max-width: 32rem; }
+.missing-page nav { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; margin-top: 2rem; }
+.missing-page a { padding: .85rem 1.4rem; border-radius: 2rem; color: #18564f; border: 1px solid; text-decoration: none; }
+.missing-page a:first-child, .missing-page a:hover { background: #18564f; color: white; }
+.missing-page a:focus-visible { outline: 3px solid #995015; outline-offset: 4px; }

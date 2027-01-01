@@ -1,6 +1,6 @@
 import HelpCenter from "./components/Help/HelpCenter";
 import { Component, lazy, Suspense, useState } from "react";
-import { Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
+import { Routes, Route, Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import PropTypes from "prop-types";
 import Landing from "./pages/Landing/Landing";
 import PublicHeader from "./pages/Landing/PublicHeader";
@@ -9,6 +9,7 @@ import Signup from "./pages/Auth/Signup/Signup";
 import PhoneVerification from "./pages/Auth/PhoneVerification/PhoneVerification";
 
 import "./App.css";
+import "./MissingPage.css";
 import { doctorQuery } from "./pages/Landing/doctorPaths";
 import { DirectoryContext } from "./pages/Landing/DirectoryContext";
 const PaymentResult = lazy(() => import("./pages/PaymentResult/PaymentResult"));
@@ -80,7 +81,16 @@ function App() {
         path="/doctor-dashboard"
         element={workspace.doctor ?? <Navigate to="/login" replace />}
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<>
+        <PublicHeader account={workspace.account} />
+        <main className="missing-page" aria-labelledby="missing-title">
+          <div><strong aria-hidden="true">۴۰۴</strong>
+            <h1 id="missing-title">صفحه پیدا نشد</h1>
+            <p>ممکن است نشانی اشتباه باشد یا صفحه جابه‌جا شده باشد.</p>
+            <nav aria-label="مسیرهای پیشنهادی"><Link to="/doctors">انتخاب روان‌شناس</Link><Link to="/">بازگشت به خانه</Link></nav>
+          </div>
+        </main>
+      </>} />
     </Routes><HelpCenter key={location.key+":"+workspace.account?.userId} account={workspace.account}/></>
   );
 

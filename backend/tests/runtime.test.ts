@@ -25,7 +25,8 @@ test("production startup rejects unsafe mode and incomplete external configurati
   };
   validateRuntime(example);
   assert.throws(() => validateRuntime({ ...example, LOCAL_FIXED_OTP: "123456" }));
-  for (const change of [{ OTP_PROVIDER: "terminal" }, { OTP_SECRET: "" }, { FRONTEND_ORIGIN: "http://localhost:5173" },
+  for (const change of [{ TEST_DATABASE_URL:"test" }, { LOCAL_ADMIN_LOGIN:"yes" }, { BOOKING_PAUSED:"1" },
+    { OTP_PROVIDER: "terminal" }, { OTP_SECRET: "" }, { FRONTEND_ORIGIN: "http://localhost:5173" },
     { DATABASE_URL: example.DATABASE_URL.replace("app:", "%72oot:") },
     { DATABASE_URL: example.DATABASE_URL.replace("app:", ":") },
     { DATABASE_URL: example.DATABASE_URL.replace("ravan", "test") },

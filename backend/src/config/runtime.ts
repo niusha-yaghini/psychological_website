@@ -25,6 +25,9 @@ export function validateRuntime(env: NodeJS.ProcessEnv) {
   if (!["development", "test", "production"].includes(env.NODE_ENV ?? "")) throw new Error("Set NODE_ENV");
   if (env.NODE_ENV !== "production") return;
   const config = z.object({
+    TEST_DATABASE_URL: z.literal("").optional(),
+    LOCAL_ADMIN_LOGIN: z.literal("").optional(),
+    BOOKING_PAUSED: z.enum(["true","false"]).optional(),
     LOCAL_FIXED_OTP: z.literal("").optional(),
     FRONTEND_ORIGIN: origin,
     OTP_SECRET: credential.refine(v => v.length >= 32 && new Set(v).size > 1),
@@ -40,7 +43,7 @@ export function validateRuntime(env: NodeJS.ProcessEnv) {
   const target = new URL(env.DATABASE_URL);
   if (target.protocol !== "mysql:" || !target.hostname || !credential.safeParse(decodeURIComponent(target.password)).success ||
       !/^[a-z0-9_-]+$/i.test(target.pathname.slice(1)) || !decodeURIComponent(target.username).trim() ||
-      /(^|_)(demo|test|shadow)(_|$)/i.test(target.pathname.slice(1)) || decodeURIComponent(target.username).trim().toLowerCase() === "root") {
+      /(^|[_-])(demo|test|shadow|local)([_-]|$)/i.test(target.pathname.slice(1)) || decodeURIComponent(target.username).trim().toLowerCase() === "root") {
     throw new Error("Invalid production database configuration");
   }
 }

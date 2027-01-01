@@ -1,3 +1,5 @@
+import { measure, metrics } from "./services/metrics.js";
+import { site } from "./routes/site.js";
 import { adminRoutes } from "./routes/admin.routes.js";
 import { randomUUID } from "node:crypto";
 import { authRoutes } from "./routes/auth.routes.js";
@@ -13,6 +15,7 @@ import { demoDatabaseEnabled } from "./config/demo.js";
 const app = express();
 
 app.use(helmet());
+app.use(measure);
 app.disable("x-powered-by");
 if (process.env.TRUST_LOOPBACK_PROXY === "true") app.set("trust proxy", "loopback");
 const origin = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
@@ -22,7 +25,7 @@ app.use((req, res, next) => {
   res.set("X-Request-ID", randomUUID());
   if (process.env.NODE_ENV === "production" && req.path.startsWith("/api/auth/")) {
     res.once("finish", () => console.info(JSON.stringify({
-      event: "access", requestId: res.get("X-Request-ID"), userId: res.locals.actor?.userId,
+      event: "access", requestId: res.get("X-Request-ID"),
       method: req.method, operation: req.route?.path ?? "unmatched", status: res.statusCode,
       time: new Date().toISOString(),
     })));
@@ -44,6 +47,7 @@ app.use(
 app.post("/api/auth/application", express.json({limit:"3mb"}));
 app.use(express.json());
 
+app.get("/metrics", metrics);
 app.get("/health", (_req, res) => {
   res.status(200).json({
     success: true,
@@ -102,6 +106,8 @@ if (demoDatabaseEnabled()) {
   const { demoRoutes } = await import("./routes/demo.routes.js");
   app.use("/api/dev-auth", demoRoutes);
 }
+
+if (process.env.SITE_TEMPLATE) app.use(site(process.env.SITE_TEMPLATE, origin));
 
 app.use((_req, res) => { res.status(404).json({ success: false, code: "NOT_FOUND", message: "مسیر یافت نشد." }); });
 app.use(errors);

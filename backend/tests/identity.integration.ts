@@ -23,6 +23,7 @@ Object.assign(process.env, {
   FRONTEND_ORIGIN: origin, ENABLE_DEMO_API: "false",
 });
 execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"], { stdio: "inherit" });
+process.env.SITE_TEMPLATE = "../frontend/index.html";
 const { default: app } = await import("../src/app.js");
 const { prisma } = await import("../src/config/prisma.js");
 const { delivery } = await import("../src/utils/otp.js");
@@ -200,6 +201,21 @@ try {
   const profileUrl = base + "/api/landing/doctors/" + booking.doctorId;
   const publicDoctor = async () => (await (await fetch(profileUrl)).json()).data;
   const listed = await publicDoctor();
+  const metrics = await (await fetch(base+"/metrics")).text();
+  assert.match(metrics,/rk_db_up 1/);
+  assert.match(metrics,/rk_profile_total [1-9]/);
+  assert.ok(metrics.trim().split("\n").every(line=>/^rk_[a-z_]+ [0-9.e+-]+$/.test(line)));
+  assert.equal((await fetch(base+"/metrics",{headers:{"X-Forwarded-For":"127.0.0.1"}})).status,404);
+  const path = "/doctors/"+booking.doctorId;
+  const html = await (await fetch(base+path+"?utm_source=secretmarker")).text();
+  assert.ok(html.includes('rel="canonical" href="'+origin+path+'"') && html.includes(listed.fullName));
+  assert.ok(!html.includes("secretmarker") && html.includes('property="og:image"'));
+  assert.ok((await (await fetch(base+"/sitemap-1.xml")).text()).includes(path+"<"));
+  assert.equal((await fetch(base+"/absent")).status,404);
+  assert.match((await fetch(base+"/patient-dashboard")).headers.get("x-robots-tag")!,/noindex/);
+  process.env.BOOKING_PAUSED="true";
+  await call("checkout",booking,patient,503);
+  delete process.env.BOOKING_PAUSED;
   assert.equal(listed.id, booking.doctorId);
   assert.ok([27, 28].includes(listed.availability.length));
   assert.deepEqual(Object.keys(listed.availability[0]).sort(), ["date", "times", "weekday"]);
@@ -208,6 +224,8 @@ try {
   const application = { doctorId: booking.doctorId };
   await prisma.professionalApplication.update({ where: application, data: { visible: false } });
   assert.equal((await fetch(profileUrl)).status, 404);
+  assert.equal((await fetch(base+path)).status,404);
+  assert.ok(!(await (await fetch(base+"/sitemap-1.xml")).text()).includes(path+"<"));
   await prisma.professionalApplication.update({ where: application, data: { visible: true } });
   await call("checkout", { ...booking, expectedAmount: listed.pricePerHour + 1 }, patient, 409);
   await prisma.patient.update({where:{userId:patient.id},data:{birthDate:new Date("2021-01-01")}});

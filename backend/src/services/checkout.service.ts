@@ -1,3 +1,4 @@
+import { totals } from "./metrics.js";
 import { clinicNow, formatClinicDate, toEnglishDigits } from "../utils/clinicDates.js";
 import { z } from "zod";
 import { prisma } from "../config/prisma.js";
@@ -50,6 +51,8 @@ export async function checkout(actor: Actor, input: unknown) {
     await tx.$queryRaw`SELECT id FROM Patient WHERE id = ${actor.profileId} FOR UPDATE`;
     const previous = await tx.checkout.findUnique({ where: { id } });
     if (previous) return { order: previous, initialize: false };
+    if (process.env.BOOKING_PAUSED === "true")
+      throw new Failure(503,"BOOKING_PAUSED","رزرو جدید موقتاً متوقف است. نوبت‌ها و پرداخت‌های قبلی را از پنل خود پیگیری کنید.");
     if (row.typeKey !== "individual" || row.type !== "جلسه مشاوره فردی") {
       throw new DemoRequestError("تنها مشاورهٔ فردی آنلاین برای این برنامه فعال است.");
     }
@@ -126,7 +129,7 @@ async function settle(order: Checkout, actor: Actor, initialize: boolean) {
   const reference = result.reference;
   if (!reference) throw unavailable();
   try {
-    await prisma.$transaction(async tx => {
+    const booked = await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM Checkout WHERE id = ${id} FOR UPDATE`;
       const locked = await tx.checkout.findUniqueOrThrow({ where: { id } });
       if (locked.status === "PAID") return;
@@ -139,7 +142,9 @@ async function settle(order: Checkout, actor: Actor, initialize: boolean) {
         appointmentId, userId: actor.userId, type: "PAYMENT", title: "تأیید پرداخت",
         message: `پرداخت مبلغ ${amount.toLocaleString("fa-IR")} تومان برای رزرو نوبت تأیید شد.`,
       } });
+      return true;
     }, { isolationLevel: "ReadCommitted" });
+    if(booked) totals.booked++;
   } catch (error) {
     if (!(error instanceof DemoRequestError) &&
         !(error instanceof Error && "code" in error && error.code === "P2002")) throw error;

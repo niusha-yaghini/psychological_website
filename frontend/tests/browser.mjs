@@ -71,6 +71,12 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.waitForURL("**/podcasts/*");
     await button("نیمهٔ نمونه").click();
     await page.waitForFunction(() => document.querySelector("audio")?.currentTime >= 0.5);
+    await page.goto("/missing?utm_source=discard");
+    await page.getByRole("heading",{name:"صفحه پیدا نشد"}).waitFor();
+    if (page.url().includes("discard")) throw new Error("campaign was retained");
+    await checkLayout("missing");
+    await page.getByRole("navigation",{name:"مسیرهای پیشنهادی"}).getByText("انتخاب روان‌شناس").click();
+    await page.waitForURL("**/doctors");
     await page.goto("/podcasts");
     await button("شنیدن آزمون نبود فایل").click();
     await page.getByText("فایل این قسمت در دسترس نیست.").waitFor();
