@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Only two new MySQL containers created here. Never accept a database target from the environment.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -6,6 +7,7 @@ import { once } from "node:events";
 import { createServer, request, Agent } from "node:https";
 import { setTimeout as wait } from "node:timers/promises";
 
+const started = performance.now();
 const secret = () => randomBytes(32).toString("hex");
 const containers = [];
 const env = { ...process.env, MYSQL_DATABASE: "rk_rehearsal", MYSQL_ROOT_PASSWORD: secret() };
@@ -13,6 +15,7 @@ const run = (bin, args, input, allowFailure = false) => {
   const r = spawnSync(bin, args, { env, input, windowsHide: true, timeout: 90000, maxBuffer: 16 * 1024 ** 2 });
   if (r.status !== 0) {
     if (allowFailure) return null;
+    if (bin==="docker") console.error(r.stderr.toString().match(/ERROR \d+ .*?at line \d+/)?.[0] ?? "Container step failed");
     throw new Error("Rehearsal failed at " + bin + " " + args[0] + " " + String(r.status));
   }
   return r.stdout;
@@ -20,8 +23,9 @@ const run = (bin, args, input, allowFailure = false) => {
 const docker = (...args) => run("docker",args);
 const db = (container, query, retry = false) => run("docker", ["exec","-i",container,"sh","-c",
   'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=tcp --batch -N --default-character-set=utf8mb4 rk_rehearsal'],query,retry);
-const dump = id => docker("exec",id,"sh","-c",
-  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump --single-transaction --skip-add-drop-table --skip-comments --skip-dump-date --set-gtid-purged=OFF --no-tablespaces --order-by-primary --hex-blob rk_rehearsal');
+const script=readFileSync(new URL("../../ops/dump.sh",import.meta.url),"utf8").replaceAll("\r","");
+const dump = id => run("docker",["exec","-i",id,"bash","-c",
+  'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; bash -s -- rk_rehearsal --order-by-primary'],script);
 const create = () => {
   const id = docker("run","-d","--name","rk-rehearse-" + secret().slice(0,10),"-p","127.0.0.1::3306",
     "-e","MYSQL_ROOT_PASSWORD","-e","MYSQL_DATABASE","mysql:8.4").toString().trim();
@@ -53,6 +57,7 @@ try {
     "INSERT INTO Doctor(id,userId,fullName,specialty,updatedAt) VALUES (1,2,'نمونه','آزمون',NOW());" +
     "INSERT INTO Appointment(id,doctorId,patientId,type,startAt,endAt,durationMinutes,status,updatedAt) VALUES (1,1,1,'test','2099-01-01 10:00','2099-01-01 11:00',60,'CONFIRMED',NOW());" +
     "INSERT INTO Transaction(appointmentId,amount,status,bookingKey,updatedAt) VALUES(1,12345,'PAID','synthetic',NOW());");
+  const restoreStart = performance.now();
   const snapshot = dump(source);
   assert.ok(snapshot.length > 1024);
   db(target,snapshot);
@@ -68,9 +73,11 @@ try {
   cli("migrate","diff","--from-config-datasource","--to-schema","prisma/schema.prisma","--exit-code");
   assert.equal(db(target,"SELECT COUNT(*) FROM Appointment a JOIN Transaction t ON t.appointmentId=a.id WHERE a.status='CONFIRMED' AND t.amount=12345;").toString().trim(), "1");
   console.info("PASS independent MySQL restore, column metadata and canonical dump equality, schema drift, appointment and transaction");
+  console.info("RESTORE_MS", Math.round(performance.now()-restoreStart));
   const pass = secret();
   db(target, "CREATE USER 'app'@'%' IDENTIFIED BY '" + pass + "'; GRANT SELECT,INSERT,UPDATE,DELETE ON rk_rehearsal.* TO 'app'@'%';");
-  Object.assign(process.env,{ NODE_ENV:"production", DATABASE_URL:url(target,"app",pass), FRONTEND_ORIGIN:"https://localhost",
+  Object.assign(process.env,{ NODE_ENV:"production", TEST_DATABASE_URL:"", LOCAL_FIXED_OTP:"", LOCAL_ADMIN_LOGIN:"",
+    SITE_TEMPLATE:"../frontend/dist/index.html", DATABASE_URL:url(target,"app",pass), FRONTEND_ORIGIN:"https://localhost",
     OTP_SECRET:secret(), OTP_PROVIDER:"https", SMS_URL:"https://sms.invalid", SMS_TOKEN:secret(),
     PAYMENT_PROVIDER:"https", PAYMENT_URL:"https://payment.invalid", PAYMENT_TOKEN:secret(), PAYMENT_REDIRECT_ORIGIN:"https://bank.invalid",
     ENABLE_DEMO_API:"false", ENABLE_PRIMARY_DEMO_API:"false", TRUST_LOOPBACK_PROXY:"false" });
@@ -122,9 +129,16 @@ try {
         response.on("end",()=>resolve({status:response.statusCode,headers:response.headers,body})); });
     req.on("error",reject);
     req.setTimeout(10000,()=>req.destroy(new Error("timeout")));
-    req.end(post?"{}":undefined);
+    req.end(post?JSON.stringify(post===true?{}:post):undefined);
   });
   assert.equal((await call("/api/dev-auth/workspace")).status,404);
+  const page = await call("/doctors");
+  assert.equal(page.status,200);
+  assert.match(page.body,/href="https:\/\/localhost\/doctors"/);
+  assert.match(page.body,/src="\/assets\//);
+  assert.equal((await call("/doctors/1")).status,404);
+  assert.equal((await call("/unknown")).status,404);
+  assert.equal((await call("/metrics")).status,404);
   const patient=await call("/api/auth/workspace");
   assert.equal(patient.status,200);
   assert.equal(JSON.parse(patient.body).data.appointments[0].id,1);
@@ -175,17 +189,33 @@ try {
     patientId:1,doctorId:1,status:"COMPLETED",type:"fixture",durationMinutes:60,
     startAt:new Date(Date.UTC(2020,0,1+day,10)),endAt:new Date(Date.UTC(2020,0,1+day,11)),
   }))});
+  const existingNotices=await prisma.notification.count({where:{userId:1}});
   await prisma.notification.createMany({data:Array.from({length:100}, ()=>({
     userId:1,type:"SYSTEM",title:"test",message:"test",
   }))});
   const larger=JSON.parse((await call("/api/auth/workspace")).body).data;
-  assert.equal(larger.appointments.length,50);
-  assert.equal(larger.notifications.length,100);
+  // The initial window includes pinned upcoming visits. Verify the entire restored history by unique ID.
+  assert.equal(larger.appointments.length,41);
+  assert.equal(larger.notifications.length,40);
+  for (const [section,cursor,count] of [["appointments","visitCursor",50],["notifications","noticeCursor",existingNotices+100]]) {
+    const ids=new Set(larger[section].map(row=>row.id));
+    let before=larger[cursor];
+    while(before){
+      const result=await call("/api/auth/workspace/history",{section,before});
+      assert.equal(result.status,200);
+      const page=JSON.parse(result.body).data;
+      for(const row of page[section]) ids.add(row.id);
+      assert.ok(!page[cursor] || page[cursor]<before);
+      before=page[cursor];
+    }
+    assert.equal(ids.size,count);
+  }
   await measure("patient-history",["/api/auth/workspace"]);
   const logout=await call("/api/auth/logout",true);
   assert.equal(logout.status,200);
   assert.match(logout.headers["set-cookie"][0],/HttpOnly; Secure; SameSite=Lax/);
   assert.equal((await call("/api/auth/workspace")).status,401);
+  console.info("REHEARSAL_MS",Math.round(performance.now()-started));
   console.info("PASS compiled HTTPS, ready, cookie revocation, disabled demo and load");
 } finally {
   agent?.destroy();

@@ -1,0 +1,13 @@
+[Unit]
+Description=Encrypted offsite Ravankook backup
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=rkbackup
+EnvironmentFile=/etc/rk/backup.env
+ExecStart=/bin/bash /srv/rk/current/ops/backup.sh
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/rk-monitor

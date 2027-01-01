@@ -1,0 +1,79 @@
+name: Clinic release
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ephemeral_ci
+          MYSQL_DATABASE: rk_test
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping --protocol=tcp --silent"
+          --health-interval=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Clean install
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix frontend
+          google-chrome --version
+          docker pull mysql:8.4
+      - name: Isolated database, contracts, roles and Chrome
+        env:
+          TEST_DATABASE_URL: mysql://root:ephemeral_ci@127.0.0.1:${{ job.services.mysql.ports['3306'] }}/rk_test
+          RK_MATRIX: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          RK_BROWSER_PORT: '5186'
+        run: npm run verify --prefix backend
+      - name: Schema drift, recovery and HTTPS
+        run: npm run test:rehearsal --prefix backend
+      - name: Infrastructure tests
+        run: |
+          node ops/preflight.test.mjs
+          for file in ops/*.sh; do bash -n "$file"; done
+          bash ops/test-proxy.sh
+          docker run --rm -v "$PWD/ops:/rules:ro" -w /rules --entrypoint /bin/promtool prom/prometheus:v3.5.0 test rules alerts.test.yml
+      - name: Record evidence
+        if: always()
+        run: |
+          echo "Revision $GITHUB_SHA · requested by $GITHUB_ACTOR · $RUNNER_OS · $(node -v) · MySQL 8.4 · $(google-chrome --version)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Package verified revision
+        if: github.event_name == 'workflow_dispatch'
+        run: bash ops/package.sh
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: candidate-${{ github.sha }}
+          path: rk-*.tar.gz*
+          if-no-files-found: error
+          retention-days: 7
+  approve:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release-candidate'
+    needs: verify
+    environment: production
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate-${{ github.sha }}
+      - run: sha256sum -c "rk-$GITHUB_SHA.tar.gz.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: approved-${{ github.sha }}
+          path: rk-*.tar.gz*
+          if-no-files-found: error
+          retention-days: 30

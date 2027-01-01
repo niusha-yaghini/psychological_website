@@ -1,0 +1,31 @@
+groups:
+  - name: clinic
+    rules:
+      - alert: ClinicUnavailable
+        expr: up == 0 or rk_db_up == 0
+        for: 1m
+        labels: {severity: page}
+      - alert: ClinicWorkerDelayed
+        expr: (time() - rk_worker_last_seconds{job="worker"} > 180) or rk_queue_seconds{job="api"} > 300 or increase(rk_worker_failures_total[5m]) > 0
+        for: 2m
+        labels: {severity: page}
+      - alert: ClinicServiceErrors
+        expr: increase(rk_errors_total[5m]) >= 3 or increase(rk_otp_error_total[5m]) >= 1 or (rate(rk_slow_total[5m]) / rate(rk_requests_total[5m]) > 0.1)
+        for: 1m
+        labels: {severity: page}
+      - alert: ClinicFinance
+        expr: rk_review{job="api"} > 0 or rk_paused{job="api"} == 1
+        for: 1m
+        labels: {severity: page}
+      - alert: ClinicStorage
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.15) or time() - rk_backup_timestamp_seconds > 93600 or absent(rk_backup_timestamp_seconds)
+        for: 5m
+        labels: {severity: page}
+      - alert: ClinicExpiry
+        expr: rk_tls_days < 21 or absent(rk_tls_days) or time() - rk_probe_timestamp_seconds > 7200 or absent(rk_probe_timestamp_seconds)
+        for: 5m
+        labels: {severity: page}
+      - alert: ClinicSMSBalance
+        expr: rk_sms_credit_low == 1 or absent(rk_sms_credit_low)
+        for: 5m
+        labels: {severity: page}

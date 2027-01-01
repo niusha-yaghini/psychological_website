@@ -1,0 +1,23 @@
+[Unit]
+Description=Ravankook %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=rk
+Group=rk
+WorkingDirectory=/srv/rk/current/backend
+EnvironmentFile=/etc/rk/runtime.env
+ExecStartPre=/opt/node/bin/node ../ops/check.mjs
+ExecStart=/opt/node/bin/node dist/%i.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=45
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

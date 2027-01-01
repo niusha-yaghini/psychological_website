@@ -1,0 +1,9 @@
+[Unit]
+Description=Periodic clinic TLS and SMS balance check
+
+[Timer]
+OnBootSec=2m
+OnUnitActiveSec=30m
+
+[Install]
+WantedBy=timers.target

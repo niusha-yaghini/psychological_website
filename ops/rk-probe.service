@@ -1,0 +1,13 @@
+[Unit]
+Description=Check clinic TLS and SMS balance
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=rkprobe
+EnvironmentFile=/etc/rk/probe.env
+ExecStart=/bin/bash /srv/rk/current/ops/probe.sh
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/rk-monitor

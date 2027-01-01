@@ -1,0 +1,10 @@
+route:
+  receiver: oncall
+  group_by: [alertname, job]
+  group_wait: 15s
+  repeat_interval: 2h
+receivers:
+  - name: oncall
+    webhook_configs:
+      - url_file: /etc/rk/oncall-url
+        send_resolved: true

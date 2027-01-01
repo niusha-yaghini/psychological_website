@@ -1,0 +1,385 @@
+{
+  "uid": "rk-ops",
+  "title": "روان‌کوک | وضعیت سرویس و درخواست‌ها",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "پاسخ‌های ناموفق در پنج دقیقه",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(rk_errors_total[5m]))",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "میانگین زمان پاسخ به ثانیه",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(rk_seconds_total[5m])) / sum(rate(rk_requests_total[5m]))",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "اتصال به بانک",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rk_db_up",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "زمان پرس‌وجوی پایش به ثانیه",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rk_db_seconds{job=\"api\"}",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "سن قدیمی‌ترین کار معوق به ثانیه",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rk_queue_seconds{job=\"api\"}",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "پرداخت نیازمند بررسی",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rk_review{job=\"api\"}",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "خطای ارسال رمز در پنج دقیقه",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(rk_otp_error_total[5m]))",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "کمبود اعتبار پیامک",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rk_sms_credit_low",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "فضای آزاد دیسک به درصد",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"}",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "روز تا انقضای گواهی",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rk_tls_days",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "ساعت از آخرین پشتیبان",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(time() - rk_backup_timestamp_seconds) / 3600",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "آخرین اجرای پردازشگر به ثانیه",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 45,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - rk_worker_last_seconds{job=\"worker\"}",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "فعالیت روزانه",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(rk_directory_total[24h]))",
+          "legendFormat": "directory"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase(rk_profile_total[24h]))",
+          "legendFormat": "profile"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(increase(rk_availability_total[24h]))",
+          "legendFormat": "availability"
+        },
+        {
+          "refId": "D",
+          "expr": "sum(increase(rk_login_total[24h]))",
+          "legendFormat": "login"
+        },
+        {
+          "refId": "E",
+          "expr": "sum(increase(rk_otp_sent_total[24h]))",
+          "legendFormat": "otp_sent"
+        },
+        {
+          "refId": "F",
+          "expr": "sum(increase(rk_verified_total[24h]))",
+          "legendFormat": "verified"
+        },
+        {
+          "refId": "G",
+          "expr": "sum(increase(rk_checkout_total[24h]))",
+          "legendFormat": "checkout"
+        },
+        {
+          "refId": "H",
+          "expr": "sum(increase(rk_booked_total[24h]))",
+          "legendFormat": "booked"
+        },
+        {
+          "refId": "I",
+          "expr": "sum(increase(rk_completed_total[24h]))",
+          "legendFormat": "completed"
+        },
+        {
+          "refId": "J",
+          "expr": "sum(increase(rk_cancelled_total[24h]))",
+          "legendFormat": "cancelled"
+        },
+        {
+          "refId": "K",
+          "expr": "sum(increase(rk_session_restore_total[24h]))",
+          "legendFormat": "session_restore"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "نسبت درخواست‌های ۲۴ ساعت گذشته به درصد",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "rk-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 54,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum(increase(rk_profile_total[24h])) / (sum(increase(rk_directory_total[24h])) > 0)",
+          "legendFormat": "profile / directory"
+        },
+        {
+          "refId": "B",
+          "expr": "100 * sum(increase(rk_verified_total[24h])) / (sum(increase(rk_login_total[24h])) > 0)",
+          "legendFormat": "verified / login"
+        },
+        {
+          "refId": "C",
+          "expr": "100 * sum(increase(rk_booked_total[24h])) / (sum(increase(rk_checkout_total[24h])) > 0)",
+          "legendFormat": "booked / checkout"
+        },
+        {
+          "refId": "D",
+          "expr": "100 * sum(increase(rk_completed_total[24h])) / (sum(increase(rk_booked_total[24h])) > 0)",
+          "legendFormat": "completed / booked"
+        }
+      ]
+    }
+  ]
+}
