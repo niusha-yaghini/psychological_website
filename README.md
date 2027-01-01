@@ -2,6 +2,8 @@
 
 Persian RTL clinic application built with React, Vite, Express, TypeScript, Prisma and MySQL. See [AGENTS.md](AGENTS.md) for code conventions and access rules.
 
+[Panel, worker and capacity guide](backend/CAPACITY.md) covers the migration, HTTP contracts, independent worker, release checks and synthetic load measurements. See [support and privacy operations](backend/HELP_OPERATIONS.md) for handling requests. The reminder queue now requires provider-side deduplication for bounded retries.
+
 ## Release status
 
 Work on `release-candidate` with synthetic data. Production requires reviewed migrations, a tested backup and rollback, operator and clinician identity checks, privacy and retention policies, secure hosting, HTTPS, SMS delivery and payment reconciliation. Keep fixed codes, development accounts, demo identities and sandbox transactions out of production.

@@ -19,6 +19,7 @@
     "db:seed:local": "tsx prisma/seed-local.ts",
     "db:demo:fresh": "tsx prisma/fresh-demo.ts",
     "test:data01": "tsx tests/data01.integration.ts",
+    "test:capacity": "tsx tests/identity.integration.ts --capacity",
     "test:admin": "tsx tests/identity.integration.ts --admin",
     "test:local-clinic": "tsx tests/identity.integration.ts --local-clinic",
     "test:admin-browser": "tsx tests/identity.integration.ts --admin-browser",
