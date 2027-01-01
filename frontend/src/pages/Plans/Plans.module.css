@@ -44,6 +44,6 @@
 .page details{padding-block:.65rem;border-bottom:1px solid #ceded6}
 .page summary{padding-block:.5rem}
 .page details p{padding-block:.5rem;color:#34554c}
-@media(max-width:960px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.cards article{padding:1rem}.seal{position:static;align-self:end}.cards article:last-child h3{padding:0}}
+@media(max-width:960px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.cards article{padding:1rem}.seal{align-self:end}.cards h3{margin-bottom:2rem}}
 @media(max-width:800px){.cards,.preview{grid-template-columns:1fr}.cards article:last-child{grid-row:1}.cards article:last-child h3{padding-left:6rem}.seal{position:absolute}.cards article:last-child p{margin-top:.6rem}}
 @media(max-width:520px){.page{font-size:.935rem}.steps{grid-template-columns:1fr}.page table{font-size:.82rem}.page th:first-child{padding-inline-start:.4rem;width:33%}.page :is(td,th){padding:.7rem .12rem}.mock{padding:1rem}.actions>*{width:100%}.seal{position:static}.cards article:last-child h3{padding:0}.cards h3{margin:0}.hero{border-radius:22px}}

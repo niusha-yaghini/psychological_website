@@ -52,7 +52,8 @@ Introduction.propTypes = { doctor: PropTypes.object.isRequired };
 function Schedule({ doctor, booking, setBooking, account, restoring, reload }) {
   const entry=useLocation();
   const via=new URLSearchParams(entry.search).get("via");
-  const channel=({personal:"PERSONAL",workshop:"WORKSHOP",content:"CONTENT"})[via] || entry.state?.channel || "DIRECT";
+  const channel=via==="personal"?"PERSONAL":via==="workshop"?"WORKSHOP":via==="content"?"CONTENT":
+    entry.state?.channel==="DIRECTORY"?"DIRECTORY":"DIRECT";
   const days = doctor.availability;
   const saved = booking?.id === doctor.id ? booking : null;
   const match = days.findIndex(d => d.date === saved?.date);

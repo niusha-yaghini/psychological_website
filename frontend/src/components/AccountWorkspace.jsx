@@ -207,7 +207,7 @@ export default function AccountWorkspace({ renderRoutes, clearOnboarding }) {
     const loading = <p role="status">در حال بررسی ورود…</p>;
     return renderRoutes({ restoring:true, professional:loading, login: loading, patient: loading, doctor: loading });
   }
-  if (!account) return renderRoutes(routes);
+  if (!account) return renderRoutes({...routes,sessionError:error});
 
   routes.account = demo ? { ...account, demoId: active.current.accountKey } : account;
   if (!demo) {

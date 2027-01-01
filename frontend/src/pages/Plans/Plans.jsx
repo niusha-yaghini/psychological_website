@@ -53,7 +53,7 @@ function Preview(){
   </section>;
 }
 
-export default function Plans({account,restoring}){
+export default function Plans({account,restoring,sessionError}){
   const {hash}=useLocation();
   const [state,setState]=useState("");
   const [retry,setRetry]=useState(0);
@@ -72,7 +72,7 @@ export default function Plans({account,restoring}){
     else window.scrollTo(0,0);
     return ()=>{document.title=previous;};
   },[hash]);
-  const cta=restoring||(doctor&&!state&&!account.demoId)?<span role="status">بررسی وضعیت حساب…</span>:
+  const cta=sessionError?<button onClick={()=>window.location.reload()}>ارتباط با حساب برقرار نشد. تلاش دوباره</button>:restoring||(doctor&&!state&&!account.demoId)?<span role="status">بررسی وضعیت حساب…</span>:
     state==="ERROR"?<button onClick={()=>{setState("");setRetry(retry+1);}}>تلاش دوباره برای دریافت وضعیت</button>:
     account&&!doctor?<p>اکنون با حساب مراجع وارد شده‌اید. برای همکاری، از حساب خارج شوید و با شمارهٔ حرفه‌ای مجزا درخواست دهید.</p>:
     <Link className={s.primary} to={doctor&&!account.limited?"/doctor-dashboard":"/professional"}>
@@ -107,4 +107,4 @@ export default function Plans({account,restoring}){
       </section>
     </main></div>;
 }
-Plans.propTypes={account:PropTypes.object,restoring:PropTypes.bool};
+Plans.propTypes={sessionError:PropTypes.string,account:PropTypes.object,restoring:PropTypes.bool};
