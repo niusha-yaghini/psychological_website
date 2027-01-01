@@ -4,7 +4,7 @@ import { prisma } from "../config/prisma.js";
 import { eligibleDoctor } from "../services/professional.js";
 
 const pages = new Map([
-  ["/","کلینیک روان‌شناسی"], ["/doctors","انتخاب روان‌شناس"],
+  ["/plans","امکانات پنل روان‌شناسان"], ["/","کلینیک روان‌شناسی"], ["/doctors","انتخاب روان‌شناس"],
   ["/workshops","کارگاه‌ها"], ["/podcasts","پادکست‌ها"],
 ]);
 const internal = /^\/(?:admin|professional|login|signup(?:\/details)?|patient-dashboard|doctor-dashboard|payments\/[^/]+|(?:workshops|podcasts)\/[^/]+)$/;

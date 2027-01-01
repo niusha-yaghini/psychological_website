@@ -1,3 +1,4 @@
+import {grant} from "./workspace/partnership.js";
 import { outcome } from "./neutralSms.js";
 import { applicationData, stateOf } from "./professional.js";
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -129,7 +130,7 @@ export async function verify(input: unknown, previous?: string) {
       if(user || username || data.answers || data.storeAnswers) return null;
       const {profile,details}=await applicationData(tx,data.application);
       user=await tx.user.create({data:{phone,role:"DOCTOR",isVerified:true,settings:{create:{}},
-        doctor:{create:{...profile,availableDays:[],availableTimes:[],application:{create:details}}}},include});
+        doctor:{create:{...profile,grants:{create:grant},availableDays:[],availableTimes:[],application:{create:details}}}},include});
     } else if(data.application!==undefined) return null;
     if (purpose === "signup") {
       if (user || !username) return null;
@@ -139,6 +140,9 @@ export async function verify(input: unknown, previous?: string) {
     }
     const account = user && actor(user);
     if (!account) return null;
+    if(account.role==="DOCTOR" && !account.limited && !await tx.panelGrant.findFirst({where:{doctorId:account.profileId}})){
+      await tx.panelGrant.createMany({data:[{doctorId:account.profileId,...grant}],skipDuplicates:true});
+    }
     if(purpose!=="login") await tx.consentEvent.create({data:{userId:account.userId,kind:"ADULT_TERMS",version:1,accepted:true}});
     if (previous) await tx.authSession.deleteMany({ where: { digest: hash(previous) } });
     await tx.authSession.create({ data: { userId: account.userId, issuedRole: account.role, digest: hash(token), expiresAt: new Date(Date.now() + lifetime) } });

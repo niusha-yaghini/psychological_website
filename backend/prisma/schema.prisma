@@ -159,7 +159,21 @@ model User {
 // DOCTORS
 // ==========================================
 
+model PanelGrant {
+  doctorId Int
+  doctor Doctor @relation(fields:[doctorId],references:[id],onDelete:Cascade)
+  version Int
+  tier String @db.VarChar(12)
+  reason String @db.VarChar(24)
+  startedAt DateTime @default(now())
+  endsAt DateTime?
+  preference String? @db.VarChar(12)
+  dismissed Boolean @default(false)
+  @@id([doctorId,version])
+}
+
 model Doctor {
+  grants PanelGrant[]
   waitRequests WaitRequest[]
   id     Int @id @default(autoincrement())
   userId Int @unique
@@ -767,6 +781,10 @@ model CommandReceipt {
 }
 
 model Checkout {
+  origin String? @db.VarChar(16)
+  policyVersion Int?
+  exitReason String? @db.VarChar(16)
+  @@index([status,createdAt])
   attempts Int @default(0)
   cases SupportCase[]
   entries PaymentEntry[]

@@ -71,6 +71,7 @@ export default function PublicHeader({page,account}) {
             {page === "home" && version !== "01" && <a href="#howItWorks">مسیر درمان</a>}
             <Link aria-current={page === "workshops" ? "page" : undefined} to="/workshops">کارگاه‌ها</Link>
             <Link aria-current={page === "podcasts" ? "page" : undefined} to="/podcasts">پادکست‌ها</Link>
+            {import.meta.env.VITE_DEMO !== "true" && <Link aria-current={page === "plans" ? "page" : undefined} to="/plans">برای روان‌شناسان</Link>}
           </nav>
           <div className={styles.auth}>
             {page && <label className={styles.designPicker}>

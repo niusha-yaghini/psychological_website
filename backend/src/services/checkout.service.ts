@@ -9,6 +9,7 @@ import { providerRequest, unavailable } from "../integrations/provider.js";
 import type { Checkout } from "../generated/prisma/client.js";
 
 const booking = z.object({
+  channel:z.enum(["PERSONAL","DIRECTORY","DIRECT","WORKSHOP","CONTENT"]).optional(),
   requestId: z.uuidv4(), doctorId: z.number().int().positive().max(2147483647), date: z.string().max(16),
   startTime: z.string().max(8), endTime: z.string().max(8),
   type: z.string().trim().min(1).max(150), typeKey: z.string().max(50).optional(),
@@ -135,9 +136,14 @@ async function settle(order: Checkout, actor: Actor, initialize: boolean) {
       if (locked.status === "PAID") return;
       if (locked.status !== "PENDING") throw conflict();
       if (holdUntil <= new Date()) throw new DemoRequestError("مهلت رزرو پایان یافته است.");
-      await book(tx, actor, booking.parse(locked.booking), { id, amount });
+      const details=booking.parse(locked.booking);
+      await book(tx, actor, details, { id, amount });
       const { appointmentId } = await tx.transaction.update({ where: { bookingKey: id }, data: { trackingCode: reference } });
-      await tx.checkout.update({ where: { id }, data: { status: "PAID", reference, nextCheck: null } });
+      // Participant locks are still held. All earlier appointments count, even cancellations.
+      const prior=await tx.appointment.findFirst({where:{patientId:actor.profileId,doctorId:details.doctorId,
+        id:{not:appointmentId}},select:{id:true}});
+      const origin=prior?"RETURN":details.channel??"DIRECT";
+      await tx.checkout.update({ where: { id }, data: { status: "PAID", reference, nextCheck: null,origin,policyVersion:1 } });
       await tx.notification.create({ data: {
         appointmentId, userId: actor.userId, type: "PAYMENT", title: "تأیید پرداخت",
         message: `پرداخت مبلغ ${amount.toLocaleString("fa-IR")} تومان برای رزرو نوبت تأیید شد.`,

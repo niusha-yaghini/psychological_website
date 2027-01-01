@@ -1,3 +1,4 @@
+import {grant} from "./workspace/partnership.js";
 import { z } from "zod";
 import { prisma } from "../config/prisma.js";
 import { toEnglishDigits } from "../utils/clinicDates.js";
@@ -14,7 +15,7 @@ export async function provisionClinician(input: unknown) {
   }).parse(input);
   return prisma.user.create({
     data: { phone, role: "DOCTOR", isActive: true, isVerified: true, settings: { create: {} },
-      doctor: { create: { ...profile, application:{ create:{license:phone,reservedLicense:phone,degree:"fixture",field:"fixture",
+      doctor: { create: { ...profile, grants:{create:grant}, application:{ create:{license:phone,reservedLicense:phone,degree:"fixture",field:"fixture",
         province:"fixture",city:"fixture",state:"VERIFIED",validUntil:new Date("2099-01-01"),visible:true,acceptedAt:new Date(),developmentOnly:true} }, availableDays: [], availableTimes: [] } } },
     select: { id: true, doctor: { select: { id: true } } },
   });

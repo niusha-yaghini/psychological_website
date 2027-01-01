@@ -1,3 +1,4 @@
+import {feedback,panel,partnership} from "../services/workspace/partnership.js";
 import {report} from "../services/workspace/report.js";
 import {summary} from "../services/workspace/summary.js";
 import {commandBatch} from "../services/workspace/input.js";
@@ -78,6 +79,9 @@ authRoutes.use((_req,res,next)=>{
   if(res.locals.actor.limited) throw new Failure(403,"PROFESSIONAL","دسترسی حرفه‌ای فعال نیست. وضعیت درخواست را بررسی کنید.");
   next();
 });
+authRoutes.get("/partnership",async(req,res)=>{res.json({success:true,data:await panel(res.locals.actor,req.query)});});
+authRoutes.post("/partnership",throttle,async(req,res)=>{res.json({success:true,data:await partnership(res.locals.actor,req.body)});});
+authRoutes.post("/return-feedback",throttle,async(req,res)=>{res.json({success:true,data:await feedback(res.locals.actor,req.body)});});
 authRoutes.get("/workshops/:id/comments", async (req, res) => {
   res.json({success:true, data:await comments(req.params.id, req.query.before, res.locals.actor.userId)});
 });

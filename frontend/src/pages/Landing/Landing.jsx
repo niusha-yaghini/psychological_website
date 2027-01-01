@@ -165,6 +165,7 @@ function Landing({ account, page = "home" }) {
               </div>
               <div className={styles.linkGroup}>
                 <h4>حساب کاربری</h4>
+                {import.meta.env.VITE_DEMO !== "true" && <Link to="/plans">برای روان‌شناسان</Link>}
                 {account ? <Link to={dashboard}>پنل کاربری</Link> : <>
                   <Link to="/login">ورود</Link><Link to="/signup">ثبت‌نام</Link>
                   {import.meta.env.VITE_DEMO !== "true" && <Link to="/professional">همکاری با روان‌کوک</Link>}

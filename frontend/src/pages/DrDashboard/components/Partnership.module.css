@@ -1,0 +1,15 @@
+.box{background:linear-gradient(115deg,#fff7df,#f2fbf7);border:1px solid #c9dbce;border-radius:20px;color:#20483d;padding:clamp(.9rem,2vw,1.5rem);line-height:1.95;margin-block:1rem;min-width:0;overflow-wrap:anywhere}
+.box header,.steps,.box form{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
+.box h2{font-size:1.2rem}
+.box h3{font-size:1rem;margin:.7rem 0}
+.steps button{flex:1 1 10rem}
+.box :is(input,button,select){font:inherit;background:white;border-radius:12px;border:1px solid #95b8ab;padding:.4rem .75rem;min-height:44px;max-width:100%;color:#194f40;margin-block:.25rem}
+.box button,.box summary{cursor:pointer;font-weight:bold}
+.box button:hover{background:#dfefe5}
+.box a{color:#145447;text-decoration:underline;text-underline-offset:.25rem}
+.box :focus-visible{outline:3px solid #965a13;outline-offset:2px}
+.box input{width:100%;display:block}
+.box summary{padding:.6rem 0;min-height:44px}
+.box article,.box details{border-top:1px solid #c9dbce;padding:.65rem 0;margin-top:.55rem}
+.box svg{margin-inline-end:.4rem;vertical-align:middle}
+.box select{margin-inline-end:.5rem}

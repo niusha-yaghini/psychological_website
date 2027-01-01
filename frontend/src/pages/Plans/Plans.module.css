@@ -1,0 +1,49 @@
+.page{max-width:1160px;margin:auto;padding:clamp(12px,3vw,36px) clamp(12px,3vw,32px) 9rem;color:#193e36;line-height:1.95;overflow-wrap:anywhere}
+.page section{scroll-margin-top:6rem;margin-bottom:clamp(2rem,5vw,4rem)}
+.page h1{font-size:clamp(1.7rem,4vw,3.1rem);line-height:1.55;margin-block:.55rem}
+.page h2{font-size:clamp(1.3rem,2.6vw,2rem);line-height:1.6;margin-bottom:.75rem}
+.page h3{font-size:1.12rem}
+.page p{max-width:72ch}
+.hero{border-radius:32px;padding:clamp(1.3rem,5vw,4rem);background:radial-gradient(ellipse at 5% 0%,#f9e6af,transparent 43%),linear-gradient(135deg,#f6f4df,#daefe7);border:1px solid #d9e5d5}
+.hero>span,.preview small{font-weight:bold;font-size:.9rem}
+.page button,.page a,.page summary{font:inherit;color:inherit;font-weight:600;cursor:pointer;text-underline-offset:.35em;min-height:44px}
+.page button,.actions a{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;border:1px solid;border-radius:2rem;padding:.45rem 1.15rem;background:none;text-decoration:none}
+.page .primary,.times button[aria-pressed=true]{color:white;background:#155847;border-color:#155847}
+.page button:disabled{opacity:.65;cursor:default}
+.page :is(button:not(:disabled),a):hover{box-shadow:0 0 0 3px #c49242}
+.page :focus-visible{outline:3px solid #bd6912;outline-offset:4px}
+.actions,.times{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;margin-top:1.5rem}
+.steps,.cards,.preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;list-style:none;margin-block:1.5rem 3rem}
+.steps li,.cards article,.mock{background:white;border:1px solid #dce7df;padding:1.35rem;border-radius:22px}
+.steps svg{color:#246853;font-size:1.65rem;margin-bottom:.5rem}
+.steps p,.cards p{font-size:.95rem;color:#486159}
+.preview{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;background:#173f37;color:#fffaf0;padding:clamp(1rem,4vw,3rem);border-radius:28px;gap:2rem}
+.preview small{color:#ffde9b}
+.preview button,.mock p{margin-top:1rem}
+.mock{color:#163d35;box-shadow:0 14px 30px #0b302829}
+.mock b,.cards li{display:flex;align-items:center;gap:.6rem}
+.times{margin-top:0;gap:.4rem}
+.times button{flex:1;border-radius:12px;padding:.3rem}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:1rem}
+.cards article{display:flex;flex-direction:column;border-top:5px solid #ae744f;position:relative}
+.cards article:nth-child(2){border-top-color:#84929f}
+.cards article:last-child{background:linear-gradient(150deg,#fff0c5,#fffaf1);border-color:#c9993c}
+.cards h3{font-size:1.6rem;margin-bottom:1rem}
+.cards article:last-child h3{padding-left:5.5rem}
+.cards ul{margin:1rem 0;list-style:none}
+.cards li{margin-block:.6rem;align-items:baseline}
+.cards svg{flex-shrink:0}
+.cards strong{margin-top:auto;border-top:1px solid #c6d4c7;padding-top:1rem}
+.seal{position:absolute;top:.55rem;left:.8rem;display:grid;place-content:center;width:5rem;aspect-ratio:1;border-radius:50%;border:5px double;color:#81500b;transform:rotate(-12deg);font-size:.82rem;font-weight:800}
+.page table{table-layout:fixed;border-collapse:collapse;width:100%;text-align:center;background:white}
+.page caption{padding:1rem 0;font-weight:bold}
+.page :is(th,td){padding:.8rem .3rem;border-bottom:1px solid #dae6dc}
+.page th:first-child{width:37%;text-align:right;padding-inline-start:1rem}
+.page thead{background:#e3efe8}
+.page tr>:last-child{background:#fff4d8}
+.page details{padding-block:.65rem;border-bottom:1px solid #ceded6}
+.page summary{padding-block:.5rem}
+.page details p{padding-block:.5rem;color:#34554c}
+@media(max-width:960px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.cards article{padding:1rem}.seal{position:static;align-self:end}.cards article:last-child h3{padding:0}}
+@media(max-width:800px){.cards,.preview{grid-template-columns:1fr}.cards article:last-child{grid-row:1}.cards article:last-child h3{padding-left:6rem}.seal{position:absolute}.cards article:last-child p{margin-top:.6rem}}
+@media(max-width:520px){.page{font-size:.935rem}.steps{grid-template-columns:1fr}.page table{font-size:.82rem}.page th:first-child{padding-inline-start:.4rem;width:33%}.page :is(td,th){padding:.7rem .12rem}.mock{padding:1rem}.actions>*{width:100%}.seal{position:static}.cards article:last-child h3{padding:0}.cards h3{margin:0}.hero{border-radius:22px}}

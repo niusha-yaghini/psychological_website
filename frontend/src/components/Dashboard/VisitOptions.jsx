@@ -97,6 +97,31 @@ function MoveVisit({ appointment:a, userId, refreshVisits }) {
 }
 MoveVisit.propTypes = { appointment:appointmentShape, userId:PropTypes.number, refreshVisits:PropTypes.func };
 
+function Feedback({userId,id}){
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  async function send(e){
+    e.preventDefault();
+    const answer=new FormData(e.target).get("reason");
+    if(answer==="-")return;
+    const reason=answer==="REMOVE"?null:answer;
+    setBusy(true);
+    try{
+      await visitAction(userId,"return-feedback",{appointmentId:id,reason});
+      setMessage(reason?"پاسخ شما ثبت شد.":"پاسخ حذف شد.");
+    }catch(err){setMessage(err.message);}finally{setBusy(false);}
+  }
+  return <details className={s.options}><summary>اگر فعلاً رزرو نمی‌کنید، دلیلش چیست؟ (اختیاری)</summary>
+    <p>پاسخ برای بهبود خدمات به این نوبت متصل می‌شود. به روان‌شناس نمایش داده نمی‌شود و روی دسترسی شما اثری ندارد.</p>
+    <form onSubmit={send}><select name="reason" required defaultValue="-" aria-label="دلیل رزرو نکردن">
+      <option disabled value="-">انتخاب کنید</option><option value="TIME">زمان مناسب نبود</option>
+      <option value="PRICE">هزینه</option><option value="TECH">مشکل فنی</option>
+      <option value="DONE">نیازی به جلسه ندارم</option><option value="OTHER">سایر</option>
+      <option value="REMOVE">حذف پاسخ قبلی</option>
+    </select><button disabled={busy}>تأیید انتخاب</button></form><p role="status">{message}</p></details>;
+}
+Feedback.propTypes={userId:PropTypes.number,id:PropTypes.number};
+
 export function VisitOptions({ appointment:a, userId, refreshVisits, movable }) {
   const [open,setOpen] = useState(false);
   const pending = a.status === "no-show" || (a.status === "confirmed" && a.clinicEndMs <= clinicWallTime());
@@ -108,6 +133,7 @@ export function VisitOptions({ appointment:a, userId, refreshVisits, movable }) 
     {(pending || a.status === "cancelled") && <VisitHelp userId={userId} appointmentId={a.id} issue={pending ? "OUTCOME" : "CANCELLATION"}>
       {pending ? "پیگیری نتیجهٔ جلسه" : "پیگیری لغو نوبت"}
     </VisitHelp>}
+    {a.canGiveFeedback && userId && <Feedback userId={userId} id={a.id}/>}
     {open && movable && <MoveVisit appointment={a} userId={userId} refreshVisits={refreshVisits}/>}
   </div>;
 }

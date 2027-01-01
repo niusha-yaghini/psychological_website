@@ -46,7 +46,7 @@ function appointmentView(row: Appointment, actor: Actor) {
     cancelledBy: row.cancelledBy, cancelReason: row.cancelReason, createdAt: date(clinicNow(row.createdAt)),
   };
   if (actor.role === "PATIENT") {
-    return { ...shared, hasReview: !!row.review, reviewStatus: row.review?.commentStatus ?? null };
+    return { ...shared, canGiveFeedback:!!payment?.bookingKey?.startsWith("rk:") && ["COMPLETED","CANCELLED"].includes(row.status), hasReview: !!row.review, reviewStatus: row.review?.commentStatus ?? null };
   }
   return {
     ...shared,

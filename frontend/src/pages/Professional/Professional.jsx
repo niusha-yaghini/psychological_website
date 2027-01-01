@@ -191,6 +191,7 @@ export default function Professional({ account, verification, logout }) {
             <Link to="/signup">ثبت‌نام مراجع <FiArrowLeft aria-hidden="true" /></Link>
           )}
         </div>
+        <Link to="/plans#compare">مقایسهٔ پلن‌ها و شرایط اشتراک رایگان</Link>
         <h1>{account ? "وضعیت درخواست همکاری" : <>ثبت‌نام <em>روان‌شناس</em></>}</h1>
 
       </div>

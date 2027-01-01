@@ -190,7 +190,7 @@ try {
   assert.equal(retained.profile.medicalInfo.allergies,"test");
   assert.ok(!JSON.stringify(retained).includes("synthetic-private"));
   console.info("PASS registration, challenge replay, validation rollback, sessions, role checks, profile");
-  const booking = { expectedAmount:100000, doctorId: doctor.doctor!.id, type: "جلسه مشاوره فردی", typeKey: "individual",
+  const booking = { channel:'PERSONAL', expectedAmount:100000, doctorId: doctor.doctor!.id, type: "جلسه مشاوره فردی", typeKey: "individual",
     date: "1500/01/03", startTime: "10:00", endTime: "11:00", requestId: randomUUID() };
   await call("checkout", booking, clinician, 403);
   await call("checkout", { ...booking, date: "1500/13/01" }, patient, 400);
@@ -242,6 +242,21 @@ try {
   assert.ok(!(await call("workspace", undefined, other)).notifications.some((n: { type: string }) => n.type === "payment"));
   const snapshot = await call("workspace", undefined, clinician);
   const appointmentId = snapshot.appointments[0].id;
+  await call("partnership",undefined,patient,403);
+  await call("partnership",{action:"prefer",tier:"VIP"},clinician,400);
+  await call("partnership",{action:"prefer",tier:"SILVER"},clinician);
+  await call("partnership",{action:"prefer",tier:"SILVER"},clinician);
+  await call("partnership",{action:"guide",dismissed:true},clinician);
+  const plan=await call("partnership",undefined,clinician);
+  assert.equal(plan.tier,"GOLD");
+  assert.equal(plan.preference,"SILVER");
+  assert.equal(plan.dismissed,true);
+  assert.equal(plan.statement[0].origin,"PERSONAL");
+  assert.equal(plan.statement[0].fee,0);
+  assert.equal(plan.statement[0].net,0);
+  assert.ok(!/phone|patientId|bookingKey|meetingLink|sessionNotes/i.test(JSON.stringify(plan)));
+  assert.equal(await prisma.panelGrant.count({where:{doctorId:booking.doctorId}}),1);
+  await call("return-feedback",{appointmentId,reason:"TIME"},patient,403);
   const receiptPath = "payments/" + booking.requestId;
   const receiptData = await call(receiptPath, undefined, patient);
   assert.equal(receiptData.appointmentId, appointmentId);
@@ -289,6 +304,10 @@ try {
   await call("workspace", cancel, other, 400);
   await call("workspace", cancel, patient);
   assert.equal((await call("workspace", undefined, clinician)).appointments[0].status, "cancelled");
+  await call("return-feedback",{appointmentId,reason:"TIME"},other,403);
+  await call("return-feedback",{appointmentId,reason:"TIME"},patient);
+  await call("return-feedback",{appointmentId,reason:null},patient);
+  assert.equal((await call("partnership",undefined,clinician)).statement[0].net,0);
   assert.equal((await prisma.transaction.findFirstOrThrow()).status, "PAID");
   const notice = (await call("workspace", undefined, patient)).notifications[0];
   const beforeRead=await call("workspace/summary",undefined,patient);
@@ -385,6 +404,16 @@ try {
       startAt: new Date("2020-01-01T09:00:00Z"), endAt: new Date("2020-01-01T10:00:00Z"),
     } });
     await call("workspace", complete, clinician);
+    const {pilotWeek}=await import("../src/services/growth.js");
+    const start=new Date(Date.now()-86400000);
+    const early=await pilotWeek(start,new Date(Date.now()+7*86400000));
+    assert.equal(early.eligible,0);
+    const mature=await pilotWeek(start,new Date(Date.now()+31*86400000));
+    assert.ok(mature.eligible>0 && mature.orders>=2 && mature.completed>0 && mature.starts>=mature.completed);
+    assert.ok(mature.channels.RETURN>0);
+    assert.doesNotMatch(JSON.stringify(mature),/patientId|doctorId|phone|meetingLink|sessionNotes/);
+    const statement=(await call("partnership",undefined,clinician)).statement;
+    assert.equal(statement.find((r:{appointmentId:number})=>r.appointmentId===id).origin,"RETURN");
     const reportOptions={section:"financial",payment:"all"};
     await call("workspace/report",reportOptions,patient,403);
     const ledger=await call("workspace/report",reportOptions,clinician);

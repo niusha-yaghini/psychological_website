@@ -1,3 +1,4 @@
+import Partnership from "./components/Partnership";
 import { toEnglishDigits, toPersianDigits } from "../../utils/digits";
 import SessionControls from "../../components/SessionControls";
 import { clinicWallTime, historicalDisposition, historicalLabels } from "../../demo/appointmentLifecycle";
@@ -298,7 +299,9 @@ function DoctorDashboard({
         formatNotificationTime={item => item.time}
       />}>
       <Suspense fallback={<p role="status">در حال دریافت محتوا…</p>}>
+        {userId && activeTab==="dashboard" && <Partnership userId={userId} setActiveTab={setActiveTab}/>}
         {renderContent()}
+        {userId && activeTab==="financial" && <Partnership key="finance" financial userId={userId} setActiveTab={setActiveTab}/>}
         {userId && activeTab === "settings" && <SessionControls userId={userId} />}
       </Suspense>
     </DashboardLayout>

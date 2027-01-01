@@ -12,6 +12,7 @@ import "./App.css";
 import "./MissingPage.css";
 import { doctorQuery } from "./pages/Landing/doctorPaths";
 import { DirectoryContext } from "./pages/Landing/DirectoryContext";
+const Plans = lazy(()=>import("./pages/Plans/Plans"));
 const PaymentResult = lazy(() => import("./pages/PaymentResult/PaymentResult"));
 const DoctorProfile = lazy(() => import("./pages/Landing/DoctorProfile"));
 
@@ -47,6 +48,7 @@ function App() {
   const renderRoutes = (workspace = {}) => (
     <><Routes>
       <Route path="/" element={<Landing account={workspace.account} />} />
+      <Route path="/plans" element={<Plans key={workspace.account?.userId} account={workspace.account} restoring={workspace.restoring}/>}/>
       <Route path="/doctors" element={<Landing key="doctors" page="doctors" account={workspace.account} />} />
       <Route path="/payments/:code" element={<PaymentResult key={location.pathname} account={workspace.account} restoring={workspace.restoring} />} />
       <Route path="/doctors/:id" element={<DoctorProfile key={location.pathname} account={workspace.account}

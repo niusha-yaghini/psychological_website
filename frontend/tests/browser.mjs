@@ -53,6 +53,20 @@ export async function browserSuite(api, codes, doctorNumber) {
       }
       await page.setViewportSize({ width: 1440, height: 900 });
     }
+    await page.goto("/plans");
+    await page.getByRole("heading",{name:"امکانات پنل روان‌شناسان"}).waitFor();
+    await checkLayout("plans");
+    for(const width of [320,390,768,901,1440]){
+      await page.setViewportSize({width,height:780});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    }
+    await button("۱۰:۰۰").click();
+    for(const label of ["رزرو نمونه","ثبت نتیجهٔ برگزارشده","ارسال تمرین نمونه"])await button(label).click();
+    await page.getByText(/در پنل مراجع · تمرین/).waitFor();
+    await page.getByRole("link",{name:"مقایسهٔ پلن‌ها"}).click();
+    await page.getByRole("link",{name:"درخواست همکاری"}).last().click();
+    await page.getByRole("link",{name:/مقایسهٔ پلن‌ها و شرایط/}).click();
+    await page.waitForURL("**/plans#compare");
     // A one-second silent PCM buffer exercises native playback without fetching media.
     const silence = Buffer.alloc(16044);
     silence.write("RIFF"); silence.writeUInt32LE(16036,4); silence.write("WAVEfmt ",8);
@@ -298,6 +312,11 @@ export async function browserSuite(api, codes, doctorNumber) {
     await page.waitForURL("http://localhost:"+port+"/");
     await page.goto("/login");
     await signIn(doctorNumber, false);
+    await button("بستن راهنما").click();
+    await button("نمایش راهنمای شروع").waitFor();
+    await page.reload();
+    await button("نمایش راهنمای شروع").click();
+    await button("بستن راهنما").waitFor();
     await checkLayout("doctor");
     await verifyView(page,"doctor","aside button:visible");
     const days = page.getByRole("group", {name: "انتخاب روز"}).getByRole("button");

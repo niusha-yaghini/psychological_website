@@ -28,7 +28,7 @@ function DoctorCard({doctor,home}){
     </div>
     {doctor.bio && <p className={s.shortBio}>{doctor.bio}</p>}
     {doctor.pricePerHour>0 && <div className={s.cost}>جلسهٔ ۶۰ دقیقه‌ای <strong>{number(doctor.pricePerHour)} <small>تومان</small></strong></div>}
-    <Link className={profile.cardLink} to={doctorPath(doctor.id)}
+    <Link className={profile.cardLink} to={doctorPath(doctor.id)} state={{channel:"DIRECTORY"}}
       aria-label={"پروفایل و نوبت‌های " + doctor.fullName}>{home ? "مشاهدهٔ پروفایل و نوبت‌ها" : "دیدن پروفایل و وقت‌های آزاد"} <FiArrowLeft aria-hidden="true"/></Link>
   </article>;
 }

@@ -1,7 +1,7 @@
 import { CancellationPolicy, Waiting } from "../../components/Dashboard/VisitOptions";
 import { receiptPath } from "../../services/visits";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import PropTypes from "prop-types";
 import { FiArrowRight, FiCalendar, FiCheckCircle, FiChevronLeft, FiChevronRight,
   FiClock, FiRefreshCw, FiStar, FiVideo } from "react-icons/fi";
@@ -50,6 +50,9 @@ function Introduction({ doctor }) {
 Introduction.propTypes = { doctor: PropTypes.object.isRequired };
 
 function Schedule({ doctor, booking, setBooking, account, restoring, reload }) {
+  const entry=useLocation();
+  const via=new URLSearchParams(entry.search).get("via");
+  const channel=({personal:"PERSONAL",workshop:"WORKSHOP",content:"CONTENT"})[via] || entry.state?.channel || "DIRECT";
   const days = doctor.availability;
   const saved = booking?.id === doctor.id ? booking : null;
   const match = days.findIndex(d => d.date === saved?.date);
@@ -78,7 +81,7 @@ function Schedule({ doctor, booking, setBooking, account, restoring, reload }) {
     const endTime = String(Number(selected.slice(0, 2)) + 1).padStart(2, "0") + ":00";
     try {
       const status = await submitBooking(account.demoId ?? account.userId, {
-        requestId: saved.requestId, doctorId: doctor.id, date: day.date,
+        channel:saved.channel, requestId: saved.requestId, doctorId: doctor.id, date: day.date,
         startTime: selected, endTime, type: "جلسه مشاوره فردی", typeKey: "individual",
         expectedAmount: saved.amount,
       });
@@ -133,7 +136,7 @@ function Schedule({ doctor, booking, setBooking, account, restoring, reload }) {
         {day.times.map(time => <button key={time} disabled={busy} aria-pressed={time === selected && !changed}
           onClick={() => {
             setError("");
-            setBooking({ id: doctor.id, date: day.date, time, amount: doctor.pricePerHour, requestId: crypto.randomUUID() });
+            setBooking({ channel, id: doctor.id, date: day.date, time, amount: doctor.pricePerHour, requestId: crypto.randomUUID() });
           }}><bdi dir="ltr">{digits(time)}</bdi></button>)}
       </div>
       <div className={s.summary} aria-live="polite">
