@@ -4,7 +4,7 @@
   "main": "index.js",
   "scripts": {
     "test": "npm run test:unit && npm run test:identity && npm run test:data01",
-    "dev": "tsx watch src/server.ts",
+    "dev": "node dev.mjs",
     "build": "tsc -p tsconfig.json",
     "admin:bootstrap": "node dist/bootstrap-admin.js",
     "admin:local:setup": "powershell.exe -NoProfile -File ./local-admin.ps1 -Initialize",
